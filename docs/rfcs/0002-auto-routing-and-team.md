@@ -1,6 +1,6 @@
 # RFC: Auto-routing and the team (size the work, pick the model, staff the roles)
 
-- **Status:** draft (implemented in the same PR for review)
+- **Status:** accepted (implemented in PR #6)
 - **Author:** @abhishek305 · **Date:** 2026-11-28
 
 ## Problem

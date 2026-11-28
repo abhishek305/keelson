@@ -1,6 +1,6 @@
 # RFC: Coordinator and builders (pre-flight, small reports, lean resume)
 
-- **Status:** draft (implemented in the same PR for review)
+- **Status:** accepted (implemented in PRs #4 and #5)
 - **Author:** @abhishek305 · **Date:** 2026-11-28
 
 ## Problem
