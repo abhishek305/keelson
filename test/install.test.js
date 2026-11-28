@@ -116,3 +116,16 @@ test('helpers', () => {
   assert.equal(y.roles.planner['claude-code'], 'opus');
   assert.equal(y.agents.v.effort, 'high');
 });
+
+test('sub-agents get maxTurns from models.yaml max_turns, and none when it is unset', () => {
+  const d = tmp();
+  install(d, { tools: ['claude-code'], profile: 'generic' });
+  assert.match(read(d, '.claude/agents/implementer.md'), /^maxTurns: 60$/m);
+  assert.doesNotMatch(read(d, '.claude/agents/validator.md'), /maxTurns/);
+  assert.ok(exists(d, '.keelson/roles/_subagent-protocol.md'));
+  // A team that removes max_turns from its own models.yaml gets no cap after `update`.
+  const m = path.join(d, '.keelson/models.yaml');
+  fs.writeFileSync(m, read(d, '.keelson/models.yaml').replace(/, max_turns: \d+/g, ''));
+  install(d, { tools: ['claude-code'], profile: 'generic' });
+  assert.doesNotMatch(read(d, '.claude/agents/implementer.md'), /maxTurns/);
+});

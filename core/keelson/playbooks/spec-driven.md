@@ -54,6 +54,7 @@ Rules: slices in one wave never touch the same file (lockfiles, barrel `index.ts
 ## 4. Build: fan out to builders
 After approval, follow `build-and-ship.md` → "Hand-off to builders":
 - Leave any read-only/plan mode, then for each wave start one `implementer` sub-agent per slice, **in parallel** where your tool supports it. Brief = story key + plan path + slice ID + AC IDs. Don't paste the plan into the brief; the sub-agent reads only its slice.
+- Each builder starts with a **pre-flight** (`roles/_subagent-protocol.md`): its understanding of the slice, plan, evals, guardrails and questions. Review it as in `orchestrate.md` §2b and answer from the spec. A question the spec can't answer means the spec has a gap: fix the spec, show the engineer, then GO. This is the cheapest place to catch a wrong turn, before any code exists.
 - When the wave finishes: validate each result (re-run the slice's checks, read the diff against the slice), then run the combined checks for the wave (typecheck, lint, tests of touched packages) because parallel slices can each pass and still clash.
 - `BLOCKED` → fix the spec, show the engineer the change, re-run that slice. Don't patch the code yourself, or the spec stops matching what was built.
 - Present each slice (or the wave, if the engineer prefers) at G4, then continue to G5–G8 as usual.
@@ -62,7 +63,8 @@ No sub-agents (plain chat, or a tool without them): run each slice in a fresh ch
 
 ## 5. Spend tokens well
 - **Plan once, precisely.** Every slice names its files, the pattern to copy and the exact checks, so the builder doesn't explore the repo again.
-- **Small briefs, small reports.** Plan path + slice ID in; status + diff summary + check output out.
+- **Small briefs, small reports.** Plan path + slice ID in; status + diff summary + check output out (≤40 lines, `_subagent-protocol.md` §4).
+- **Ask before building.** A pre-flight costs a few hundred tokens; a slice built on a wrong guess costs a whole rerun.
 - **Validate cheaply.** Re-run checks and read the diff; don't re-read whole files the slice didn't change.
 - **Don't over-split.** A slice is ≤3–4 files and ~300 lines. Many tiny slices cost more in sub-agent startup than they save.
 - **Measure.** After each SDD task, note in `docs/agent/<task>/run-log.md`: planner model and effort, slices, blocked count, retries. If builder slices keep coming back `BLOCKED`, the spec isn't detailed enough; fix the template, not the model choice.

@@ -4,6 +4,9 @@ All notable changes to Keelson. Versioning follows [SemVer](https://semver.org/)
 
 ## Unreleased
 - **Visual explain:** explaining how a codebase works (onboarding, multi-repo, a flow across ≥3 components) now defaults to an interactive HTML map plus a 5-line summary instead of a long doc. New playbook `visual-explain.md`, self-contained template `.keelson/visual/explorer.html` (architecture map, request-flow step-through, endpoints, data, glossary and open questions; every item sourced and labelled verified / inferred / unknown), new `visual-mapper` sub-agent (builder model), validation rubric and golden tasks 34–37.
+- **Coordinator and builders** ([RFC 0001](docs/rfcs/0001-coordinator-and-builders.md)): coordinator mode for big or multi-repo work (planner model at medium effort plans, answers and validates; builder sub-agents read and build). New `roles/_subagent-protocol.md`: pre-flight (understanding, plan, evals, guardrails, questions) before any edit, answered with GO/REVISE; `NEEDS_INPUT` instead of guessing; reports ≤40 lines. Briefs carry evals, guardrails and pre-flight; new templates; must-checks M7–M8; golden tasks 38–42.
+- **Leaner handoffs:** handoff under ~120 lines with a **Load only** field and `handoff-history.md` for old history; resume aims to start the first action within ~3% of context.
+- **`max_turns`** per agent in `models.yaml`, pinned as Claude Code `maxTurns` (hard stop above the context budget).
 
 ## 0.1.0 (unreleased)
 

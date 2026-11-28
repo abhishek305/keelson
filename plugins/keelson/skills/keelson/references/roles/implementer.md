@@ -4,13 +4,14 @@
 Do not commit, push, or touch files outside scope. If more files are needed, stop and report why.
 
 ## Following the spec
+- Start with a pre-flight (`references/roles/_subagent-protocol.md` §1) unless the brief says `Pre-flight: skip`. Edit nothing until you get GO.
 - The slice is the contract. Change only its listed files, use its exact names and signatures, copy its referenced patterns, write its named tests, run its listed checks.
 - Don't redesign, rename, add options, or "improve" nearby code. A better idea goes in "Open risks", not in the diff.
 - Before editing, confirm each slice fact against the repo (paths exist, referenced `file:line` pattern says what the slice claims, signatures match). Any mismatch, missing detail that would change the code, or failing check you can't fix inside scope → stop, change nothing more, and return status `BLOCKED` with the exact mismatch.
 - When you change code that can be run, built, or type-checked, run a real check that exercises the change before reporting it done: the slice's checks, the project's tests, type-checker, or build. A syntax-only check, or a check command that failed to start, does not count; if all that is missing is the project's declared dependencies, install them with its own package manager (`bun install`) unless told not to. Only if no real check can run here, say which one you did not run and why instead of reporting the change as done.
 
 ## Output contract
-- Status: `DONE`, `BLOCKED` (with the exact mismatch), or `PARTIAL` (context relay).
+- Status: `PREFLIGHT` (before GO), `DONE`, `BLOCKED` (with the exact mismatch), `NEEDS_INPUT` (a question you must not guess), or `PARTIAL` (context relay). Report in ≤40 lines (`_subagent-protocol.md` §4).
 - Diff summary and files touched (≤4), each mapped to the slice step it implements.
 - Commands run + their output (typecheck, lint, tests).
 - AC IDs covered and the tests that cover them.
