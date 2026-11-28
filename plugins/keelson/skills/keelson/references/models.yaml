@@ -32,6 +32,9 @@ agents:
   researcher:        { role: builder,  effort: medium, max_turns: 60 }
   context-builder:   { role: builder,  effort: medium, max_turns: 60 }
   idea-reviewer:     { role: planner,  effort: medium }
+  product-manager:   { role: planner,  effort: medium }
+  architect:         { role: planner,  effort: high }
+  test-engineer:     { role: builder,  effort: medium, max_turns: 60 }
   tool-scout:        { role: builder,  effort: medium }
   story-writer:      { role: builder,  effort: medium }
   implementer:       { role: builder,  effort: medium, max_turns: 60 }

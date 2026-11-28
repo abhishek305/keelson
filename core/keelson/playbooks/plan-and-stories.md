@@ -11,6 +11,7 @@
 8. **Docs plan:** audience → doc type → location → owner.
 9. **Slices:** ordered list of small changes (≤3–4 files, ~300 lines each), each independently reviewable and safe to merge behind the flag. Write each one as an executable spec (below).
 10. **Risks & open items:** must be empty of design-changing items.
+10b. **Ready check:** the `route.md` §5 checklist with each item true/false. Only **Ready: high** goes to build.
 
 11. **Execution waves:** which slices run in parallel and which wait (table in `spec-driven.md` §3). Slices in one wave never touch the same file.
 

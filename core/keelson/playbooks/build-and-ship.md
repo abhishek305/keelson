@@ -3,7 +3,7 @@
 ## Hand-off to builders (after G2–G3 approval)
 The planner plans and checks; builders build. Once the engineer has approved the plan and stories:
 1. Leave plan mode first. A sub-agent started from plan mode stays in plan mode and can't edit.
-2. Wave by wave (from the plan's "Execution waves"), delegate each slice to its own `implementer` sub-agent (on the builder model; see `.keelson/models.yaml`); start all slices of a wave in parallel. Brief = story key + plan path + slice ID + AC IDs. It starts with no chat history, so everything it needs must be in the plan file.
+2. Wave by wave (from the plan's "Execution waves"), first have a `test-engineer` write the failing tests for the wave's ACs, then delegate each slice to its own `implementer` sub-agent (on the builder model; see `.keelson/models.yaml`); start all slices of a wave in parallel. Brief = story key + plan path + slice ID + AC IDs. It starts with no chat history, so everything it needs must be in the plan file.
 3. Validate each output against `evals/output-validation.md` and the slice: diff matches the listed files and contracts, the slice's checks were run and passed (re-run them yourself), nothing extra changed. Then run the wave's combined checks before starting the next wave.
 4. `BLOCKED` → fix the plan (not the code), show the engineer the plan change, re-delegate. Failed validation → reject with specific feedback (max 2 retries), then escalate.
 5. Only then present the slice at G4 below. No sub-agents (plain chat, or a tool without them)? Run the slice in a fresh chat on the builder model with only the plan file.

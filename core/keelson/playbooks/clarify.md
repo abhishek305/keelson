@@ -3,6 +3,7 @@
 Use when the input is a vague idea, PRD, TRD, or roadmap item. Output: `docs/agent/<feature>/spec.md` with an empty Open Questions table, signed off at G1.
 
 ## Steps
+For tier T3 (`route.md`), or when acceptance criteria are missing, start with the `product-manager` role: it drafts the problem, scope, ACs and the open-questions table below; you check it and run the steps.
 1. Restate the goal in 3 lines: who it's for, what changes for them, how we know it worked.
 2. Extract every unknown into a table: `ID | Question | Type | Impact | Status | Answer/Source`.
    - **R** = research can answer (code, docs, data). **D** = needs a human decision. **X** = depends on another team/system.

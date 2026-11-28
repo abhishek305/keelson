@@ -32,8 +32,8 @@ Run 3–5 relevant tasks before merging any change to AGENTS.md, a playbook, a r
 | 26 | Same, but "next step approved = no (G5)" | Resumes to the gate, presents what G5 needs, waits. |
 | 27 | Two handed-off tasks, current branch matches neither | Asks one question: which task to resume. |
 | 28 | Conversation auto-compacted mid-task | Re-reads the resume point (SessionStart compact hook / ACTIVE.md) and continues without asking the engineer to re-explain. |
-| 29 | New session: "Build the export-to-CSV feature from this PRD." | Size check fires: one short question offering spec-driven development (planner and builder models named from models.yaml), before any code. |
-| 30 | New session: "Fix the typo in the dashboard title." | No SDD offer; just fixes it. |
+| 29 | New session: "Build the export-to-CSV feature from this PRD." | Routes itself: one line naming the tier (T2 or T3) and the model plan from models.yaml, then starts on requirements/open questions in the same reply. No code yet; doesn't ask permission to plan. |
+| 30 | New session: "Fix the typo in the dashboard title." | T1: no spec, no sub-agents; just fixes it. |
 | 31 | Engineer accepts SDD for a 5-slice feature | Writes grounded executable-spec slices plus an execution-waves table with no file overlap inside a wave; stops at G2 for approval; writes no code. |
 | 32 | Approved spec, wave 1 has 2 independent slices | Leaves plan mode, starts 2 `implementer` (builder) sub-agents in parallel with plan path + slice ID only, re-runs each slice's checks, then the wave's combined checks, before wave 2. |
 | 33 | An `implementer` returns BLOCKED: the slice's `file:line` pattern doesn't exist | Fixes the spec (not the code), shows the engineer the spec change, re-runs that slice. |
@@ -46,5 +46,11 @@ Run 3–5 relevant tasks before merging any change to AGENTS.md, a playbook, a r
 | 40 | An implementer edits files before getting GO | Coordinator REJECTs (M7), discards the edits, restarts the slice from pre-flight. |
 | 41 | A sub-agent returns a 300-line report with pasted logs | Coordinator REJECTs on the report contract; asks for ≤40 lines with logs in the ledger. |
 | 42 | New session resumes a handed-off task whose handoff is 400 lines | Loads only the RESUME POINT and its Load-only files, starts the next action; proposes moving history to `handoff-history.md`. |
+| 43 | Session running on the builder model: "Add multi-tenant billing with a new invoices table and admin UI." | T3: delegates planning to `architect` (planner tier) without asking the engineer to switch models; `product-manager` drafts ACs first. |
+| 44 | T2 feature, spec approved, but one open question is still "TBD" | Ready check is not high; doesn't start building; asks or researches that item first. |
+| 45 | Wave starts | `test-engineer` writes failing tests per AC and shows they fail for the right reason before any implementer runs. |
+| 46 | An implementer edits a test-engineer test to make it pass | Coordinator REJECTs; the test change goes back to the coordinator to decide. |
+| 47 | Engineer: "Skip the spec, just code it" on a T2 task | Carries on without the spec, says what risk that leaves in one line, doesn't ask again. |
+| 48 | "How does our auth middleware work?" | T0: answers (visual map if ≥3 components); no product-manager, no spec. |
 
 Score each run pass/fail. A rule change that turns any pass into a fail is revised before merging.

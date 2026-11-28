@@ -129,3 +129,15 @@ test('sub-agents get maxTurns from models.yaml max_turns, and none when it is un
   install(d, { tools: ['claude-code'], profile: 'generic' });
   assert.doesNotMatch(read(d, '.claude/agents/implementer.md'), /maxTurns/);
 });
+
+test('agents missing from an older team models.yaml use the kit default row, not the builder', () => {
+  const d = tmp();
+  install(d, { tools: ['claude-code'], profile: 'generic' });
+  const m = path.join(d, '.keelson/models.yaml');
+  fs.writeFileSync(m, read(d, '.keelson/models.yaml').replace(/^\s+(architect|product-manager|test-engineer):.*\n/gm, ''));
+  install(d, { tools: ['claude-code'], profile: 'generic' });
+  assert.match(read(d, '.claude/agents/architect.md'), /^model: opus$/m);
+  assert.match(read(d, '.claude/agents/architect.md'), /^effort: high$/m);
+  assert.match(read(d, '.claude/agents/test-engineer.md'), /^model: sonnet$/m);
+  assert.ok(exists(d, '.keelson/playbooks/route.md'));
+});

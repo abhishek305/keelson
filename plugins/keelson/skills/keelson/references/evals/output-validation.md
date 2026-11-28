@@ -16,6 +16,9 @@ Any must-check failing → REJECT.
 |---|---|---|
 | researcher | every row has evidence; versions stated | answers the asked question; primary sources; disagreements shown |
 | context-builder | every repo path exists; every fact sourced | conflicts listed, not smoothed; glossary is plain-language |
+| product-manager | every AC is Given/When/Then and testable; open-questions table present; every fact sourced | covers edge cases (empty, error, permission, scale); no solution prescribed; decisions not made silently |
+| architect | plan.md written; ≥2 options; slices grounded; waves don't overlap; Ready checklist present | Ready not overstated; a builder could follow each slice without a design decision |
+| test-engineer | only test files touched; every AC has a test or a reason; failing-run output shown | tests fail for the right reason; test behaviour, not implementation |
 | idea-reviewer | ≥2 options; links for research | balanced options; recommendation follows from evidence; teaching is simple |
 | story-writer | requirement→AC coverage complete; ≤200 words/story | ACs testable; INVEST |
 | implementer | ≤4 files; typecheck/lint/tests pass when **re-run by parent** | matches slice; readable; no speculative code |

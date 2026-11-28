@@ -1,0 +1,43 @@
+# Route (size every task yourself, then staff it)
+
+The engineer shouldn't have to say "plan this first", "use the big model" or "spin up a tester". You decide, say what you decided in one line, and carry on. The engineer can always override ("just do it", "skip the spec"), and the approval gates still apply.
+
+## 1. Size it (silently, at every new task)
+| Tier | Signals | How it runs |
+|---|---|---|
+| **T0 Answer** | A question, concept, review, "how does X work" | Ask/Teach on the current model (visual map if it spans ≥3 components). No sub-agents. |
+| **T1 Small** | One slice: ≤3–4 files, an obvious fix, no contract, schema or security change | Build directly on the current model. Write the failing test first where the code is testable. |
+| **T2 Feature** | ≥2 slices; or a change across layers (UI + API, API + DB); or a bug whose fix needs ≥2 slices | **Spec-driven, automatically** (`spec-driven.md`): plan on the **planner**, build with `implementer` sub-agents on the **builder**, `test-engineer` writes the failing tests first. |
+| **T3 Epic or risky** | Any of: several domains at once (UX, frontend, backend, data); a migration or relational-data change; auth, permissions or tenant isolation; new architecture or a new tool/library choice; several repos; a vague idea or PRD | Everything in T2, plus: `product-manager` turns the request into requirements and acceptance criteria first; planning at **high** effort (the `planner_max` tier for the hardest epics); `security-reviewer` at G5; `qa-playwright` for end-to-end at G7. |
+When two tiers fit, pick the higher one. Re-size when you learn something that changes the scope, and say so.
+
+## 2. Pick the model without asking the engineer to switch
+You can't change your own model, but you can choose who does the work. Model tiers live in `.keelson/models.yaml`.
+- **T2/T3 planning on the planner tier.** If you are running on the planner model, plan yourself. If you aren't (or the plan needs `planner_max`), delegate planning to the `architect` sub-agent, which is pinned to that tier, and act as the coordinator for the rest (`orchestrate.md` §0).
+- **Building on the builder tier.** Implementation, tests, docs and routine research go to builder sub-agents. They follow the plan; they don't redesign it.
+- **Judging on the reviewer tier.** `validator` and `security-reviewer`, in a fresh context.
+- No sub-agents in this tool? Tell the engineer in one line which model to use for planning and which for building, and run each role in a fresh chat.
+
+## 3. Staff it
+| Need | Role | Tier | When |
+|---|---|---|---|
+| What to build and why: problem, users, scope, acceptance criteria, success measure | `product-manager` | planner | T3, or any task whose acceptance criteria are missing or vague |
+| How to build it: options, design, executable spec, waves | `architect` (or you, if you're on the planner) | planner / planner_max | T2, T3 |
+| Facts the plan needs | `researcher`, `context-builder`, `visual-mapper` | builder | Whenever a question can be answered from code or docs |
+| Failing tests from the acceptance criteria, before the code | `test-engineer` | builder | T2, T3 (and T1 when the change is testable) |
+| The code, one slice at a time | `implementer` | builder | T2, T3 |
+| Checking outputs, security | `validator`, `security-reviewer` | reviewer | Every important output; T3 always gets security review |
+| End-to-end proof per acceptance criterion | `qa-playwright` | builder | T3, and T2 with user-facing flows |
+| Docs | `docs-writer` | builder | When the change affects users, APIs or ops |
+
+## 4. Say it in one line, then go
+At the start of the task: `Tier T3 (touches billing UI, API and a migration). Plan: product-manager → architect on the planner (high) → test-engineer + implementers on the builder → security review → E2E. First: requirements.` Then start the first step in the same reply. Gates G1–G8 still stop for approval.
+
+## 5. Ready to build? (the confidence check before any T2/T3 code)
+Building starts only when you can honestly say **Ready: high**. Check, and show the result at G2:
+- Every open question in `spec.md` is answered with a source or a named decision; no "TBD", no silent assumption.
+- Every path, symbol, version and command in the spec is **Verified**.
+- Every acceptance criterion maps to at least one test the `test-engineer` will write and one eval command.
+- Every risk has a mitigation or an explicit "accepted by <name>".
+- Every slice is grounded: a builder could follow it without making a design decision.
+Result: **Ready: high** (all true) → build. **Ready: medium/low** → list exactly what's missing and close it first (research, a question to the engineer, or a spike). Never round up. A percentage is not a measurement; this checklist is.
