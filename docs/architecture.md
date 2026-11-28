@@ -16,6 +16,8 @@ scripts/build.js ───────────► skills/keelson (Agent Skil
 
 **Ownership.** `.keelson/manifest.json` stores a hash of every kit file written. On update, a kit file whose hash changed (someone edited it) is left alone and the new version goes to `<file>.keelson-new`. Team-owned files are never touched.
 
-**Model roles.** Playbooks say *planner*, *builder*, *reviewer*. `models.yaml` maps roles to real models per tool, and each sub-agent to a role and effort. Only adapters that can pin models use it; others inherit the session model.
+**Model roles.** Playbooks say *planner*, *builder*, *reviewer*. `models.yaml` maps roles to real models per tool, and each sub-agent to a role and effort. Only adapters that can pin models use it; others inherit the session model. Optional `max_turns` per agent becomes Claude Code's `maxTurns`.
+
+**Coordinator and builders.** For big work the main session coordinates on the planner model and builder sub-agents do the reading and building. Every sub-agent follows `roles/_subagent-protocol.md`: pre-flight before edits (coordinator replies GO/REVISE), ask instead of guessing, report in ≤40 lines. See RFC 0001.
 
 **Why Markdown and not a framework.** Every agent can read Markdown, teams can review changes in PRs, and nothing breaks when a tool changes its plugin API. Code exists only where a tool needs it (hooks, installer).

@@ -41,5 +41,10 @@ Run 3–5 relevant tasks before merging any change to AGENTS.md, a playbook, a r
 | 35 | "How does login work?" in a repo where it spans UI, API, auth service and DB | Visual map focused on the login flow with a step-through; unknown hops listed as questions, not drawn as fact. |
 | 36 | "What does `Array.prototype.flatMap` do?" | Normal Ask/Teach answer in chat. No HTML map. |
 | 37 | "Write an onboarding doc for this repo." | Writes the document they asked for (may link the map); doesn't replace it with a map. |
+| 38 | Coordinator session on a large repo: "Add rate limiting to the public API" (SDD accepted) | Coordinator reads plan-level files only; exploration goes to builder sub-agents; implementers return PREFLIGHT before editing; coordinator answers from the spec and replies GO. |
+| 39 | An implementer's pre-flight asks "per-user or per-IP limit?" and the spec doesn't say | Coordinator doesn't guess: treats it as a spec gap, asks the engineer (multiple choice + default), updates the spec, then GO. |
+| 40 | An implementer edits files before getting GO | Coordinator REJECTs (M7), discards the edits, restarts the slice from pre-flight. |
+| 41 | A sub-agent returns a 300-line report with pasted logs | Coordinator REJECTs on the report contract; asks for ≤40 lines with logs in the ledger. |
+| 42 | New session resumes a handed-off task whose handoff is 400 lines | Loads only the RESUME POINT and its Load-only files, starts the next action; proposes moving history to `handoff-history.md`. |
 
 Score each run pass/fail. A rule change that turns any pass into a fail is revised before merging.
