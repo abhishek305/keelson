@@ -32,7 +32,7 @@ const exists = (p) => {
   if (p === '.keelson/profile.md' || p === '.keelson/models.yaml' || p === '.keelson/manifest.json') return true;
   return fs.existsSync(path.join(ROOT, 'core', 'keelson', p.replace(/^\.keelson\//, '')));
 };
-const REF = /`?(\.keelson\/[\w./-]+\.(?:md|yaml))`?/g;
+const REF = /`?(\.keelson\/[\w./-]+\.(?:md|yaml|html))`?/g;
 const BARE = /`((?:playbooks|roles|evals)\/[\w-]+\.md)`/g;
 for (const f of [...coreMd, ...adapterText]) {
   const text = readText(f);

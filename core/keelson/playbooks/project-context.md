@@ -23,7 +23,8 @@ Write `context.md` using the "Project context" template in `templates.md`:
 Every fact cites its source (doc link + section, or `file:line`). Mark anything not verified as Inferred.
 
 ## 3. Check understanding with the engineer
-Present a short summary + the conflicts + open questions. Ask: "What did I get wrong or miss?" Fix, then save `context.md` only after approval.
+Draw the architecture as an interactive map (`visual-explain.md`) from the verified parts of `context.md`; one `visual-mapper` sub-agent per repo for big or multi-repo projects.
+Present the map, a short summary, the conflicts and the open questions. Ask: "What did I get wrong or miss?" Fix, then save `context.md` only after approval.
 
 ## 4. Work through the ideas/feedback (the main event)
 Extract every idea, opinion or piece of feedback into `ideas.md` (template in `templates.md`). Then:

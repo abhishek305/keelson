@@ -20,6 +20,7 @@ Any must-check failing → REJECT.
 | peer-reviewer / security-reviewer | AC table present; findings have `file:line` | findings real and actionable; no style noise; no invented issues |
 | qa-playwright | each AC has a test; report exists; parent re-runs failing specs | failures classified correctly |
 | docs-writer | every change has a doc entry or a reason | accurate; right audience |
+| visual-mapper | JSON parses; no "Map data problem" warning; every item has `source` + `label`; page code unchanged (diff vs template only in the data block) | parent opens 3 sources and they match; inferred/unknown items honest; a newcomer could follow the main flow |
 | handoff doc | all template sections filled; verify commands present; session-memory items labelled | passes the cold-read test (fresh validator answers goal, gate, done, next step, open questions, how to verify) |
 | relay handoff (PARTIAL) | ledger exists; every done item has evidence; remaining items are specific | parent's spot-check of done items passes; successor can continue without re-doing work |
 | tool-scout | each candidate has publisher, source, permissions, pinned version | risk rating justified; simpler option considered |

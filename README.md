@@ -62,6 +62,7 @@ You talk to it normally. It picks a **mode** and says which one:
 | You bring | Mode |
 |---|---|
 | A question, concept or logic puzzle | **Ask/Teach**: answer, why, example, gotchas, one check question. Hints on request |
+| "Help me understand this repo" (one or many) | **Ask/Teach, visual first**: an interactive HTML map of components, request flows, endpoints and data, every box linked to `file:line`, plus a 5-line summary. Long docs only on request |
 | A bug or failing test | **Debug**: reproduce, ranked hypotheses, cheapest check first, root-cause fix with a regression test, then the reasoning |
 | A Confluence page, Google Doc or list of ideas | **Context**: maps the doc to the code, flags conflicts, reviews ideas one at a time |
 | A vague idea, PRD or TRD | **Plan**: open-questions table → plan with options → stories with Given/When/Then |
@@ -76,7 +77,7 @@ Planning and building stop at gates (G1 spec → G2 plan → G3 stories → G4 e
 ```
 AGENTS.md                 Keelson block (your own content stays outside it)
 .keelson/
-  playbooks/ roles/ evals/ templates.md   kit files (updated by `keelson update`)
+  playbooks/ roles/ evals/ visual/ templates.md   kit files (updated by `keelson update`)
   models.yaml             which real model is planner / builder / reviewer, per tool   ← yours
   profile.md              your stack profile                                             ← yours
   memory/                 team rules, lessons, project context, ideas, approved tools    ← yours
