@@ -69,6 +69,7 @@ You talk to it normally. It picks a **mode** and says which one:
 | A feature or epic | **Routes itself**: sizes the work (T0–T3), plans big work on the planner model (product-manager, architect), tests first (test-engineer), builds with builder sub-agents. No code until the Ready check passes |
 | A big task with independent parts | **Orchestrate**: briefed sub-agents, validated outputs |
 | "That's wrong" | **Learn**: fixes it, logs a lesson, proposes one rule |
+| The same failure twice, "make this repo agent-ready", or a cleanup sweep | **Harness**: names what was missing (context, map, legibility, check, tool, spec) and proposes the smallest fix; turns rules that keep breaking into checks whose errors say how to fix them; grades areas and proposes small cleanup PRs. Humans still merge |
 
 Planning and building stop at gates (G1 spec → G2 plan → G3 stories → G4 each slice → G5 independent review → G6 local CI + PR → G7 E2E evidence → G8 you merge).
 
@@ -82,6 +83,7 @@ AGENTS.md                 Keelson block (your own content stays outside it)
   profile.md              your stack profile                                             ← yours
   memory/                 team rules, lessons, project context, ideas, approved tools    ← yours
 docs/agent/ACTIVE.md      resume registry for handed-off work                            ← yours
+docs/agent/tech-debt.md   quality grades and known debt (garden sweeps)                  ← yours
 + per-tool adapters (below)
 ```
 

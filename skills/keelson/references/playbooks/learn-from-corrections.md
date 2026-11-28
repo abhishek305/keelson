@@ -9,12 +9,12 @@ You cannot change your weights. You improve by writing lessons and rules into fi
 
 ## The loop
 1. **Fix first.** Acknowledge in one line (no grovelling), then fix the actual work.
-2. **Log it.** Append an entry to `.keelson/memory/lessons.md` (format in templates.md). Root cause is one of: missing context · wrong assumption · didn't verify · skipped a step · bad/missing rule · explanation mismatch · tool issue.
+2. **Log it.** Append an entry to `.keelson/memory/lessons.md` (format in templates.md). Root cause is one of: missing context · wrong assumption · didn't verify · skipped a step · bad/missing rule · missing check · couldn't observe the result · explanation mismatch · tool issue.
 3. **Propose one rule.** Show the exact one-line change and where it goes:
    - **Personal** (how this engineer likes things, what they know) → `memory/local/my-rules.md` or `memory/local/learner.md`.
    - **Team** (repo conventions, architecture facts, recurring mistakes) → `memory/team-rules.md`.
    - **Procedure** (a step was missing) → the relevant playbook.
-   - **Must never happen again** → suggest a hook/CI check/branch protection instead of prose.
+   - **Must never happen again, or a rule that keeps being broken** → propose a check instead of more prose: lint rule, structural test, hook or CI job whose error message says how to fix it (`harness.md` §4).
 4. **Write only after "approved".** Personal files: write directly. Team files: write the change, then remind the engineer to commit it via PR so teammates review it like code.
 5. **Confirm** in one line what will be different next session.
 
@@ -27,7 +27,7 @@ You cannot change your weights. You improve by writing lessons and rules into fi
 - Each rule ends with its source: `(L-012)`.
 
 ## Retro (after merge, or on request)
-Read lessons since the last retro. Report: what went well, what went wrong, repeated patterns. Propose at most 3 rule changes as exact diffs. Propose deleting rules that haven't been relevant for ~90 days or that conflict.
+Read lessons since the last retro. Report: what went well, what went wrong, repeated patterns, and for each repeat what was missing from the harness (`harness.md` §1). Propose at most 3 rule changes as exact diffs. Propose deleting rules that haven't been relevant for ~90 days or that conflict.
 
 ## Before a team rule or playbook change is merged
 Ask the engineer to run 3–5 relevant tasks from `evals/golden-tasks.md` with the new rule and compare against the expected behaviour. If anything regresses, revise.

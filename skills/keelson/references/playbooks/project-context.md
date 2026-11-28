@@ -18,6 +18,7 @@ Write `context.md` using the "Project context" template in `templates.md`:
 - Architecture: components → where they live in the repo (`path`, verified) → who owns them. Mermaid diagram for the main flow.
 - Data: stores, key tables/collections, pipelines, Cube models, dashboards.
 - Integrations, constraints (compliance, SLOs, cost), decisions (link ADRs).
+- Agent harness: the commands an agent uses to boot, drive, observe and verify the app (`harness.md` §3); list missing ones as open questions.
 - **Doc vs code conflicts:** anything the doc says that the code contradicts. Flag it; never silently pick one.
 - Open questions.
 Every fact cites its source (doc link + section, or `file:line`). Mark anything not verified as Inferred.

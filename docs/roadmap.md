@@ -19,3 +19,4 @@ Tool-neutral core, model roles, stack profiles, installer (`init/update/doctor/c
 - A small, tool-neutral runner for the spec's **execution waves**: start builders per slice, collect ledgers, run combined checks, write run logs consistently across tools.
 - Shared lesson exchange: opt-in upstreaming of generalised lessons with review.
 - Metrics from run logs: blocked rate per slice, retries, relays, tokens per slice.
+- Harness kit (RFC 0003 follow-ups): a starter structural-test/lint pack with fix-it messages per profile, a "boot per worktree" script template, and a scheduled garden sweep that proposes (never merges) cleanup PRs.
