@@ -16,8 +16,12 @@ AI coding agents are fast but drift: they assume instead of asking, invent APIs,
 
 - **No silent assumptions.** Every unknown is researched, asked as a multiple-choice question, or escalated before code is written.
 - **Truth over fluency.** Claims are labelled Verified (with a source), Inferred or Unknown. "Done" needs command output.
-- **Spec-driven development.** A *planner* model writes an executable spec per slice; cheap *builder* sub-agents implement slices in parallel waves; the planner validates every result.
-- **Validated multi-agent orchestration.** The parent agent rejects sub-agent output that fails its contract, guardrails or rubric (max 2 retries), then escalates to you.
+- **Sizes the work itself.** Every task gets a tier (T0 answer, T1 small, T2 feature, T3 epic or risky) and the right team, without you saying "plan first" or "switch models". Big work is planned on the strongest *planner* model (delegated to an `architect` sub-agent if your session isn't on it) and built by cheaper *builder* sub-agents.
+- **A real team.** `product-manager` writes testable acceptance criteria, `architect` writes the executable spec, `test-engineer` writes failing tests first, `implementer`s build slice by slice, then independent review, security review and end-to-end QA.
+- **Ready before code.** No feature code until a checklist passes: every question answered with a source, every fact verified, every acceptance criterion mapped to a test.
+- **Coordinator and builders.** The main agent plans, answers and validates; sub-agents send a *pre-flight* (plan, evals, guardrails, questions) and wait for GO before editing, ask instead of guessing, and report in ≤40 lines. The coordinator rejects output that fails its contract, guardrails or rubric (max 2 retries), then escalates to you.
+- **Token-efficient.** Most tokens run on the builder model, the coordinator's context stays small, reports are short, and handoffs are lean (resume reads only what the next step needs).
+- **Visual explanations.** "Help me understand this repo" gets an interactive HTML map (components, request flows, endpoints, data, each linked to `file:line`) and a 5-line summary instead of a wall of text.
 - **Context handoff.** At ~85% context, or on drift, agents write a handoff and resume in a fresh session or sub-agent exactly where they stopped.
 - **Self-improving rules.** Corrections become one-line rules (personal or team) after you approve them, and load next session.
 - **Mentor mode.** Every decision comes with an "explain it simply" note you can repeat to your team.
@@ -67,10 +71,22 @@ You talk to it normally. It picks a **mode** and says which one:
 | A Confluence page, Google Doc or list of ideas | **Context**: maps the doc to the code, flags conflicts, reviews ideas one at a time |
 | A vague idea, PRD or TRD | **Plan**: open-questions table → plan with options → stories with Given/When/Then |
 | A feature or epic | **Routes itself**: sizes the work (T0–T3), plans big work on the planner model (product-manager, architect), tests first (test-engineer), builds with builder sub-agents. No code until the Ready check passes |
-| A big task with independent parts | **Orchestrate**: briefed sub-agents, validated outputs |
+| A big task with independent parts | **Orchestrate**: the coordinator briefs sub-agents, reviews their pre-flights, validates every output |
 | "That's wrong" | **Learn**: fixes it, logs a lesson, proposes one rule |
 
 Planning and building stop at gates (G1 spec → G2 plan → G3 stories → G4 each slice → G5 independent review → G6 local CI + PR → G7 E2E evidence → G8 you merge).
+
+### Roles and models
+
+The main agent coordinates; sub-agents do focused work on the model tier that fits. Tiers map to real models in `.keelson/models.yaml` (Claude Code defaults: planner and reviewer `opus`, builder `sonnet`; other tools inherit the session model unless you set them).
+
+| Tier | Roles |
+|---|---|
+| **planner** (strongest reasoning) | you, the coordinator · `architect` (high effort) · `product-manager` · `idea-reviewer` |
+| **builder** (fast, cheaper) | `implementer` · `test-engineer` · `researcher` · `context-builder` · `visual-mapper` · `story-writer` · `docs-writer` · `qa-playwright` · `peer-reviewer` · `tool-scout` |
+| **reviewer** (strong, fresh context) | `validator` · `security-reviewer` |
+
+Every sub-agent follows the same protocol: pre-flight before edits, never guess, report small, keep a ledger and relay to a fresh agent near its context budget.
 
 ### What gets installed
 
@@ -104,10 +120,14 @@ Everything is plain Markdown, so every tool gets the persona, modes, gates and p
 
 ## Configure
 
-- **Models:** edit `.keelson/models.yaml`, then `npx github:abhishek305/keelson update`. Playbooks only ever say *planner*, *builder* and *reviewer*.
+- **Models:** edit `.keelson/models.yaml`, then `npx github:abhishek305/keelson update`. Playbooks only ever say *planner*, *builder* and *reviewer*. Run your main session on the planner model at medium effort for big work. Optional `max_turns` per agent sets a hard stop (Claude Code `maxTurns`).
 - **Stack:** `npx github:abhishek305/keelson profiles` lists profiles (`generic`, `node-fullstack`, `python-backend`). `generic` learns the stack from your repo. New profiles are very welcome.
 - **Team memory:** add 3–5 real facts to `.keelson/memory/team-rules.md` on day one (test command, data access pattern, error type). Corrections add more over time, through PRs.
 - **Personal rules:** copy `.keelson/memory/local/*.example.md` (gitignored).
+
+## What's new
+
+See [CHANGELOG.md](CHANGELOG.md). Design changes are written up first as RFCs in [docs/rfcs/](docs/rfcs/), and [docs/radar.md](docs/radar.md) logs the agent-tooling advances reviewed each week.
 
 ## Contributing
 
