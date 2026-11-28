@@ -86,6 +86,7 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 **Data:** stores, key tables/collections, pipelines, Cube models, dashboards (each sourced)
 **Integrations & constraints:** <compliance, SLOs, cost, dependencies>
 **Decisions:** <ADR links>
+**Agent harness:** | Need (boot / drive UI / logs / metrics / traces / verify) | Command | Source | Missing? |
 **Doc vs code conflicts:** | Doc says | Code shows (file:line) | Status |
 **Open questions:** | ID | Question | Owner | Status |
 
@@ -168,3 +169,14 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 
 ## Active work registry row (`docs/agent/ACTIVE.md`)
 | <task> | <branch> | active / handed-off / resumed (session n) / done | `docs/agent/<task>/handoff.md` | <next action, one line> | yes / no (<gate>) | <YYYY-MM-DD HH:MM> |
+
+## Plan progress and decision log (end of `plan.md`)
+**Progress:** | Slice | Status (todo / building / review / done / blocked) | Evidence (commit, check output) | Updated |
+**Decision log:** | Date | Decision | Why | Alternatives | By |
+
+## Harness fix (proposal)
+**Failure seen:** <what went wrong, how often; lesson or run-log IDs>
+**Gap:** context / map / legibility / check / tool / spec — <one line>
+**Fix:** <the smallest change: doc line, pointer, script, lint rule, structural test, CI job> at `<path>`
+**Error message (for checks):** "<what is wrong> — <why> — <how to fix>"
+**Proof:** <the failing case it now catches, and the command> | **Existing violations:** <count; fixed in its own slice or allowlisted>

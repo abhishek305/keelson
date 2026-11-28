@@ -40,7 +40,7 @@ Use `evals/output-validation.md`.
 ## 4. Verdict
 - **ACCEPT** — all must-checks pass and rubric ≥ 0.8.
 - **NEEDS_INPUT** — the sub-agent stopped on a question instead of guessing. Answer it (as in 2b.4) and let it continue. Doesn't count as a retry; a guess it should have asked about is a REJECT.
-- **REJECT** — send back the "Rejection" message from `templates.md`: which check failed, the evidence, exactly what to fix. Max **2 retries** per task.
+- **REJECT** — send back the "Rejection" message from `templates.md`: which check failed, the evidence, exactly what to fix. Before retrying, name what was missing (context, map, legibility, check, tool or spec; `harness.md` §1); if the fix is to the harness, not the output, propose it instead of retrying blindly. Max **2 retries** per task.
 - **PARTIAL** — the sub-agent relayed; follow section 6 (doesn't count as a retry).
 - **ESCALATE** — after 2 failed retries, conflicting results between sub-agents, or anything needing a human decision. Tell the engineer what failed and the options.
 Never quietly patch a weak output and present it as the sub-agent's; if you fix it yourself, say so.
@@ -64,4 +64,4 @@ Keep your own context lean too:
 Update `handoff.md` after every run; at ≥ 85% or on drift, follow `playbooks/handoff.md`.
 
 ## 7. Log and learn
-Append to `docs/agent/<task>/run-log.md` (template in `templates.md`): each task, attempts, verdict, reason, pre-flight questions asked, and tokens or tool calls used where your tool reports them. If the same kind of rejection happens twice (in one run or across runs), trigger `learn-from-corrections.md` and propose a one-line fix to the **role file or brief template** — that's how the sub-agents get better over time.
+Append to `docs/agent/<task>/run-log.md` (template in `templates.md`): each task, attempts, verdict, reason, pre-flight questions asked, and tokens or tool calls used where your tool reports them. If the same kind of rejection happens twice (in one run or across runs), trigger `learn-from-corrections.md` and propose a one-line fix to the **role file or brief template**, or a harness fix (`harness.md`) — that's how the sub-agents get better over time.

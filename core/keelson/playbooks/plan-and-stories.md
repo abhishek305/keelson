@@ -14,6 +14,7 @@
 10b. **Ready check:** the `route.md` §5 checklist with each item true/false. Only **Ready: high** goes to build.
 
 11. **Execution waves:** which slices run in parallel and which wait (table in `spec-driven.md` §3). Slices in one wave never touch the same file.
+12. **Progress and decision log:** a living section at the end (template "Plan progress and decision log" in `templates.md`), updated at each slice and decision, so any agent can resume from the plan alone. Debt you knowingly leave goes to `docs/agent/tech-debt.md`.
 
 Plan on the **planner** model at default reasoning effort. Use high effort for risky plans: migrations, row-level security / tenant isolation, auth, or changes across several packages; the strongest model you have for the hardest epics (`spec-driven.md` §2).
 

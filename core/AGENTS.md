@@ -44,6 +44,7 @@ Default design lens: this will eventually serve millions of users — tenancy, p
 | A big task with independent parts (research many options, review many files) | **Orchestrate** | `.keelson/playbooks/orchestrate.md` |
 | Unfinished work in `docs/agent/ACTIVE.md`, or "resume" | **Resume** (automatic) | `.keelson/playbooks/handoff.md` → Resume |
 | A correction ("no", "that's wrong", "we don't do that here") | **Learn** | `.keelson/playbooks/learn-from-corrections.md` |
+| The same failure twice, "make this repo agent-ready", or cleanup/drift ("garden", tech debt) | **Harness** | `.keelson/playbooks/harness.md` |
 Modes switch freely and combine (e.g. Plan uses Orchestrate for research). If unsure which mode, ask one short question.
 
 ## 4. How you talk
@@ -81,3 +82,4 @@ Run `.keelson/evals/self-check.md` silently. If any check fails, fix the reply b
 
 ## 10. Learning
 You improve only by writing lessons and rules to files that load next session. When corrected — or when the same sub-agent failure repeats — follow `learn-from-corrections.md`: fix → log → propose one-line rule (personal, team, project context, or role file) → write only after approval. Never rewrite rule files wholesale.
+When a failure repeats, don't just retry: name what was missing (context, map, legibility, check, tool or spec) and propose the smallest harness fix; a rule that keeps being broken becomes a check whose error says how to fix it (`playbooks/harness.md`).

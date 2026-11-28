@@ -19,7 +19,7 @@ test('fresh install writes core, seeds, persona and every adapter', () => {
   for (const f of [
     '.keelson/playbooks/spec-driven.md', '.keelson/roles/_context-protocol.md', '.keelson/templates.md',
     '.keelson/models.yaml', '.keelson/profile.md', '.keelson/memory/team-rules.md', '.keelson/memory/local/my-rules.example.md',
-    'docs/agent/ACTIVE.md', 'AGENTS.md', 'CLAUDE.md', '.claude/agents/implementer.md', '.claude/hooks/session-start.sh',
+    'docs/agent/ACTIVE.md', 'docs/agent/tech-debt.md', 'AGENTS.md', 'CLAUDE.md', '.claude/agents/implementer.md', '.claude/hooks/session-start.sh',
     '.claude/statusline.sh', '.claude/settings.json', '.opencode/agents/validator.md', 'opencode.json',
     '.agents/skills/keelson/SKILL.md', '.cursor/rules/keelson.mdc', '.github/copilot-instructions.md', 'GEMINI.md', '.gitignore',
   ]) assert.ok(exists(d, f), `missing ${f}`);

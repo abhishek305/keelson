@@ -5,7 +5,7 @@
 ```
 core/AGENTS.md ─────────────► AGENTS.md (managed block)  ◄── read natively by Codex, Cursor, OpenCode, Copilot…
 core/keelson/** ────────────► .keelson/**   (kit-owned: overwritten on update unless edited)
-core/seed/** ───────────────► .keelson/memory/**, docs/agent/ACTIVE.md  (team-owned: created once)
+core/seed/** ───────────────► .keelson/memory/**, docs/agent/ACTIVE.md, tech-debt.md  (team-owned: created once)
 profiles/<name>.md ─────────► .keelson/profile.md (team-owned)
 adapters/_agents/*.md ──┬───► .claude/agents/*.md   (model from models.yaml)
                         └───► .opencode/agents/*.md (mode: subagent)
@@ -21,5 +21,7 @@ scripts/build.js ───────────► skills/keelson (Agent Skil
 **Coordinator and builders.** For big work the main session coordinates on the planner model and builder sub-agents do the reading and building. Every sub-agent follows `roles/_subagent-protocol.md`: pre-flight before edits (coordinator replies GO/REVISE), ask instead of guessing, report in ≤40 lines. See RFC 0001.
 
 **Routing.** `playbooks/route.md` sizes each task (T0–T3) and staffs it: `product-manager` and `architect` on the planner, `test-engineer` and `implementer` on the builder, `validator` and `security-reviewer` on the reviewer. See RFC 0002.
+
+**Harness.** `playbooks/harness.md` treats a repeated failure as a missing piece of environment (context, map, legibility, check, tool, spec), promotes rules that keep breaking into checks with fix-it error messages, and runs small garden sweeps graded in `docs/agent/tech-debt.md`. See RFC 0003.
 
 **Why Markdown and not a framework.** Every agent can read Markdown, teams can review changes in PRs, and nothing breaks when a tool changes its plugin API. Code exists only where a tool needs it (hooks, installer).
