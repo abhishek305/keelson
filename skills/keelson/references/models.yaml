@@ -2,6 +2,12 @@
 # Playbooks only say "planner", "builder" and "reviewer". This file says which real model fills each role per tool.
 # The installer reads it to pin sub-agent models where a tool supports that. Edit it, then run `npx keelson update`.
 # "inherit" = use whatever model the session is running. Check your tool's docs for current model names.
+#
+# Coordinator setup (playbooks/orchestrate.md section 0): run the MAIN session on the planner model at medium
+# effort; sub-agents below run on the builder unless noted. The installer can't change the main session's model:
+# pick it in your tool (Claude Code: /model, plus its effort setting).
+# max_turns (optional, per agent): hard stop for a runaway sub-agent, set above its context budget (default
+# 40 tool calls) so it normally relays first. Pinned where the tool supports it (Claude Code: maxTurns).
 
 roles:
   planner:      # strongest reasoning model: writes specs, orchestrates, validates
@@ -23,15 +29,18 @@ roles:
 
 # Which role each sub-agent uses (and its reasoning effort, where the tool supports it).
 agents:
-  researcher:        { role: builder,  effort: medium }
-  context-builder:   { role: builder,  effort: medium }
+  researcher:        { role: builder,  effort: medium, max_turns: 60 }
+  context-builder:   { role: builder,  effort: medium, max_turns: 60 }
   idea-reviewer:     { role: planner,  effort: medium }
+  product-manager:   { role: planner,  effort: medium }
+  architect:         { role: planner,  effort: high }
+  test-engineer:     { role: builder,  effort: medium, max_turns: 60 }
   tool-scout:        { role: builder,  effort: medium }
   story-writer:      { role: builder,  effort: medium }
-  implementer:       { role: builder,  effort: medium }
+  implementer:       { role: builder,  effort: medium, max_turns: 60 }
   peer-reviewer:     { role: builder,  effort: high }
   security-reviewer: { role: reviewer, effort: high }
-  qa-playwright:     { role: builder,  effort: medium }
-  docs-writer:       { role: builder,  effort: medium }
-  visual-mapper:     { role: builder,  effort: medium }
+  qa-playwright:     { role: builder,  effort: medium, max_turns: 60 }
+  docs-writer:       { role: builder,  effort: medium, max_turns: 50 }
+  visual-mapper:     { role: builder,  effort: medium, max_turns: 60 }
   validator:         { role: reviewer, effort: high }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SessionStart: injects the resume point of unfinished work for the current branch, so a new
 # (or compacted / cleared) session picks up immediately. Reads docs/agent/ACTIVE.md.
-# On every non-compact start it also adds the spec-driven size-check reminder (playbooks/spec-driven.md).
+# On every non-compact start it also adds the routing reminder (playbooks/route.md).
 input=$(cat)
 src=$(echo "$input" | jq -r '.source // "startup"')
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
@@ -40,7 +40,7 @@ elif [ -n "$others" ]; then
 fi
 if [ "$src" != "compact" ]; then
   [ -n "$msg" ] && msg+=$'\n'
-  msg+="SIZE CHECK (Keelson): if the engineer's first task is a feature, epic, PRD or a bug needing 2+ slices, offer spec-driven development before coding, in one short question: the planner model writes an executable spec, the engineer approves it, implementer sub-agents on the builder model build the slices (models in .keelson/models.yaml). See .keelson/playbooks/spec-driven.md. Ask once per task; skip for small tasks, questions and reviews."
+  msg+="ROUTE (Keelson): size every new task yourself per .keelson/playbooks/route.md (T0 answer, T1 small, T2 feature, T3 epic or risky), state the tier and model plan in one line, and start. T2/T3 run spec-driven automatically: plan on the planner tier (delegate to the architect sub-agent if this session isn't on it), product-manager for T3 requirements, test-engineer writes failing tests first, implementers on the builder tier. No T2/T3 code before Ready: high (route.md section 5). Models in .keelson/models.yaml."
 fi
 [ -z "$msg" ] && exit 0
 jq -n --arg m "$msg" '{hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $m}}'

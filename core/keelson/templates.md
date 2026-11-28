@@ -56,8 +56,26 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 **Inputs:** <exact files/links — nothing else>
 **Boundaries:** <what not to touch or do>
 **Output contract:** <from the role file> | **Done when:** <checkable criteria>
+**Evals:** <exact commands + what passing looks like, e.g. `pnpm vitest run src/export` → all pass> · **Guardrails:** <files in scope; stop if…> · **Pre-flight:** required / skip
 **Context budget:** <max tool calls, e.g. 40> · relay at ~85% · **Relay hop:** <1 = first agent; n = successor> · **Ledger:** `docs/agent/<task>/agents/<task-id>-<hop>.md`
 **For successors:** <relay handoff link + parent feedback to apply first>
+
+## Pre-flight (sub-agent → coordinator, before any edit)
+`STATUS: PREFLIGHT · <task id> · <one-line objective>`
+**Understanding:** <≤3 lines> | **Plan:** 1. <step → file:function> 2. …
+**Evals I will run:** <command → what passing looks like>
+**Guardrails I will respect:** <scope, won't touch, stop conditions>
+**Questions:** | # | Question | Why it matters | Options | My default |
+**Facts checked:** <brief fact → file:line ✓ / ✗ mismatch>
+
+## Coordinator answer (to a pre-flight or NEEDS_INPUT)
+**GO** / **REVISE** · <task id>
+**Answers:** <# → answer + source (spec section, file:line, engineer on date)> | **Change:** <for REVISE: exactly what> | **Also:** <any extra guardrail>
+
+## Sub-agent report (≤40 lines)
+`STATUS: DONE | BLOCKED | NEEDS_INPUT | PARTIAL · <task id> · <one-line result>`
+**Output:** <the role's output contract, short> | **Evidence:** <file:line · diff stat · command + last ≤10 lines>
+**Evals run:** <command → pass/fail> | **Not checked:** <what and why> | **Ledger:** <path for full notes and logs>
 
 ## Project context (`memory/project/context.md`)
 **Summary:** <5 lines> | **Sources:** | Title | Link | Owner | Last modified | Read on |
@@ -98,15 +116,17 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 **Fix exactly:** <numbered list> | **Keep:** <what was good> | **Don't:** <go beyond brief>
 
 ## Run log (`docs/agent/<task>/run-log.md`)
-| Task | Role | Hop | Attempt | Verdict | Validated items | Reason | Time |
+| Task | Role | Hop | Attempt | Pre-flight Qs | Verdict | Validated items | Reason | Tokens / tool calls | Time |
 
 ## Handoff (`docs/agent/<task>/handoff.md`)
 # Handoff · <task> · <YYYY-MM-DD HH:MM> · session <n>
+<!-- Keep this file under ~120 lines. Older history goes to handoff-history.md (loaded only if needed). Point to files; don't copy them. -->
 ## ▶ RESUME POINT (read this first)
 - **Last completed:** <exact step, e.g. "slice 2: tests for AC3 written and passing">
 - **Next action:** <one concrete action, e.g. "implement AC4 in src/api/export.ts → handleExport()">
 - **Start with:** <first command to run, e.g. `pnpm vitest run src/api/export.test.ts`>
 - **Files in play:** <paths (+ functions/lines)>
+- **Load only:** <the few files or line ranges the next action needs; everything else stays unread until needed>
 - **Expected state:** branch `<name>` · HEAD `<short sha>` · uncommitted: <files or "none"> · tests: <passing / which failing>
 - **Next step approved?** yes (covered by <gate/approval>) / no — needs <gate> first
 - **Then:** <next 2–3 steps, briefly>

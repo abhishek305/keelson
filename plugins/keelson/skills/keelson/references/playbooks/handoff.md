@@ -6,6 +6,7 @@ As a session's context fills up, models get worse at recalling earlier details a
 File: `docs/agent/<task>/handoff.md` (template: "Handoff" in `templates.md`).
 Update it at every gate (G1–G8), after every orchestration run, after any important decision, and at the 60% checkpoint. Then reaching 85% only means finalising it, not writing it from scratch with a degraded context.
 Prefer **pointers to files** (spec.md, plan.md, ideas.md, run-log.md, research briefs, commits) over repeating their content. Put in the handoff only what exists nowhere else: in-progress state, things tried, session-only insights.
+**Keep it small, because the next session pays for every line.** Aim for under ~120 lines; the RESUME POINT under ~15. Move older session logs, finished "Done" items and old dead ends to `docs/agent/<task>/handoff-history.md`, which the next session opens only if it needs them. Fill **Load only** with the few files or line ranges the next action needs.
 
 ## 2. Know when to stop — any ONE of these triggers a handoff
 **Measured (most reliable):**
@@ -34,7 +35,7 @@ Prefer **pointers to files** (spec.md, plan.md, ideas.md, run-log.md, research b
 ## 4. Resume (automatic, in the new session)
 The new session picks up by itself; the engineer doesn't need to explain anything.
 1. **Find it:** at session start, read `docs/agent/ACTIVE.md`. (Claude Code's SessionStart hook also injects the resume point.) Pick the row for the current git branch with status `handed-off` or `active`. If there are several and the branch doesn't decide it, ask which one (one question). If the engineer named a handoff, use that.
-2. **Load:** read the handoff's ▶ RESUME POINT, then the rest of the handoff, then only the files it points to that the next action needs.
+2. **Load lean** (target: the first action starts within ~3% of the context window): read the ▶ RESUME POINT (the SessionStart hook may already have injected it; don't read it twice), then the rest of the handoff, then only the **Load only** files. Don't open `handoff-history.md`, the whole plan, or memory files beyond their summaries unless the next action needs them.
 3. **Verify the expected state:** branch, HEAD, uncommitted files, and the "Start with" command. Match → continue. Mismatch (someone committed, files changed, tests differ) → say exactly what differs and ask before continuing.
 4. **Announce in ≤3 lines and continue in the same reply:**
    > Resuming <task> from session <n>. Done: <last completed>. Now: <next action>.

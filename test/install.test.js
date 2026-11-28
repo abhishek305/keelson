@@ -116,3 +116,28 @@ test('helpers', () => {
   assert.equal(y.roles.planner['claude-code'], 'opus');
   assert.equal(y.agents.v.effort, 'high');
 });
+
+test('sub-agents get maxTurns from models.yaml max_turns, and none when it is unset', () => {
+  const d = tmp();
+  install(d, { tools: ['claude-code'], profile: 'generic' });
+  assert.match(read(d, '.claude/agents/implementer.md'), /^maxTurns: 60$/m);
+  assert.doesNotMatch(read(d, '.claude/agents/validator.md'), /maxTurns/);
+  assert.ok(exists(d, '.keelson/roles/_subagent-protocol.md'));
+  // A team that removes max_turns from its own models.yaml gets no cap after `update`.
+  const m = path.join(d, '.keelson/models.yaml');
+  fs.writeFileSync(m, read(d, '.keelson/models.yaml').replace(/, max_turns: \d+/g, ''));
+  install(d, { tools: ['claude-code'], profile: 'generic' });
+  assert.doesNotMatch(read(d, '.claude/agents/implementer.md'), /maxTurns/);
+});
+
+test('agents missing from an older team models.yaml use the kit default row, not the builder', () => {
+  const d = tmp();
+  install(d, { tools: ['claude-code'], profile: 'generic' });
+  const m = path.join(d, '.keelson/models.yaml');
+  fs.writeFileSync(m, read(d, '.keelson/models.yaml').replace(/^\s+(architect|product-manager|test-engineer):.*\n/gm, ''));
+  install(d, { tools: ['claude-code'], profile: 'generic' });
+  assert.match(read(d, '.claude/agents/architect.md'), /^model: opus$/m);
+  assert.match(read(d, '.claude/agents/architect.md'), /^effort: high$/m);
+  assert.match(read(d, '.claude/agents/test-engineer.md'), /^model: sonnet$/m);
+  assert.ok(exists(d, '.keelson/playbooks/route.md'));
+});

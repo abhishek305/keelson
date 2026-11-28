@@ -66,7 +66,7 @@ You talk to it normally. It picks a **mode** and says which one:
 | A bug or failing test | **Debug**: reproduce, ranked hypotheses, cheapest check first, root-cause fix with a regression test, then the reasoning |
 | A Confluence page, Google Doc or list of ideas | **Context**: maps the doc to the code, flags conflicts, reviews ideas one at a time |
 | A vague idea, PRD or TRD | **Plan**: open-questions table → plan with options → stories with Given/When/Then |
-| A feature or epic | **Spec-driven**: executable spec, waves, builder sub-agents |
+| A feature or epic | **Routes itself**: sizes the work (T0–T3), plans big work on the planner model (product-manager, architect), tests first (test-engineer), builds with builder sub-agents. No code until the Ready check passes |
 | A big task with independent parts | **Orchestrate**: briefed sub-agents, validated outputs |
 | "That's wrong" | **Learn**: fixes it, logs a lesson, proposes one rule |
 

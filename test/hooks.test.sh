@@ -47,7 +47,7 @@ EOF
 printf '# Handoff\n## ▶ RESUME POINT (read this first)\n- **Next action:** implement AC4\n**Why handing off:** context\n' > "$R/docs/agent/export/handoff.md"
 out=$(echo '{"source":"startup"}' | CLAUDE_PROJECT_DIR="$R" "$H/hooks/session-start.sh" | ctx)
 check "resume injects resume point" $(echo "$out" | grep -q 'Next action:\*\* implement AC4'; echo $?)
-check "size-check reminder on startup" $(echo "$out" | grep -q 'SIZE CHECK'; echo $?)
+check "routing reminder on startup" $(echo "$out" | grep -q 'ROUTE (Keelson)'; echo $?)
 out=$(echo '{"source":"compact"}' | CLAUDE_PROJECT_DIR="$R" "$H/hooks/session-start.sh" | ctx)
 check "compact says reload" $(echo "$out" | grep -q 'just compacted'; echo $?)
 git -C "$R" checkout -q -b main
