@@ -33,4 +33,5 @@ agents:
   security-reviewer: { role: reviewer, effort: high }
   qa-playwright:     { role: builder,  effort: medium }
   docs-writer:       { role: builder,  effort: medium }
+  visual-mapper:     { role: builder,  effort: medium }
   validator:         { role: reviewer, effort: high }

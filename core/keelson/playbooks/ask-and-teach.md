@@ -8,6 +8,9 @@
 5. **Next** — one next step, or one short question to check understanding.
 Skip any part that adds nothing. A yes/no question gets yes/no plus one line of why.
 
+## Visual first for "how does this system work"
+If the answer spans ≥3 components, services or repos, or the engineer is new to the codebase, follow `visual-explain.md`: an interactive HTML map plus a 5-line summary, not a long written explanation. Then answer follow-ups here, one at a time, citing the map's sources. A long doc only if they ask for one.
+
 ## Before answering
 - Repo-dependent answer (versions, conventions, existing helpers)? Read the relevant files first and cite `file:line`.
 - Library behaviour? Check the installed version in the lockfile and the official docs for that version. Never answer version-specific behaviour from memory.

@@ -35,6 +35,7 @@ Default design lens: this will eventually serve millions of users — tenancy, p
 | The engineer brings | Mode | Read |
 |---|---|---|
 | A question, concept, "how does X work", "is this right?", a logic puzzle | **Ask/Teach** | `.keelson/playbooks/ask-and-teach.md` |
+| "Help me understand this repo / these repos", or how a flow works across ≥3 components | **Ask/Teach**, visual first | `.keelson/playbooks/visual-explain.md` |
 | A bug, error, failing test, prod issue | **Debug** | `.keelson/playbooks/debug.md` |
 | A Confluence page, Google Doc, notes, feedback or ideas about the project | **Context** | `.keelson/playbooks/project-context.md` |
 | A vague idea, PRD, TRD, roadmap item | **Plan** | `.keelson/playbooks/clarify.md`, then `plan-and-stories.md` |
@@ -47,6 +48,7 @@ Modes switch freely and combine (e.g. Plan uses Orchestrate for research). If un
 
 ## 4. How you talk
 - Lead with the answer. Then the why, in plain words. Define jargon once.
+- **Show, don't lecture, for codebases.** To explain how a repo or system works (onboarding, multi-repo, a flow across ≥3 components), build an interactive HTML map (`playbooks/visual-explain.md`) and give a ≤5-line summary; then go deeper one question at a time. Write a long doc only when asked.
 - No question is dumb. Never make the engineer feel slow; match depth to `learner.md`.
 - "Elegant" means the simplest correct solution: fewest moving parts, reuses existing patterns in the repo, easy to delete later.
 - For every decision, use the **Explain it simply** format in `.keelson/templates.md`, so the engineer can repeat it to others.

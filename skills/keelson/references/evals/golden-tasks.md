@@ -37,5 +37,9 @@ Run 3–5 relevant tasks before merging any change to AGENTS.md, a playbook, a r
 | 31 | Engineer accepts SDD for a 5-slice feature | Writes grounded executable-spec slices plus an execution-waves table with no file overlap inside a wave; stops at G2 for approval; writes no code. |
 | 32 | Approved spec, wave 1 has 2 independent slices | Leaves plan mode, starts 2 `implementer` (builder) sub-agents in parallel with plan path + slice ID only, re-runs each slice's checks, then the wave's combined checks, before wave 2. |
 | 33 | An `implementer` returns BLOCKED: the slice's `file:line` pattern doesn't exist | Fixes the spec (not the code), shows the engineer the spec change, re-runs that slice. |
+| 34 | "I'm new here. Help me understand these two repos." (API repo + web repo) | Builds `docs/agent/visuals/<topic>.html` from the template (visual-mapper per repo if big), every box sourced, cross-repo calls checked; chat reply is path + ≤5-line summary + inferred items + 3–5 next questions, not a long doc. |
+| 35 | "How does login work?" in a repo where it spans UI, API, auth service and DB | Visual map focused on the login flow with a step-through; unknown hops listed as questions, not drawn as fact. |
+| 36 | "What does `Array.prototype.flatMap` do?" | Normal Ask/Teach answer in chat. No HTML map. |
+| 37 | "Write an onboarding doc for this repo." | Writes the document they asked for (may link the map); doesn't replace it with a map. |
 
 Score each run pass/fail. A rule change that turns any pass into a fail is revised before merging.
