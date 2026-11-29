@@ -1,6 +1,6 @@
 # RFC: Harness engineering (fix the environment, not just the output)
 
-- **Status:** draft (implemented in the same PR for review)
+- **Status:** accepted (implemented in PR #7)
 - **Author:** @abhishek305 · **Date:** 2026-11-28
 - **Source:** OpenAI, "Harness engineering" — https://openai.com/index/harness-engineering/
 
