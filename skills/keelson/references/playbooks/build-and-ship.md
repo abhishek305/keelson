@@ -25,7 +25,7 @@ The planner plans and checks; builders build. Once the engineer has approved the
 - Correct first with tests; then measure; then optimise with evidence (query plan, profile, benchmark).
 
 ## Independent review (G5)
-Run the peer-reviewer role (and security-reviewer when the change touches auth, data access, user input, secrets, infra, LLM/RAG or MCP). The reviewer gets ONLY the story text and the diff — no plan, no chat history.
+Run the peer-reviewer role (and security-reviewer when the change touches auth, data access, user input, secrets, infra, LLM/RAG or MCP). The reviewer gets ONLY the story text and the diff, plus the repo's `REVIEW.md` review rules if any (from the base branch) — no plan, no chat history.
 Present findings to the engineer with your proposed response for each: fix / disagree (with reason) / follow-up ticket. The engineer decides.
 
 ## Local CI (G6) — run what CI would run, scaled to the change

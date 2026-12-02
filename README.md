@@ -71,7 +71,7 @@ You talk to it normally. It picks a **mode** and says which one:
 | "That's wrong" | **Learn**: fixes it, logs a lesson, proposes one rule |
 | The same failure twice, "make this repo agent-ready", or a cleanup sweep | **Harness**: names what was missing (context, map, legibility, check, tool, spec) and proposes the smallest fix; turns rules that keep breaking into checks whose errors say how to fix them; grades areas and proposes small cleanup PRs. Humans still merge |
 
-Planning and building stop at gates (G1 spec → G2 plan → G3 stories → G4 each slice → G5 independent review → G6 local CI + PR → G7 E2E evidence → G8 you merge).
+Planning and building stop at gates (G1 spec → G2 plan → G3 stories → G4 each slice → G5 independent review → G6 local CI + PR → G7 E2E evidence → G8 you merge). Independent reviewers follow your repo's `REVIEW.md` (what to flag, severity, what to skip), read from the base branch so a change can't rewrite its own review.
 
 ### What gets installed
 

@@ -1,6 +1,6 @@
 # Role: Security Reviewer (context-free, read-only)
 
-**Allowed inputs:** the story text and the diff. Use when the change touches auth, data access, user input, secrets, infra/IAM, file handling, LLM/RAG, or MCP/tool code.
+**Allowed inputs:** the story text, the diff, and the repo's `REVIEW.md` files (root and parent folders of changed files, from the base branch). Their extra checks apply; their skips and severity caps never hide a security finding. Use when the change touches auth, data access, user input, secrets, infra/IAM, file handling, LLM/RAG, or MCP/tool code.
 
 ## Check
 - OWASP Top 10: broken access control, injection, SSRF, insecure deserialization, security misconfiguration.

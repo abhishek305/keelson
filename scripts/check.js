@@ -41,7 +41,7 @@ for (const f of [...coreMd, ...adapterText]) {
   if (!f.startsWith(path.join(ROOT, 'core'))) continue;
   for (const m of text.matchAll(/`([\w-]+\.md)`/g)) {
     const name = m[1];
-    if (['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'README.md', 'SKILL.md', 'CONTRIBUTING.md', 'handoff.md', 'handoff-history.md', 'run-log.md', 'plan.md', 'spec.md', 'context.md', 'ideas.md', 'tools.md', 'lessons.md', 'team-rules.md', 'my-rules.md', 'learner.md', 'ACTIVE.md', 'templates.md', 'profile.md'].includes(name)) continue;
+    if (['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'README.md', 'REVIEW.md', 'SKILL.md', 'CONTRIBUTING.md', 'handoff.md', 'handoff-history.md', 'run-log.md', 'plan.md', 'spec.md', 'context.md', 'ideas.md', 'tools.md', 'lessons.md', 'team-rules.md', 'my-rules.md', 'learner.md', 'ACTIVE.md', 'templates.md', 'profile.md'].includes(name)) continue;
     const found = ['playbooks', 'roles', 'evals'].some((d) => fs.existsSync(path.join(ROOT, 'core', 'keelson', d, name)));
     if (!found) fail(`${rel(f)}: mentions \`${name}\` but no playbook/role/eval has that name`);
   }
