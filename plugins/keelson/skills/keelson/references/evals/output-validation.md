@@ -22,7 +22,7 @@ Any must-check failing → REJECT.
 | idea-reviewer | ≥2 options; links for research | balanced options; recommendation follows from evidence; teaching is simple |
 | story-writer | requirement→AC coverage complete; ≤200 words/story | ACs testable; INVEST |
 | implementer | ≤4 files; typecheck/lint/tests pass when **re-run by parent** | matches slice; readable; no speculative code |
-| peer-reviewer / security-reviewer | AC table present; findings have `file:line` | findings real and actionable; no style noise; no invented issues |
+| peer-reviewer / security-reviewer | AC table present; findings have `file:line`; `Review rules:` line present (REVIEW.md read from the base branch) | findings real and actionable; no style noise; no invented issues |
 | qa-playwright | each AC has a test; report exists; parent re-runs failing specs | failures classified correctly |
 | docs-writer | every change has a doc entry or a reason | accurate; right audience |
 | visual-mapper | JSON parses; no "Map data problem" warning; every item has `source` + `label`; page code unchanged (diff vs template only in the data block) | parent opens 3 sources and they match; inferred/unknown items honest; a newcomer could follow the main flow |

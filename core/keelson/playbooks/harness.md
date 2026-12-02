@@ -46,7 +46,7 @@ Agents copy whatever patterns exist, including bad ones, so drift compounds. Sma
 - **Sweep** (on request, at retro, or on a schedule the team sets): compare the code against `team-rules.md`, the invariants and `context.md`. Look for stale docs that no longer match the code, duplicated helpers, rule violations, dead code, and TODOs older than the team's limit.
 - **Grade** each area A–D with one line of evidence each; keep the table in `docs/agent/tech-debt.md` so the trend is visible over time.
 - **Fix small:** one purpose per cleanup PR, each reviewable in about a minute. Propose them as a batch; open them only after approval. Humans still merge.
-- Feed taste back: a review comment or bug that reveals a pattern becomes a doc line, then a check (§4).
+- Feed taste back: a review comment or bug that reveals a pattern becomes a doc line (or a `REVIEW.md` line if it only matters in review), then a check (§4).
 
 ## 6. Review loop before a human looks
 For each change: self-review against the slice, then the independent reviewers (G5), then fix and re-run until no blockers remain, at most 3 rounds. Only then present it. Agent review reduces what the human must read; it never replaces the human approval and merge.
