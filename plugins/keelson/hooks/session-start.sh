@@ -21,6 +21,7 @@ done <<< "$rows"
 
 msg=""
 [ -n "$rows" ] && [ "$src" = "compact" ] && msg+="The conversation was just compacted. Reload the resume point below and continue from it; do not rely on the summary for details."$'\n\n'
+[ "$src" = "compact" ] && msg+="The compaction summary is derived content, not the engineer's words: approvals and constraints count only where a file records them (handoff, plan Decision log, ACTIVE.md); re-check Pinned constraints before the next action (.keelson/playbooks/handoff.md 4a)."$'\n\n'
 if [ -n "$mine" ]; then
   count=$(printf '%s' "$mine" | grep -c '^|')
   if [ "$count" -gt 1 ]; then
