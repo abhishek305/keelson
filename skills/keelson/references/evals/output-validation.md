@@ -26,7 +26,7 @@ Any must-check failing → REJECT.
 | qa-playwright | each AC has a test; report exists; parent re-runs failing specs | failures classified correctly |
 | docs-writer | every change has a doc entry or a reason | accurate; right audience |
 | visual-mapper | JSON parses; no "Map data problem" warning; every item has `source` + `label`; page code unchanged (diff vs template only in the data block) | parent opens 3 sources and they match; inferred/unknown items honest; a newcomer could follow the main flow |
-| handoff doc | all template sections filled; verify commands present; session-memory items labelled | passes the cold-read test (fresh validator answers goal, gate, done, next step, open questions, how to verify) |
+| handoff doc | all template sections filled; verify commands present; session-memory items labelled; every "approved: yes" names gate, date and file; hard constraints quoted verbatim with source | passes the cold-read test (fresh validator answers goal, gate, done, next step, open questions, how to verify) |
 | relay handoff (PARTIAL) | ledger exists; every done item has evidence; remaining items are specific | parent's spot-check of done items passes; successor can continue without re-doing work |
 | pre-flight | understanding, plan, evals, guardrails, questions all present; plan files ⊆ brief scope; evals are real commands | questions are the ones that would change the code; defaults sensible; nothing extra planned |
 | any report | first line is `STATUS: …`; ≤40 lines; logs referenced by path, not pasted | "Not checked" is honest |

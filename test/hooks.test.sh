@@ -50,6 +50,12 @@ check "resume injects resume point" $(echo "$out" | grep -q 'Next action:\*\* im
 check "routing reminder on startup" $(echo "$out" | grep -q 'ROUTE (Keelson)'; echo $?)
 out=$(echo '{"source":"compact"}' | CLAUDE_PROJECT_DIR="$R" "$H/hooks/session-start.sh" | ctx)
 check "compact says reload" $(echo "$out" | grep -q 'just compacted'; echo $?)
+check "compact marks summary as derived" $(echo "$out" | grep -q 'summary is derived content'; echo $?)
+E="$TMPDIR/empty repo"; mkdir -p "$E"; git -C "$E" init -q
+out=$(echo '{"source":"compact"}' | CLAUDE_PROJECT_DIR="$E" "$H/hooks/session-start.sh" | ctx)
+check "compact without tasks still marks summary derived" $(echo "$out" | grep -q 'summary is derived content'; echo $?)
+out=$(echo '{"source":"startup"}' | CLAUDE_PROJECT_DIR="$E" "$H/hooks/session-start.sh" | ctx)
+check "startup has no compaction note" $(! echo "$out" | grep -q 'derived content'; echo $?)
 git -C "$R" checkout -q -b main
 out=$(echo '{"source":"startup"}' | CLAUDE_PROJECT_DIR="$R" "$H/hooks/session-start.sh" | ctx)
 check "other branch only listed" $(echo "$out" | grep -q 'other branches' && ! echo "$out" | grep -q 'old (branch'; echo $?)

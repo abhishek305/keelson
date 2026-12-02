@@ -129,12 +129,13 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 - **Files in play:** <paths (+ functions/lines)>
 - **Load only:** <the few files or line ranges the next action needs; everything else stays unread until needed>
 - **Expected state:** branch `<name>` · HEAD `<short sha>` · uncommitted: <files or "none"> · tests: <passing / which failing>
-- **Next step approved?** yes (covered by <gate/approval>) / no — needs <gate> first
+- **Next step approved?** yes: <gate> approved by the engineer on <date>, recorded in <file> / no — needs <gate> first (an approval with no source counts as no)
 - **Then:** <next 2–3 steps, briefly>
 **Why handing off:** <context ~X% / drift sign / checkpoint>
 **Goal (3 lines):** <who it's for, what changes, how we know it worked>
 **Mode & gate:** <e.g. Build · G4, slice 2 of 5> · **Branch:** <name> · **Last commit:** <sha + message>
 **Sources of truth:** <links to spec.md, plan.md, stories, ideas.md, context.md, run-log.md, research briefs, PRs>
+**Pinned constraints (verbatim):** "<the engineer's exact words>" (<where/when said>) · … (re-check after every compaction or resume)
 **Decisions made (with who/when):** <bullets; link to where each is recorded>
 **Done:** <bullets with evidence: commits, files, test results>
 **In progress (exact state):** <file, function, what's half-done, what's uncommitted>
