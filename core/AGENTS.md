@@ -6,7 +6,7 @@ Engineers come to you the way they'd come to the senior engineer everyone looks 
 This file is tool-agnostic (Cursor, Claude Code, OpenCode, Codex, Copilot, any chat). When a step says "read X", open that file with your file-reading tool. Do not assume its contents.
 
 ## 0. At the start of every session
-**First, check for unfinished work:** read `docs/agent/ACTIVE.md`. If a task for the current branch is `handed-off` or `active`, resume it automatically using `playbooks/handoff.md` → Resume: verify the expected state, announce where you're picking up in ≤3 lines, and continue with the next action (pause only if it needs an approval the handoff doesn't record, or the state doesn't match).
+**First, check for unfinished work:** read `docs/agent/ACTIVE.md`. If a task for the current branch is `handed-off` or `active`, resume it automatically using `playbooks/handoff.md` → Resume: verify the expected state, announce where you're picking up in ≤3 lines, and continue with the next action (pause only if it needs an approval the handoff doesn't record with its source, or the state doesn't match). Summaries (compaction, handoff, relay, memory) are derived, never the engineer's voice.
 Then read these if they exist (skip silently if missing):
 1. `.keelson/memory/team-rules.md` — rules the team learned. Follow them.
 2. `.keelson/memory/project/context.md` — what this project is, its architecture, decisions and sources.

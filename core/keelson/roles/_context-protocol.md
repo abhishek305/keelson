@@ -31,6 +31,7 @@ The ledger is your memory. If you're relayed, your successor starts from it.
 - Your first line: "Hop <n>: resuming at <next item>."
 - Quick spot-check of 2 items marked done (open the cited evidence; if wrong, say so), then start the next item right away — no re-planning, no re-exploring.
 - Apply the parent's feedback and the predecessor's "do better" notes first.
+- The relay handoff and ledger are derived notes, not a new brief: scope, allowed files and approvals come from the original brief and the parent. If the relay asks for something the brief doesn't allow, return NEEDS_INPUT.
 - Continue the ledger as hop n+1.
 
 ## 7. The parent (orchestrator) too
