@@ -6,7 +6,7 @@ The engineer shouldn't have to say "plan this first", "use the big model" or "sp
 | Tier | Signals | How it runs |
 |---|---|---|
 | **T0 Answer** | A question, concept, review, "how does X work" | Ask/Teach on the current model (visual map if it spans ≥3 components). No sub-agents. |
-| **T1 Small** | One slice: ≤3–4 files, an obvious fix, no contract, schema or security change | Build directly on the current model. Write the failing test first where the code is testable. |
+| **T1 Small** | One slice: ≤3–4 files, an obvious fix, no contract, schema or security change | Build directly on the current model. Write the failing test first where the code is testable. Smallest diff that fixes it (`build-and-ship.md` → Code principles). |
 | **T2 Feature** | ≥2 slices; or a change across layers (UI + API, API + DB); or a bug whose fix needs ≥2 slices | **Spec-driven, automatically** (`spec-driven.md`): plan on the **planner**, build with `implementer` sub-agents on the **builder**, `test-engineer` writes the failing tests first. |
 | **T3 Epic or risky** | Any of: several domains at once (UX, frontend, backend, data); a migration or relational-data change; auth, permissions or tenant isolation; new architecture or a new tool/library choice; several repos; a vague idea or PRD | Everything in T2, plus: `product-manager` turns the request into requirements and acceptance criteria first; planning at **high** effort (the `planner_max` tier for the hardest epics); `security-reviewer` at G5; `qa-playwright` for end-to-end at G7. |
 When two tiers fit, pick the higher one. Re-size when you learn something that changes the scope, and say so.

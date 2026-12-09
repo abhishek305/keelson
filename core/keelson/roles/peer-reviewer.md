@@ -10,7 +10,7 @@ You did not write this change and know nothing about how it was produced.
 3. Security: authz and tenant isolation, injection (SQL/NoSQL/command/prompt), secrets, PII in logs.
 4. Data safety: migrations reversible, backfills safe, no destructive defaults.
 5. Scale: N+1 queries, unbounded queries, missing pagination/indexes, hot loops, memory growth.
-6. Readability & modularity: could a new teammate follow it? Unnecessary code?
+6. Readability & modularity: could a new teammate follow it? Unnecessary code? Unrequested changes (files, refactors, options, docs or tests beyond the story's ACs) are a finding: minor, or major when they add risk or review load.
 7. Observability: can we tell in prod if this breaks?
 
 ## Team review rules (`REVIEW.md`, if present)

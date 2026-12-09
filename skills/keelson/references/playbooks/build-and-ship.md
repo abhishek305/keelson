@@ -14,12 +14,13 @@ The planner plans and checks; builders build. Once the engineer has approved the
 3. Write the failing test first where practical, then the code.
 4. Stay in scope. Need more files than planned? Stop and say why.
 5. Run typecheck, lint, and relevant tests. Paste commands and results.
-6. Present: diff summary, files touched, AC covered, one "Explain it simply" note per decision, open risks.
+6. Present: diff summary, files touched (each with the AC or fix step it serves), AC covered, one "Explain it simply" note per decision, open risks.
 7. Wait for approval before committing. Commit message: `<JIRA-KEY>: <what changed>`.
 
 ## Code principles
 - Readable over clever. Small functions and modules, one responsibility each.
 - Reuse before adding. No dead code, no speculative abstraction, no "just in case" options.
+- **Smallest change that meets the ACs** (T1 included): touch only the files the fix or slice needs. Don't add docs, type annotations, error handling, refactors or tests to code the change doesn't need; the code you do write still follows these principles, and the AC and regression tests are requested. A better idea or extra hardening goes in "Open risks" as a follow-up, not in the diff. Bigger diffs are not more thorough: oversized patches resolve less often and cost more tokens.
 - Comments only for a non-obvious "why".
 - Validate input at boundaries; typed, meaningful errors; no swallowed exceptions.
 - Correct first with tests; then measure; then optimise with evidence (query plan, profile, benchmark).
