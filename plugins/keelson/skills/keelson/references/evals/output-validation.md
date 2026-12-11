@@ -30,6 +30,7 @@ Any must-check failing → REJECT.
 | relay handoff (PARTIAL) | ledger exists; every done item has evidence; remaining items are specific | parent's spot-check of done items passes; successor can continue without re-doing work |
 | pre-flight | understanding, plan, evals, guardrails, questions all present; plan files ⊆ brief scope; evals are real commands | questions are the ones that would change the code; defaults sensible; nothing extra planned |
 | any report | first line is `STATUS: …`; ≤40 lines; logs referenced by path, not pasted | "Not checked" is honest |
+| lessons entry | `Verified by` names a command and its result, or says `unverified` with why; `Applies to` present | rule proposals cite only verified lessons |
 | tool-scout | each candidate has publisher, source, permissions, pinned version | risk rating justified; simpler option considered |
 
 ## Scoring

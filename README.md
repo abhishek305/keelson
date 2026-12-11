@@ -20,7 +20,7 @@ AI coding agents are fast but drift: they assume instead of asking, invent APIs,
 - **Validated multi-agent orchestration.** The parent agent rejects sub-agent output that fails its contract, guardrails or rubric (max 2 retries), then escalates to you.
 - **Context handoff.** At ~85% context, or on drift, agents write a handoff and resume in a fresh session or sub-agent exactly where they stopped. Summaries never carry authority: approvals count only where a file records them, and your hard constraints are pinned verbatim.
 - **Smallest correct change.** Diffs touch only what the acceptance criteria need; reviewers flag unrequested refactors, options and extras, which become follow-ups instead of patchwork.
-- **Self-improving rules.** Corrections become one-line rules (personal or team) after you approve them, and load next session.
+- **Self-improving rules.** Corrections become one-line rules (personal or team) after you approve them, and load next session. Only lessons proven by a check (failed before the fix, passes after) become rules.
 - **Mentor mode.** Every decision comes with an "explain it simply" note you can repeat to your team.
 
 ## Quick start

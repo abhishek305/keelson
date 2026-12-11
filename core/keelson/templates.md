@@ -48,6 +48,8 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 - **Caught by:** engineer / gate / reviewer / CI / prod
 - **Root cause:** <one category from the playbook>
 - **Fix:** <what changed in the work>
+- **Verified by:** <check that failed before the fix and passes after: command + result> / unverified (why)
+- **Applies to:** <paths, area or kind of task where this lesson holds>
 - **Proposed rule:** <exact line + target file> · **Status:** proposed / approved / rejected
 - **Seen before:** <L-IDs or "no">
 
