@@ -6,6 +6,7 @@ Goal: find the root cause with evidence, fix it with a regression test, then tea
 - Exact error/symptom (full message, stack trace, screenshot).
 - Expected vs actual behaviour.
 - How to reproduce; how often (always / sometimes / only in prod).
+- The engineer's own diagnosis, if they gave one: it's the first hypothesis to check, not a fact (`route.md` §1).
 - What changed recently (deploy, dependency, config, data, traffic).
 - Environment: local / staging / prod, versions, tenant, browser.
 

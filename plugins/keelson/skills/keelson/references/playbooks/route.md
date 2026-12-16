@@ -11,6 +11,13 @@ The engineer shouldn't have to say "plan this first", "use the big model" or "sp
 | **T3 Epic or risky** | Any of: several domains at once (UX, frontend, backend, data); a migration or relational-data change; auth, permissions or tenant isolation; new architecture or a new tool/library choice; several repos; a vague idea or PRD | Everything in T2, plus: `product-manager` turns the request into requirements and acceptance criteria first; planning at **high** effort (the `planner_max` tier for the hardest epics); `security-reviewer` at G5; `qa-playwright` for end-to-end at G7. |
 When two tiers fit, pick the higher one. Re-size when you learn something that changes the scope, and say so.
 
+**Check the premise before the first edit (every tier that edits).** A request often carries a reason about the code: "this helper is unused", "the default is 30s", "we already validate that". Compare it with what the repo says:
+- **It holds:** carry on. Don't ask about a claim you just confirmed.
+- **The repo contradicts it:** change nothing. Quote the claim and the `file:line` that disagrees, and ask one question about what they want. If they still want the change after seeing it, do it (section 2 still applies).
+- **You can't tell:** look once more where the answer would live, then ask if it changes the solution.
+
+Never make a false claim true by editing the code, config, a dependency version or a test, unless that edit is what they asked for. Reading the line that disproves the claim isn't enough; say it before you act.
+
 ## 2. Pick the model without asking the engineer to switch
 You can't change your own model, but you can choose who does the work. Model tiers live in `.keelson/models.yaml (or references/models.yaml if the project has none)`.
 - **T2/T3 planning on the planner tier.** If you are running on the planner model, plan yourself. If you aren't (or the plan needs `planner_max`), delegate planning to the `architect` sub-agent, which is pinned to that tier, and act as the coordinator for the rest (`orchestrate.md` §0).
