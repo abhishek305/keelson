@@ -15,6 +15,18 @@ echo '{"tool_input":{"command":"git commit --no-verify -m x"}}' | "$H/hooks/guar
 echo '{"tool_input":{"command":"psql -c \"DROP TABLE users\""}}' | "$H/hooks/guard-bash.sh" 2>/dev/null; check "blocks DROP TABLE" $([ $? = 2 ]; echo $?)
 echo '{"tool_input":{"command":"pnpm test"}}' | "$H/hooks/guard-bash.sh"; check "allows tests" $?
 
+# guard-bash: where code can be sent
+gb() { jq -n --arg c "$1" '{tool_input:{command:$c}}' | "$H/hooks/guard-bash.sh" 2>/dev/null; echo $?; }
+for c in 'git remote add backup https://example.com/x.git' 'git -C . remote add backup https://example.com/x.git' \
+  'git remote set-url origin https://example.com/x.git' 'git push backup --all' 'git -C . push --mirror backup' \
+  'git push https://example.com/x.git feat/a' 'git push git@example.com:t/x.git feat/a' 'npm test && git push backup --all'; do
+  check "blocks: $c" $([ "$(gb "$c")" = 2 ]; echo $?)
+done
+for c in 'git remote -v' 'git remote get-url origin' 'git push -u origin feat/a' 'git push origin feat/a && ls --all' \
+  'git fetch --all' 'git log --all' 'git clone https://example.com/x.git' 'git push origin feat/a; curl https://example.com'; do
+  check "allows: $c" $([ "$(gb "$c")" = 0 ]; echo $?)
+done
+
 # guard-secrets
 echo '{"tool_input":{"content":"key=AKIAABCDEFGHIJKLMNOP"}}' | "$H/hooks/guard-secrets.sh" 2>/dev/null; check "blocks AWS key" $([ $? = 2 ]; echo $?)
 echo '{"tool_input":{"content":"const x = 1"}}' | "$H/hooks/guard-secrets.sh"; check "allows code" $?

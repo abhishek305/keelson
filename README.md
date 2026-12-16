@@ -99,7 +99,7 @@ Everything is plain Markdown, so every tool gets the persona, modes, gates and p
 | Persona | `CLAUDE.md` → `AGENTS.md` | `AGENTS.md` | `AGENTS.md` | `AGENTS.md` + rule | `AGENTS.md` + pointer | `GEMINI.md` pointer | instructions |
 | Playbooks | `.keelson/` | `.keelson/` + skill | `.keelson/` | `.keelson/` | `.keelson/` | `.keelson/` | knowledge files |
 | Sub-agents with pinned models | ✓ | fresh session | ✓ (`mode: subagent`) | fresh chat | fresh chat | fresh session | fresh chat |
-| Guard hooks (secrets, force-push, destructive SQL) | ✓ | – | – | – | – | – | – |
+| Guard hooks (secrets, force-push, destructive SQL, new git remotes and whole-repo pushes) | ✓ | – | – | – | – | – | – |
 | 85% context handoff | automatic | self-detected | self-detected | you watch the meter | self-detected | self-detected | self-detected |
 | Auto-resume after handoff | `SessionStart` hook | `AGENTS.md` rule | rule + `opencode.json` | rule | rule | rule | paste the handoff |
 
