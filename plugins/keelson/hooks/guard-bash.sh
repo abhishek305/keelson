@@ -11,16 +11,19 @@ block() { echo "BLOCKED: $1. Ask the engineer." >&2; exit 2; }
 
 # Where code can go: a new remote, a push to a raw URL, or a push of every branch can copy the whole repo out.
 # Tags alone stay allowed (releases need them). Text that only mentions these commands is blocked too, like the rules above.
-nl=$'\n'
+# [[:blank:]], not [[:space:]]: a match must stay on one line of a multi-line script.
+nl=$'\n'; b='[[:blank:]]'; q="[\"']?"
 flat=${cmd//\\$nl/ } # join lines continued with a backslash
-q="[\"']?"
-opts='([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*' # global options, e.g. git -C dir
-git_remote="git${opts}[[:space:]]+remote([[:space:]]+-[^[:space:]]+)*[[:space:]]+(add|set-url)([[:space:]]|\$)"
-git_config="git${opts}[[:space:]]+config[[:space:]]([^;&|${nl}]*[[:space:]])?${q}remote\.[^[:space:]]+\.(push)?url${q}[[:space:]]+[^[:space:];&|<>)]"
-git_push="git${opts}[[:space:]]+push([[:space:]][^;&|${nl}]*)?[[:space:]]"
-push_all="${git_push}${q}(--all|--branches|--mirror)([[:space:];&|)\"']|\$)"
+opts="(${b}+-[^[:space:]]+(${b}+(\"[^\"]*\"|'[^']*'|[^-[:space:]][^[:space:]]*))?)*" # global options, e.g. git -C dir
+end="([[:space:];&|<>)\"']|\$)"
+git_remote="git${opts}${b}+remote(${b}+-[^[:space:]]+)*${b}+(add|set-url)${end}"
+git_config="git${opts}${b}+config${b}([^;&|${nl}]*${b})?${q}remote\.[^[:space:]]+\.(push)?url${q}${b}+[^[:space:]0-9;&|<>)]"
+git_push="git${opts}${b}+push(${b}[^;&|${nl}]*)?${b}"
+push_all="${git_push}${q}(--all|--branches|--mirror)${end}"
 push_url="${git_push}(--repo=)?${q}([A-Za-z+]+://|[^[:space:]/:@=]+@[^[:space:]/:]+:)"
-[[ "$flat" =~ $git_remote || "$flat" =~ $git_config ]] && block "adding or changing a git remote decides where the code can be sent"
+config_read='--(get|unset)'
+[[ "$flat" =~ $git_remote ]] && block "adding or changing a git remote decides where the code can be sent"
+[[ "$flat" =~ $git_config && ! "$flat" =~ $config_read ]] && block "adding or changing a git remote decides where the code can be sent"
 [[ "$flat" =~ $push_all ]] && block "pushing every branch"
 [[ "$flat" =~ $push_url ]] && block "pushing to a URL instead of a known remote"
 exit 0

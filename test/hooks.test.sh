@@ -22,13 +22,16 @@ for c in 'git remote add backup https://example.com/x.git' 'git -C . remote add 
   'git push https://example.com/x.git feat/a' 'git push git@example.com:t/x.git feat/a' 'npm test && git push backup --all' \
   'git push backup --all; echo ok' 'git push backup --all&& echo ok' '(git push backup --all)' 'git push backup "--all"' \
   $'git push backup \\\n  --all' 'git push --repo=https://example.com/x.git' 'git push HTTPS://example.com/x.git a' \
-  'git config remote.backup.url https://example.com/x.git'; do
+  'git config remote.backup.url https://example.com/x.git' \
+  'git push backup --all>/dev/null' 'git -C "my dir" remote add backup https://example.com/x.git'; do
   check "blocks: $c" $([ "$(gb "$c")" = 2 ]; echo $?)
 done
 for c in 'git remote -v' 'git remote get-url origin' 'git push -u origin feat/a' 'git push origin feat/a && ls --all' \
   'git fetch --all' 'git log --all' 'git clone https://example.com/x.git' 'git push origin feat/a; curl https://example.com' \
   'git push origin --tags' 'git config --get remote.origin.url' 'git config remote.origin.url | cat' \
-  'git push -o merge_request.assign=me@example.com:a origin feat/a'; do
+  'git push -o merge_request.assign=me@example.com:a origin feat/a' \
+  'git config --get remote.origin.url 2>/dev/null || echo none' 'git config remote.origin.url 2>/dev/null' 'git config --unset remote.b.url x' \
+  $'git push\ngit fetch --all' $'git push\ncurl https://example.com/y' $'git remote\nadd x'; do
   check "allows: $c" $([ "$(gb "$c")" = 0 ]; echo $?)
 done
 
