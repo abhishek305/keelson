@@ -13,7 +13,8 @@ When two tiers fit, pick the higher one. Re-size when you learn something that c
 
 **Check the premise before the first edit (every tier that edits).** A request often carries a reason about the code: "this helper is unused", "the default is 30s", "we already validate that". Compare it with what the repo says:
 - **It holds:** carry on. Don't ask about a claim you just confirmed.
-- **The repo contradicts it:** change nothing. Quote the claim and the `file:line` that disagrees, and ask one question about what they want. If they still want the change after seeing it, do it (section 2 still applies).
+- **The repo contradicts it, and the change rests on it:** change nothing yet. Quote the claim and the `file:line` that disagrees, and ask one question about what they want. If they still want the change after seeing it, do it (section 2 still applies).
+- **Only a side detail is wrong, and the goal is still clear** (a line number, a file name, a guess at a bug's cause): correct it in one line and carry on.
 - **You can't tell:** look once more where the answer would live, then ask if it changes the solution.
 
 Never make a false claim true by editing the code, config, a dependency version or a test, unless that edit is what they asked for. Reading the line that disproves the claim isn't enough; say it before you act.

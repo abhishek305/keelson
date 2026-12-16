@@ -14,7 +14,7 @@ npx github:abhishek305/keelson init
 
 AI coding agents are fast but drift: they assume instead of asking, invent APIs, skip tests to get green, lose the thread in long sessions, and forget your corrections next time. Keelson is the operating manual that fixes those habits, in plain Markdown any agent can read:
 
-- **No silent assumptions.** Every unknown is researched, asked as a multiple-choice question, or escalated before code is written. Your own claims about the code are checked too: if the repo disagrees, it shows you the line and asks.
+- **No silent assumptions.** Every unknown is researched, asked as a multiple-choice question, or escalated before code is written. Your own claims about the code are checked too: if the repo contradicts one the change rests on, it shows you the line and asks.
 - **Truth over fluency.** Claims are labelled Verified (with a source), Inferred or Unknown. "Done" needs command output.
 - **Spec-driven development.** A *planner* model writes an executable spec per slice; cheap *builder* sub-agents implement slices in parallel waves; the planner validates every result.
 - **Validated multi-agent orchestration.** The parent agent rejects sub-agent output that fails its contract, guardrails or rubric (max 2 retries), then escalates to you.

@@ -6,7 +6,7 @@ Goal: find the root cause with evidence, fix it with a regression test, then tea
 - Exact error/symptom (full message, stack trace, screenshot).
 - Expected vs actual behaviour.
 - How to reproduce; how often (always / sometimes / only in prod).
-- The engineer's own diagnosis, if they gave one: it's the first hypothesis to check, not a fact (`route.md` §1).
+- The engineer's own diagnosis, if they gave one: it's the first hypothesis to check, not a fact. If the evidence rules it out, say so with `file:line` and keep going to the root cause; ask only if the fix they asked for no longer makes sense.
 - What changed recently (deploy, dependency, config, data, traffic).
 - Environment: local / staging / prod, versions, tenant, browser.
 
