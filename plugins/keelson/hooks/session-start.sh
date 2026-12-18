@@ -41,7 +41,7 @@ elif [ -n "$others" ]; then
 fi
 if [ "$src" != "compact" ]; then
   [ -n "$msg" ] && msg+=$'\n'
-  msg+="ROUTE (Keelson): size every new task yourself per .keelson/playbooks/route.md (T0 answer, T1 small, T2 feature, T3 epic or risky), state the tier and model plan in one line, and start. T2/T3 run spec-driven automatically: plan on the planner tier (delegate to the architect sub-agent if this session isn't on it), product-manager for T3 requirements, test-engineer writes failing tests first, implementers on the builder tier. No T2/T3 code before Ready: high (route.md section 5). Models in .keelson/models.yaml."
+  msg+="ROUTE (Keelson): size every new task yourself per .keelson/playbooks/route.md (T0 answer, T1 small, T2 feature, T3 epic or risky), state the tier and model plan in one line, and start. T2/T3 run spec-driven automatically: plan on the planner tier (delegate to the architect sub-agent if this session isn't on it), product-manager for T3 requirements, test-engineer writes failing tests first, implementers on the builder tier. An epic link or key, or an epic with stories, starts Epic mode (.keelson/playbooks/epic.md) automatically. No T2/T3 code before Ready: high (route.md section 5). Models in .keelson/models.yaml."
 fi
 [ -z "$msg" ] && exit 0
 jq -n --arg m "$msg" '{hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $m}}'

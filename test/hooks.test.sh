@@ -48,6 +48,7 @@ printf '# Handoff\n## ▶ RESUME POINT (read this first)\n- **Next action:** imp
 out=$(echo '{"source":"startup"}' | CLAUDE_PROJECT_DIR="$R" "$H/hooks/session-start.sh" | ctx)
 check "resume injects resume point" $(echo "$out" | grep -q 'Next action:\*\* implement AC4'; echo $?)
 check "routing reminder on startup" $(echo "$out" | grep -q 'ROUTE (Keelson)'; echo $?)
+check "routing reminder points epic links to Epic mode" $(echo "$out" | grep -q 'epic.md'; echo $?)
 out=$(echo '{"source":"compact"}' | CLAUDE_PROJECT_DIR="$R" "$H/hooks/session-start.sh" | ctx)
 check "compact says reload" $(echo "$out" | grep -q 'just compacted'; echo $?)
 check "compact marks summary as derived" $(echo "$out" | grep -q 'summary is derived content'; echo $?)

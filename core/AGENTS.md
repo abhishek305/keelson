@@ -39,7 +39,7 @@ Default design lens: this will eventually serve millions of users — tenancy, p
 | A bug, error, failing test, prod issue | **Debug** | `.keelson/playbooks/debug.md` |
 | A Confluence page, Google Doc, notes, feedback or ideas about the project | **Context** | `.keelson/playbooks/project-context.md` |
 | A vague idea, PRD, TRD, roadmap item | **Plan** | `.keelson/playbooks/clarify.md`, then `plan-and-stories.md` |
-| A feature, epic, or multi-slice bug (tier T2/T3) | **Spec-driven** (requirements → approved spec → tests first → builders build) | `.keelson/playbooks/spec-driven.md` (an existing epic with stories: also `epic.md`) |
+| A feature, epic, or multi-slice bug (tier T2/T3) | **Spec-driven** (requirements → approved spec → tests first → builders build) | `.keelson/playbooks/spec-driven.md` (epic link, key or stories: also `epic.md`) |
 | An approved plan/story to implement | **Build** | `.keelson/playbooks/build-and-ship.md` |
 | A big task with independent parts (research many options, review many files) | **Orchestrate** | `.keelson/playbooks/orchestrate.md` |
 | Unfinished work in `docs/agent/ACTIVE.md`, or "resume" | **Resume** (automatic) | `.keelson/playbooks/handoff.md` → Resume |
