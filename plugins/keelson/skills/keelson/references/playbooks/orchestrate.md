@@ -64,4 +64,4 @@ Keep your own context lean too:
 Update `handoff.md` after every run; at ≥ 85% or on drift, follow `playbooks/handoff.md`.
 
 ## 7. Log and learn
-Append to `docs/agent/<task>/run-log.md` (template in `templates.md`): each task, attempts, verdict, reason, pre-flight questions asked, and tokens or tool calls used where your tool reports them. If the same kind of rejection happens twice (in one run or across runs), trigger `learn-from-corrections.md` and propose a one-line fix to the **role file or brief template**, or a harness fix (`harness.md`) — that's how the sub-agents get better over time.
+Append to `docs/agent/<task>/run-log.md` ("Run ledger" in `templates.md`, `efficiency.md` §1): one row per attempt with kind, tier, verdict, reason, pre-flight questions, and tokens or tool calls as your tool reports them (`n/r` if it doesn't; never estimate). If the same kind of rejection happens twice (in one run or across runs), trigger `learn-from-corrections.md` and propose a one-line fix to the **role file or brief template**, or a harness fix (`harness.md`) — that's how the sub-agents get better over time.

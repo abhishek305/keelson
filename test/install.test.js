@@ -19,7 +19,7 @@ test('fresh install writes core, seeds, persona and every adapter', () => {
   for (const f of [
     '.keelson/playbooks/spec-driven.md', '.keelson/roles/_context-protocol.md', '.keelson/templates.md',
     '.keelson/models.yaml', '.keelson/profile.md', '.keelson/memory/team-rules.md', '.keelson/memory/local/my-rules.example.md',
-    'docs/agent/ACTIVE.md', 'docs/agent/tech-debt.md', 'AGENTS.md', 'CLAUDE.md', '.claude/agents/implementer.md', '.claude/hooks/session-start.sh',
+    'docs/agent/ACTIVE.md', 'docs/agent/tech-debt.md', '.keelson/memory/project/efficiency.md', 'AGENTS.md', 'CLAUDE.md', '.claude/agents/implementer.md', '.claude/hooks/session-start.sh',
     '.claude/statusline.sh', '.claude/settings.json', '.opencode/agents/validator.md', 'opencode.json',
     '.agents/skills/keelson/SKILL.md', '.cursor/rules/keelson.mdc', '.github/copilot-instructions.md', 'GEMINI.md', '.gitignore',
   ]) assert.ok(exists(d, f), `missing ${f}`);
@@ -69,6 +69,7 @@ test('team memory is never overwritten; edited kit files are kept', () => {
   install(d, { tools: ['claude-code'], profile: 'generic' });
   fs.writeFileSync(path.join(d, '.keelson/memory/team-rules.md'), 'OUR RULES');
   fs.writeFileSync(path.join(d, 'docs/agent/ACTIVE.md'), 'OUR REGISTRY');
+  fs.writeFileSync(path.join(d, '.keelson/memory/project/efficiency.md'), 'OUR EFFICIENCY RULES');
   fs.writeFileSync(path.join(d, '.keelson/models.yaml'), 'roles:\n  builder:\n    claude-code: haiku\n');
   fs.appendFileSync(path.join(d, '.keelson/playbooks/debug.md'), '\nTEAM TWEAK\n');
   // simulate a new kit version changing debug.md
@@ -78,6 +79,7 @@ test('team memory is never overwritten; edited kit files are kept', () => {
   const res = install(d, {});
   assert.equal(read(d, '.keelson/memory/team-rules.md'), 'OUR RULES');
   assert.equal(read(d, 'docs/agent/ACTIVE.md'), 'OUR REGISTRY');
+  assert.equal(read(d, '.keelson/memory/project/efficiency.md'), 'OUR EFFICIENCY RULES');
   assert.match(read(d, '.keelson/playbooks/debug.md'), /TEAM TWEAK/);
   assert.ok(exists(d, '.keelson/playbooks/debug.md.keelson-new'));
   assert.ok(res.actions.some((a) => a.op === 'warn' && /debug\.md/.test(a.note)));

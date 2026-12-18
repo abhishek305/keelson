@@ -118,8 +118,8 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 **Failed checks:** <M#/criterion → evidence>
 **Fix exactly:** <numbered list> | **Keep:** <what was good> | **Don't:** <go beyond brief>
 
-## Run log (`docs/agent/<task>/run-log.md`)
-| Task | Role | Hop | Attempt | Pre-flight Qs | Verdict | Validated items | Reason | Tokens / tool calls | Time |
+## Run ledger (`docs/agent/<task>/run-log.md`, see `playbooks/efficiency.md`)
+| Slice/task | Kind | Role | Tier · effort | Hop | Attempt | First pass? | Stop (BLOCKED / NEEDS_INPUT / PARTIAL / —) | Pre-flight Qs | Verdict · reason | Tests run (scope) · time | Tokens / tool calls (`n/r` if not reported) | Time |
 
 ## Handoff (`docs/agent/<task>/handoff.md`)
 # Handoff · <task> · <YYYY-MM-DD HH:MM> · session <n>

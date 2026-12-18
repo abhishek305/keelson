@@ -13,7 +13,7 @@ The planner plans and checks; builders build. Once the engineer has approved the
 2. Read the surrounding code and follow existing patterns. Check library versions before using APIs.
 3. Write the failing test first where practical, then the code.
 4. Stay in scope. Need more files than planned? Stop and say why.
-5. Run typecheck, lint, and relevant tests. Paste commands and results.
+5. Run typecheck, lint, and the tests that prove the slice: its AC tests plus existing tests for the files it changes (`efficiency.md` §2; full suite per wave and at G6). Paste commands and results, and add the run-ledger row.
 6. Present: diff summary, files touched (each with the AC or fix step it serves), AC covered, one "Explain it simply" note per decision, open risks.
 7. Wait for approval before committing. Commit message: `<JIRA-KEY>: <what changed>`.
 

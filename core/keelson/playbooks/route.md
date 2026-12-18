@@ -21,7 +21,7 @@ When two tiers fit, pick the higher one. Re-size when you learn something that c
 Never make a false claim true by editing the code, config, a dependency version or a test, unless that edit is what they asked for. Reading the line that disproves the claim isn't enough; say it before you act.
 
 ## 2. Pick the model without asking the engineer to switch
-You can't change your own model, but you can choose who does the work. Model tiers live in `.keelson/models.yaml`.
+You can't change your own model, but you can choose who does the work. Model tiers live in `.keelson/models.yaml`; for each slice, apply any `kept` rule for its kind from `.keelson/memory/project/efficiency.md` (`efficiency.md` §3).
 - **T2/T3 planning on the planner tier.** If you are running on the planner model, plan yourself. If you aren't (or the plan needs `planner_max`), delegate planning to the `architect` sub-agent, which is pinned to that tier, and act as the coordinator for the rest (`orchestrate.md` §0).
 - **Building on the builder tier.** Implementation, tests, docs and routine research go to builder sub-agents. They follow the plan; they don't redesign it.
 - **Judging on the reviewer tier.** `validator` and `security-reviewer`, in a fresh context.
