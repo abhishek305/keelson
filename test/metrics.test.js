@@ -152,3 +152,23 @@ test('undated slices are reported even when outside the window', () => {
   const d = ledgerRepo([R('', 'S9', 'yes', 'ACCEPT')], '| E-4 | logic | spec: z | attempts | fp 1/3 · attempts 2 | | kept | 2026-12-01 | t0 |');
   assert.equal(analyse(d).undated, 1);
 });
+
+test('bold rule ids do not crash; tier spacing variants group together; no-kind rows give no candidates', () => {
+  const d = ledgerRepo([
+    R('2026-12-10', 'S1', 'yes', 'ACCEPT', '10k / 5', '3m', 'builder · high (efficiency E-004)'),
+    R('2026-12-11', 'S2', 'yes', 'ACCEPT', '10k / 5', '3m', 'builder ·  high (efficiency E-004)'),
+    R('2026-12-12', 'S3', 'yes', 'ACCEPT', '10k / 5', '3m', 'builder·high (efficiency E-004)'),
+  ], '| **E-004** | logic | up: x | attempts | fp 1/3 · attempts 2 · n 3 | | trial | 2026-12-01 | t0 |');
+  const a = analyse(d);
+  assert.equal(a.stats.length, 1, 'one kind · tier group');
+  assert.equal(a.stats[0].tier, 'builder · high');
+  assert.equal(trialOf(a, 'E-004').verdict, 'kept');
+  assert.ok(a.candidates.some((c) => c.startsWith('down: logic · builder · high')), 'down candidate fires once grouped');
+});
+
+test('a "no" first-pass mark on the accepted row is not counted as a failed attempt', () => {
+  const d = ledgerRepo([R('2026-12-10', 'S1', 'no', 'REJECT: x', '1k / 1', '1m', 'builder · medium', 1, 'spec'), R('2026-12-10', 'S1', 'no', 'ACCEPT', '1k / 1', '1m', 'builder · medium', 2)]);
+  const s = analyse(d, { all: true }).stats[0];
+  assert.equal(s.unrecordedGapSlices, 0);
+  assert.equal(s.specGapSlices, 1);
+});

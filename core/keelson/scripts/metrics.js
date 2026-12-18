@@ -107,7 +107,7 @@ function readLedgers(root) {
         const testsCell = get('tests');
         rows.push({
           task, slice: norm(get('slice')).toUpperCase() || '?', date: dateOf(get('date')),
-          kind: norm(get('kind')).split(/[\s(]/)[0] || '?', tier: norm(get('tier')).replace(/\s*\(.*\)\s*/, '') || '?',
+          kind: norm(get('kind')).split(/[\s(]/)[0] || '?', tier: norm(get('tier')).replace(/\s*\(.*\)\s*/, '').replace(/\s*·\s*/g, ' · ').replace(/\s+/g, ' ').trim() || '?',
           tierCell: get('tier'), attempt: qty(get('attempt')) || 1, first: norm(get('first')),
           gap: norm(get('gap')).split(/[\s/,(]/)[0] || '', stop: get('stop'),
           testMin: minutes(testsCell.split('·').pop()), tokens, calls, min: minutes(get('time')),
@@ -135,7 +135,7 @@ function toSlices(rows) {
     const last = rs[rs.length - 1];
     const firsts = rs.map((r) => r.first).filter((v) => v === 'yes' || v === 'no');
     const firstPass = !firsts.length ? null : firsts[0] === 'yes' && !firsts.includes('no');
-    const failed = rs.filter((r) => FAIL_RE.test(r.verdict) || r.first === 'no');
+    const failed = rs.filter((r) => FAIL_RE.test(r.verdict) || (r.first === 'no' && !/^\s*(accept|pass|done)/i.test(r.verdict)));
     const dates = rs.map((r) => r.date).filter(Boolean).sort();
     return {
       key: s.key, task: s.task, slice: s.slice, kind: rs[0].kind, tier: last.tier, tierCell: last.tierCell,
@@ -166,9 +166,9 @@ function readRules(root) {
     if (c.id < 0 || c.kind < 0 || c.status < 0) continue;
     for (const r of t.rows) {
       const get = (k) => (c[k] >= 0 ? r[c[k]] || '' : '');
-      if (!get('id').trim()) continue;
+      if (!norm(get('id'))) continue;
       out.push({
-        id: get('id').trim(), kind: norm(get('kind')), change: get('change'), measure: norm(get('measure')).replace(/\s+/g, '_'),
+        id: norm(get('id')).toUpperCase(), kind: norm(get('kind')), change: get('change'), measure: norm(get('measure')).replace(/\s+/g, '_'),
         baseline: get('baseline'), status: norm(get('status')).split(/\s/)[0],
         since: dateOf(get('since')) || dateOf(get('source')),
       });
@@ -199,7 +199,7 @@ function evaluateTrial(rule, slices) {
   const base = parseBaseline(rule.baseline, rule.measure);
   const candidates = slices
     .filter((s) => s.kind === rule.kind && s.date && s.date > rule.since)
-    .filter((s) => !s.tierCell || !/\bE-\d+/i.test(s.tierCell) || new RegExp(`\\b${rule.id}\\b`, 'i').test(s.tierCell))
+    .filter((s) => !s.tierCell || !/\bE-\d+/i.test(s.tierCell) || new RegExp(`\\b${rule.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(s.tierCell))
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const trial = candidates.slice(0, MIN_SLICES);
   const head = `${rule.id} ${rule.kind} (measure ${rule.measure || '?'}; baseline ${rule.baseline || '?'})`;
@@ -277,7 +277,7 @@ function analyse(root, opts = {}) {
 
   const candidates = [];
   for (const s of stats) {
-    if (!s.eligible) continue;
+    if (!s.eligible || s.kind === '?') continue;
     const label = `${s.kind} · ${s.tier}`;
     if (s.specGapSlices >= 2) candidates.push(`spec template: ${label} failed on spec/context gaps in ${s.specGapSlices} of ${s.n} slices${s.topReason ? ` (most common: "${s.topReason[0]}" ×${s.topReason[1]})` : ''}; add the missing field to the slice spec`);
     if (s.modelGapSlices >= 2) candidates.push(`up: ${label} had model-gap failures in ${s.modelGapSlices} of ${s.n} slices; trial higher effort or the planner tier`);

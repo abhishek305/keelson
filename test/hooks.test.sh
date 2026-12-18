@@ -80,5 +80,9 @@ check "usage hook: older Task name, no transcript totals → n/r tokens" $(echo 
 out=$(echo '{"hook_event_name":"PostToolUse","session_id":"u1","tool_name":"Agent","tool_response":{"status":"completed","agentId":"ag4","totalToolUseCount":3,"totalDurationMs":9000}}' | CLAUDE_PROJECT_DIR="$TMPDIR/no-keelson" "$H/hooks/subagent-usage.sh")
 check "usage hook: repo without .keelson → no note, no file" $([ -z "$out" ] && [ ! -e "$TMPDIR/no-keelson/.keelson" ]; echo $?)
 
+printf '%s\n' 'not json' '{"type":"assistant","message":{"id":"x1","usage":{"input_tokens":10,"output_tokens":5}}}' > "$TMPDIR/agent-tr2.jsonl"
+echo "{\"hook_event_name\":\"SubagentStop\",\"session_id\":\"u2\",\"agent_id\":\"ag5\",\"agent_transcript_path\":\"$TMPDIR/agent-tr2.jsonl\"}" | "$H/hooks/subagent-usage.sh"
+check "usage hook skips a bad transcript line" $(jq -e '.tokens_in == 10 and .tokens_out == 5' "$TMPDIR/keelson-ctx/usage/u2-ag5.json" >/dev/null; echo $?)
+
 echo "hooks: $pass passed, $fail failed"
 [ "$fail" = 0 ]

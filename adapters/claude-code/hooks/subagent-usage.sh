@@ -15,12 +15,12 @@ if [ "$event" = "SubagentStop" ]; then
   aid=$(echo "$input" | jq -r '.agent_id // empty')
   tp=$(echo "$input" | jq -r '.agent_transcript_path // empty')
   [ -n "$aid" ] && [ -f "$tp" ] || exit 0
-  jq -s -c '[.[] | select(.type == "assistant" and .message.usage != null) | {id: .message.id, u: .message.usage}]
+  jq -R -c 'fromjson? // empty' "$tp" 2>/dev/null | jq -s -c '[.[] | select(.type == "assistant" and .message.usage != null) | {id: .message.id, u: .message.usage}]
     | unique_by(.id)
     | {requests: length,
        tokens_in: (map((.u.input_tokens // 0) + (.u.cache_creation_input_tokens // 0) + (.u.cache_read_input_tokens // 0)) | add // 0),
        tokens_cached: (map(.u.cache_read_input_tokens // 0) | add // 0),
-       tokens_out: (map(.u.output_tokens // 0) | add // 0)}' "$tp" > "$state/$sid-$aid.json" 2>/dev/null || rm -f "$state/$sid-$aid.json"
+       tokens_out: (map(.u.output_tokens // 0) | add // 0)}' > "$state/$sid-$aid.json" 2>/dev/null || rm -f "$state/$sid-$aid.json"
   exit 0
 fi
 
