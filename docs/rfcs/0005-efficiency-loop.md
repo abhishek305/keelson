@@ -24,7 +24,7 @@ Pointers: `core/AGENTS.md` §6 (the model-roles paragraph shortened to make room
 - **No automatic model switching.** Tier changes are proposals the engineer approves, trialled and then kept or reverted by measurement.
 - **No speed-for-correctness trades.** Tests, review, the Ready check, approvals and section 2 are excluded from what the retro may propose.
 - **No invented numbers.** Unreported metrics are written `n/r`.
-- **No mechanical capture in v1.** The Claude Code `agent-budget.sh` hook already counts sub-agent tool calls, and writing those counts into the ledger automatically is a follow-up (roadmap v0.4 metrics), after checking each tool's hook data.
+- **Capture and aggregation (added 2026-12-18, same day):** `scripts/metrics.js` does the retro's arithmetic deterministically, and a Claude Code hook measures each sub-agent (see Implementation notes). Other tools still report what they can and write `n/r` for the rest.
 
 ## Alternatives
 - **Do nothing:** keep the optional column. The defaults stay unmeasured, and model choice stays habit.
@@ -39,3 +39,7 @@ Golden tasks 73–78: unreported metrics written as `n/r`, not guessed; a ledger
 
 ## Migration
 `keelson update` adds the playbook (kit-owned) and creates `.keelson/memory/project/efficiency.md` once (team-owned, never overwritten). Existing run logs keep working; new rows use the ledger columns.
+
+## Implementation notes (2026-12-18)
+- **`core/keelson/scripts/metrics.js`** (zero dependencies, Node ≥18, installed to `.keelson/scripts/`) parses ledger tables by column name in `docs/agent/*/run-log.md`. It groups attempts into slices, applies the per-kind `Since` window from `efficiency.md`, excludes slices marked `excluded` or passed with `--exclude`, and prints stats by kind and tier, the ≥3 check, model-gap vs spec-gap counts, trial verdicts and labelled candidates. Trial verdicts: kept only if 3 trial slices all pass, the first-pass rate is ≥ baseline and the pre-registered measure's median is below baseline; a `down:` change needs 3/3; slices tagged for another trial id don't count. Tested in `test/metrics.test.js`.
+- **Claude Code `hooks/subagent-usage.sh`**: on `SubagentStop`, it totals `input + cache_creation + cache_read` and output tokens over the sub-agent transcript's assistant messages, de-duplicated by message id. The `Agent` tool's `totalTokens` is only the final request's count (per the hooks docs), so it isn't used as a run total. On `PostToolUse` with matcher `Agent|Task` (renamed in 2.1.63), it adds `totalToolUseCount` and `totalDurationMs` from `tool_response`, skips background launches, appends to `.keelson/metrics/usage.jsonl` only when `.keelson/` exists, and returns `additionalContext`. Payloads were checked against Claude Code 2.1.352 and https://code.claude.com/docs/en/hooks; `agentType` in `tool_response` is undocumented, so the hook falls back to `tool_input.subagent_type`.

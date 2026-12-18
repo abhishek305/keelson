@@ -61,5 +61,22 @@ git -C "$R" checkout -q -b main
 out=$(echo '{"source":"startup"}' | CLAUDE_PROJECT_DIR="$R" "$H/hooks/session-start.sh" | ctx)
 check "other branch only listed" $(echo "$out" | grep -q 'other branches' && ! echo "$out" | grep -q 'old (branch'; echo $?)
 
+# subagent-usage (efficiency ledger capture; payload shapes observed on Claude Code 2.1.352)
+U="$TMPDIR/usage-proj"; mkdir -p "$U/.keelson"
+cat > "$TMPDIR/agent-tr.jsonl" <<'TR'
+{"type":"user","message":{"role":"user","content":"x"}}
+{"type":"assistant","message":{"id":"m1","usage":{"input_tokens":2,"cache_creation_input_tokens":35274,"cache_read_input_tokens":0,"output_tokens":107}}}
+{"type":"assistant","message":{"id":"m1","usage":{"input_tokens":2,"cache_creation_input_tokens":35274,"cache_read_input_tokens":0,"output_tokens":107}}}
+{"type":"assistant","message":{"id":"m2","usage":{"input_tokens":2,"cache_creation_input_tokens":119,"cache_read_input_tokens":35274,"output_tokens":65}}}
+TR
+echo "{\"hook_event_name\":\"SubagentStop\",\"session_id\":\"u1\",\"agent_id\":\"ag1\",\"agent_transcript_path\":\"$TMPDIR/agent-tr.jsonl\"}" | "$H/hooks/subagent-usage.sh"
+out=$(echo '{"hook_event_name":"PostToolUse","session_id":"u1","tool_name":"Agent","tool_input":{"subagent_type":"implementer"},"tool_response":{"status":"completed","agentId":"ag1","totalToolUseCount":22,"totalDurationMs":366000,"totalTokens":35460}}' | CLAUDE_PROJECT_DIR="$U" "$H/hooks/subagent-usage.sh" | ctx)
+check "usage note gives transcript totals, calls and time" $(echo "$out" | grep -q 'implementer sub-agent: 71k tokens (172 out, 2 requests) / 22 tool calls, 6.1m'; echo $?)
+check "usage line appended (deduplicated by message id)" $(jq -e 'select(.agent_id=="ag1" and .tokens_in==70671 and .tokens_out==172 and .tool_calls==22)' "$U/.keelson/metrics/usage.jsonl" >/dev/null; echo $?)
+out=$(echo '{"hook_event_name":"PostToolUse","session_id":"u1","tool_name":"Read","tool_response":{}}' | "$H/hooks/subagent-usage.sh"); check "usage hook ignores other tools" $([ -z "$out" ]; echo $?)
+out=$(echo '{"hook_event_name":"PostToolUse","session_id":"u1","tool_name":"Agent","tool_response":{"status":"async_launched","agentId":"ag2"}}' | "$H/hooks/subagent-usage.sh"); check "usage hook ignores background launches" $([ -z "$out" ]; echo $?)
+out=$(echo '{"hook_event_name":"PostToolUse","session_id":"u1","tool_name":"Task","tool_response":{"status":"completed","agentId":"ag3","totalToolUseCount":3,"totalDurationMs":9000}}' | CLAUDE_PROJECT_DIR="$TMPDIR/no-keelson" "$H/hooks/subagent-usage.sh" | ctx)
+check "usage hook: no transcript totals → n/r, older Task name, no .keelson → no file" $(echo "$out" | grep -q 'n/r tokens .* / 3 tool calls, 9s' && [ ! -e "$TMPDIR/no-keelson/.keelson" ]; echo $?)
+
 echo "hooks: $pass passed, $fail failed"
 [ "$fail" = 0 ]

@@ -19,7 +19,7 @@ test('fresh install writes core, seeds, persona and every adapter', () => {
   for (const f of [
     '.keelson/playbooks/spec-driven.md', '.keelson/roles/_context-protocol.md', '.keelson/templates.md',
     '.keelson/models.yaml', '.keelson/profile.md', '.keelson/memory/team-rules.md', '.keelson/memory/local/my-rules.example.md',
-    'docs/agent/ACTIVE.md', 'docs/agent/tech-debt.md', '.keelson/memory/project/efficiency.md', 'AGENTS.md', 'CLAUDE.md', '.claude/agents/implementer.md', '.claude/hooks/session-start.sh',
+    'docs/agent/ACTIVE.md', 'docs/agent/tech-debt.md', '.keelson/memory/project/efficiency.md', 'AGENTS.md', 'CLAUDE.md', '.claude/agents/implementer.md', '.claude/hooks/session-start.sh', '.claude/hooks/subagent-usage.sh', '.keelson/scripts/metrics.js',
     '.claude/statusline.sh', '.claude/settings.json', '.opencode/agents/validator.md', 'opencode.json',
     '.agents/skills/keelson/SKILL.md', '.cursor/rules/keelson.mdc', '.github/copilot-instructions.md', 'GEMINI.md', '.gitignore',
   ]) assert.ok(exists(d, f), `missing ${f}`);
@@ -33,6 +33,9 @@ test('fresh install writes core, seeds, persona and every adapter', () => {
   const settings = JSON.parse(read(d, '.claude/settings.json'));
   assert.ok(settings.hooks.SessionStart && settings.statusLine);
   assert.match(read(d, '.gitignore'), /\.keelson\/memory\/local\/\*/);
+  assert.match(read(d, '.gitignore'), /^\.keelson\/metrics\/$/m, 'captured usage stays local');
+  assert.ok(settings.hooks.SubagentStop, 'usage hook totals sub-agent tokens');
+  assert.ok(settings.hooks.PostToolUse.some((g) => g.matcher === 'Agent|Task'), 'usage hook only on the sub-agent tool');
   assert.equal(doctor(d).issues.filter((i) => !/jq/.test(i)).length, 0);
 });
 
@@ -46,6 +49,7 @@ test('re-running is idempotent', () => {
   assert.equal((read(d, 'AGENTS.md').match(/keelson:start/g) || []).length, 1);
   const s = JSON.parse(read(d, '.claude/settings.json'));
   assert.equal(s.hooks.SessionStart.length, 1, 'no duplicate hooks');
+  assert.equal(s.hooks.PostToolUse.length, 2, 'no duplicate PostToolUse groups');
 });
 
 test('existing user content is preserved', () => {

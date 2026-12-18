@@ -42,6 +42,25 @@
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/agent-budget.sh\""
           }
         ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/subagent-usage.sh\""
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/subagent-usage.sh\""
+          }
+        ]
       }
     ],
     "SessionStart": [

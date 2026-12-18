@@ -26,7 +26,7 @@ AI coding agents are fast but drift: they assume instead of asking, invent APIs,
 - **Context handoff.** At ~85% context, or on drift, agents write a handoff and resume in a fresh session or sub-agent exactly where they stopped. Summaries never carry authority: approvals count only where a file records them, and your hard constraints are pinned verbatim.
 - **Smallest correct change.** Diffs touch only what the acceptance criteria need; reviewers flag unrequested refactors, options and extras, which become follow-ups instead of patchwork.
 - **Self-improving rules.** Corrections become one-line rules (personal or team) after you approve them, and load next session. Only lessons proven by a check (failed before the fix, passes after) become rules.
-- **Measures and tunes itself.** Every T2/T3 slice is logged in a run ledger (model tier, tokens or tool calls, retries, first-pass or not, tests run and their time). Each slice runs only the tests that prove it, and the full suite runs once per wave. After each wave an efficiency retro proposes at most one change backed by numbers, such as a different tier for a kind of slice. The change is trialled on the next 3 slices, then kept or reverted by measurement in `.keelson/memory/project/efficiency.md`. It never trades tests or reviews for speed.
+- **Measures and tunes itself.** Every T2/T3 slice is logged in a run ledger (model tier, tokens or tool calls, retries, first-pass or not, tests run and their time). Each slice runs only the tests that prove it, and the full suite runs once per wave. After each wave an efficiency retro proposes at most one change backed by numbers, such as a different tier for a kind of slice. The change is trialled on the next 3 slices, then kept or reverted by measurement in `.keelson/memory/project/efficiency.md`. The arithmetic is done by a zero-dependency script (`node .keelson/scripts/metrics.js`), not by the model, and in Claude Code a hook measures each sub-agent's real tokens, tool calls and time. It never trades tests or reviews for speed.
 - **Mentor mode.** Every decision comes with an "explain it simply" note you can repeat to your team.
 
 ## Quick start
@@ -100,10 +100,12 @@ Every sub-agent follows the same protocol: pre-flight before edits, never guess,
 ```
 AGENTS.md                 Keelson block (your own content stays outside it)
 .keelson/
-  playbooks/ roles/ evals/ visual/ templates.md   kit files (updated by `keelson update`)
+  playbooks/ roles/ evals/ visual/ scripts/ templates.md   kit files (updated by `keelson update`)
   models.yaml             which real model is planner / builder / reviewer, per tool   ← yours
   profile.md              your stack profile                                             ← yours
-  memory/                 team rules, lessons, project context, ideas, approved tools    ← yours
+  memory/                 team rules, lessons, project context, ideas, approved tools,
+                          efficiency rules (memory/project/efficiency.md)                ← yours
+  metrics/usage.jsonl     measured sub-agent usage from the Claude Code hook (git-ignored, local)
 docs/agent/ACTIVE.md      resume registry for handed-off work                            ← yours
 docs/agent/tech-debt.md   quality grades and known debt (garden sweeps)                  ← yours
 + per-tool adapters (below)
@@ -122,6 +124,7 @@ Everything is plain Markdown, so every tool gets the persona, modes, gates and p
 | Sub-agents with pinned models | ✓ | fresh session | ✓ (`mode: subagent`) | fresh chat | fresh chat | fresh session | fresh chat |
 | Guard hooks (secrets, force-push, destructive SQL) | ✓ | – | – | – | – | – | – |
 | 85% context handoff | automatic | self-detected | self-detected | you watch the meter | self-detected | self-detected | self-detected |
+| Run-ledger numbers (tokens, tool calls, time per sub-agent) | measured by hook | reported by the agent | reported by the agent | reported by the agent | reported by the agent | reported by the agent | pasted by you |
 | Auto-resume after handoff | `SessionStart` hook | `AGENTS.md` rule | rule + `opencode.json` | rule | rule | rule | paste the handoff |
 
 "Self-detected" means the agent watches for drift (fuzzy recall, re-asking settled questions, contradicting decisions). The written rules guide the agent; the real enforcement is GitHub branch protection, secret scanning and the Claude Code hooks, so set those up.
