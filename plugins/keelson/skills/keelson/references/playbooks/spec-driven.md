@@ -53,7 +53,7 @@ Rules: slices in one wave never touch the same file (lockfiles, barrel `index.ts
 **G2 approval covers the whole spec, including waves.** Show it to the engineer and stop.
 
 ## 4. Build: fan out to builders
-After approval, and only with **Ready: high** (`route.md` §5), follow `build-and-ship.md` → "Hand-off to builders":
+After approval, and only with **Ready: high**, or `medium, gap accepted` (`route.md` §5), follow `build-and-ship.md` → "Hand-off to builders":
 - **Tests first:** for each wave, a `test-engineer` sub-agent writes the failing tests for the wave's ACs and shows they fail for the right reason. Implementers then make them pass without editing them; a wrong test goes back to you, not to the implementer.
 - Leave any read-only/plan mode, then for each wave start one `implementer` sub-agent per slice, **in parallel** where your tool supports it. Brief = story key + plan path + slice ID + AC IDs. Don't paste the plan into the brief; the sub-agent reads only its slice.
 - Each builder starts with a **pre-flight** (`roles/_subagent-protocol.md`): its understanding of the slice, plan, evals, guardrails and questions. Review it as in `orchestrate.md` §2b and answer from the spec. A question the spec can't answer means the spec has a gap: fix the spec, show the engineer, then GO. This is the cheapest place to catch a wrong turn, before any code exists.
