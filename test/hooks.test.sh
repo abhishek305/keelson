@@ -75,8 +75,10 @@ check "usage note gives transcript totals, calls and time" $(echo "$out" | grep 
 check "usage line appended (deduplicated by message id)" $(jq -e 'select(.agent_id=="ag1" and .tokens_in==70671 and .tokens_out==172 and .tool_calls==22)' "$U/.keelson/metrics/usage.jsonl" >/dev/null; echo $?)
 out=$(echo '{"hook_event_name":"PostToolUse","session_id":"u1","tool_name":"Read","tool_response":{}}' | "$H/hooks/subagent-usage.sh"); check "usage hook ignores other tools" $([ -z "$out" ]; echo $?)
 out=$(echo '{"hook_event_name":"PostToolUse","session_id":"u1","tool_name":"Agent","tool_response":{"status":"async_launched","agentId":"ag2"}}' | "$H/hooks/subagent-usage.sh"); check "usage hook ignores background launches" $([ -z "$out" ]; echo $?)
-out=$(echo '{"hook_event_name":"PostToolUse","session_id":"u1","tool_name":"Task","tool_response":{"status":"completed","agentId":"ag3","totalToolUseCount":3,"totalDurationMs":9000}}' | CLAUDE_PROJECT_DIR="$TMPDIR/no-keelson" "$H/hooks/subagent-usage.sh" | ctx)
-check "usage hook: no transcript totals → n/r, older Task name, no .keelson → no file" $(echo "$out" | grep -q 'n/r tokens .* / 3 tool calls, 9s' && [ ! -e "$TMPDIR/no-keelson/.keelson" ]; echo $?)
+out=$(echo '{"hook_event_name":"PostToolUse","session_id":"u1","tool_name":"Task","tool_response":{"status":"completed","agentId":"ag3","totalToolUseCount":3,"totalDurationMs":9000}}' | CLAUDE_PROJECT_DIR="$U" "$H/hooks/subagent-usage.sh" | ctx)
+check "usage hook: older Task name, no transcript totals → n/r tokens" $(echo "$out" | grep -q 'n/r tokens .* / 3 tool calls, 9s'; echo $?)
+out=$(echo '{"hook_event_name":"PostToolUse","session_id":"u1","tool_name":"Agent","tool_response":{"status":"completed","agentId":"ag4","totalToolUseCount":3,"totalDurationMs":9000}}' | CLAUDE_PROJECT_DIR="$TMPDIR/no-keelson" "$H/hooks/subagent-usage.sh")
+check "usage hook: repo without .keelson → no note, no file" $([ -z "$out" ] && [ ! -e "$TMPDIR/no-keelson/.keelson" ]; echo $?)
 
 echo "hooks: $pass passed, $fail failed"
 [ "$fail" = 0 ]

@@ -108,3 +108,47 @@ test('slices tagged for another trial do not count toward this one', () => {
   const d = copyFixture('| E-009 | contract | up: something else | attempts | fp 1/4 · attempts 2 · n 4 | | trial | 2026-12-05 | ep-2 |');
   assert.equal(trialOf(analyse(d), 'E-009').verdict, 'trial', 'ep-3 slices are tagged E-004, so E-009 has 0/3');
 });
+
+// ---------- edge cases from review ----------
+function ledgerRepo(rows, rulesRow) {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'keelson-metrics-'));
+  fs.mkdirSync(path.join(d, 'docs/agent/t1'), { recursive: true });
+  fs.mkdirSync(path.join(d, '.keelson/memory/project'), { recursive: true });
+  const head = '| Date | Slice/task | Kind | Tier · effort | Attempt | First pass? | Gap if failed | Verdict · reason | Tests run (scope) · time | Tokens / tool calls | Time |\r\n|---|---|---|---|---|---|---|---|---|---|---|\r\n';
+  fs.writeFileSync(path.join(d, 'docs/agent/t1/run-log.md'), head + rows.join('\r\n') + '\r\n');
+  if (rulesRow) fs.writeFileSync(path.join(d, '.keelson/memory/project/efficiency.md'), '| ID | Kind | Change | Measure | Baseline | Trial result | Status | Since | Source |\n|---|---|---|---|---|---|---|---|---|\n' + rulesRow + '\n');
+  return d;
+}
+const R = (date, slice, first, verdict, tok = '10k / 5', time = '3m', tier = 'builder · high', attempt = 1, gap = '') =>
+  `| ${date} | ${slice} | logic | ${tier} | ${attempt} | ${first} | ${gap} | ${verdict} | t · 2s | ${tok} | ${time} |`;
+
+test('an n/r trial slice makes the measure incomparable (CRLF ledger)', () => {
+  const d = ledgerRepo([R('2026-12-10', 'S1', 'yes', 'ACCEPT'), R('2026-12-11', 'S2', 'yes', 'ACCEPT', 'n/r / 5'), R('2026-12-12', 'S3', 'yes', 'ACCEPT')],
+    '| E-1 | logic | up: x | tokens | fp 1/3 · tokens 20k · n 3 | | trial | 2026-12-01 | t0 |');
+  const t = trialOf(analyse(d), 'E-1');
+  assert.equal(t.verdict, 'reverted');
+  assert.match(t.text, /not recorded \(n\/r\) in 1 trial slice/);
+});
+
+test('a formatted `down:` change still needs 3/3; a rule without Since is invalid', () => {
+  const d = ledgerRepo([R('2026-12-10', 'S1', 'yes', 'ACCEPT'), R('2026-12-11', 'S2', 'no', 'REVISE: missed edge case', '10k / 5', '3m', 'builder · high', 1, 'model'), R('2026-12-11', 'S2', '—', 'ACCEPT', '5k / 2', '1m', 'builder · high', 2), R('2026-12-12', 'S3', 'yes', 'ACCEPT')],
+    '| E-2 | logic | `down:` to builder · low | attempts | fp 1/3 · attempts 3 · n 3 | | trial | 2026-12-01 | t0 |\n| E-3 | logic | up: y | attempts | fp 1/3 · attempts 3 | | trial | | t0 |');
+  const a = analyse(d);
+  assert.match(trialOf(a, 'E-2').text, /needs 3\/3 first pass/);
+  assert.equal(trialOf(a, 'E-3').verdict, 'invalid');
+});
+
+test('n/r tokens keep the call count; multi-unit time baselines; REVISE counts as a failure; escaped pipes', () => {
+  const d = ledgerRepo([R('2026-12-10', 'S1', 'no', 'REVISE: a \\| b', 'n/r / 15', '5m 30s', 'builder · high', 1, 'model'), R('2026-12-10', 'S1', '—', 'Accepted, no failures', '1k / 1', '30s', 'builder · high', 2)]);
+  const a = analyse(d, { all: true });
+  const s = a.stats[0];
+  assert.equal(s.medCalls, 16);
+  assert.equal(s.modelGapSlices, 1);
+  assert.equal(s.topReason[0], 'a | b');
+  assert.equal(parseBaseline('fp 1/2 · time 5m 30s · n 2', 'time').value, 5.5);
+});
+
+test('undated slices are reported even when outside the window', () => {
+  const d = ledgerRepo([R('', 'S9', 'yes', 'ACCEPT')], '| E-4 | logic | spec: z | attempts | fp 1/3 · attempts 2 | | kept | 2026-12-01 | t0 |');
+  assert.equal(analyse(d).undated, 1);
+});

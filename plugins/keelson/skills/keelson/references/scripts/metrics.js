@@ -21,7 +21,7 @@ const norm = (s) => String(s || '').toLowerCase().replace(/[`*_]/g, '').trim();
 function splitRow(line) {
   const t = line.trim();
   if (!t.startsWith('|')) return null;
-  return t.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+  return t.replace(/\\\|/g, '\u0000').replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.replace(/\u0000/g, '|').trim());
 }
 
 /** All markdown tables in a text: [{ header: [...], rows: [[...]] }] */
@@ -101,7 +101,7 @@ function readLedgers(root) {
       if (c.kind < 0 || c.first < 0 || c.slice < 0) continue; // not a ledger table
       for (const r of t.rows) {
         const get = (k) => (c[k] >= 0 ? r[c[k]] || '' : '');
-        const tok = get('tokens').split('/');
+        const tok = get('tokens').replace(/n\/r/gi, 'NR').split('/');
         const tokens = tok.length > 1 ? qty(tok[0]) : /call/i.test(tok[0]) ? null : qty(tok[0]);
         const calls = tok.length > 1 ? qty(tok[1]) : /call/i.test(tok[0]) ? qty(tok[0]) : null;
         const testsCell = get('tests');
@@ -119,6 +119,8 @@ function readLedgers(root) {
   return { rows, files };
 }
 
+const FAIL_RE = /\b(reject(ed)?|revise|fail(ed)?|blocked)\b/i;
+
 /** Group attempt rows into slices. */
 function toSlices(rows) {
   const map = new Map();
@@ -133,12 +135,12 @@ function toSlices(rows) {
     const last = rs[rs.length - 1];
     const firsts = rs.map((r) => r.first).filter((v) => v === 'yes' || v === 'no');
     const firstPass = !firsts.length ? null : firsts[0] === 'yes' && !firsts.includes('no');
-    const failed = rs.filter((r) => /reject|fail|blocked/i.test(r.verdict) || r.first === 'no');
+    const failed = rs.filter((r) => FAIL_RE.test(r.verdict) || r.first === 'no');
     const dates = rs.map((r) => r.date).filter(Boolean).sort();
     return {
       key: s.key, task: s.task, slice: s.slice, kind: rs[0].kind, tier: last.tier, tierCell: last.tierCell,
       date: dates.pop() || null, attempts: rs.length, firstPass,
-      accepted: /accept|pass|done/i.test(last.verdict) && !/reject|fail/i.test(last.verdict),
+      accepted: /^\s*(accept|pass|done)/i.test(last.verdict),
       excludedInLog: rs.some((r) => /excluded/i.test(r.verdict)),
       gaps: failed.map((r) => r.gap || 'unrecorded'),
       reasons: failed.map((r) => (r.verdict.split(':').slice(1).join(':') || '').trim().toLowerCase()).filter(Boolean),
@@ -181,10 +183,14 @@ const MEASURES = {
 
 function parseBaseline(text, measure) {
   const fp = String(text).match(/(?:fp|first[- ]?pass)\s*(\d+)\s*\/\s*(\d+)/i);
-  const key = measure.replace('_', '[ _]?');
-  const mv = String(text).match(new RegExp(`${key}\\s*[:=]?\\s*([\\d.,]+\\s*(?:[kKmM]\\b|ms|h|m|s)?)`, 'i'));
+  const key = new RegExp(`^\\s*${measure.replace('_', '[ _]?')}\\s*[:=]?\\s*(.+)$`, 'i');
   let value = null;
-  if (mv) value = measure === 'time' ? minutes(mv[1]) : measure === 'attempts' ? parseFloat(mv[1]) : qty(mv[1]);
+  for (const part of String(text).split(/[·;]/)) {
+    const m = part.match(key);
+    if (!m) continue;
+    value = measure === 'time' ? minutes(m[1]) : measure === 'attempts' ? parseFloat(m[1]) : qty(m[1]);
+    break;
+  }
   return { fp: fp ? [Number(fp[1]), Number(fp[2])] : null, value };
 }
 
@@ -192,23 +198,25 @@ function evaluateTrial(rule, slices) {
   const measureFn = MEASURES[rule.measure];
   const base = parseBaseline(rule.baseline, rule.measure);
   const candidates = slices
-    .filter((s) => s.kind === rule.kind && s.date && (!rule.since || s.date > rule.since))
+    .filter((s) => s.kind === rule.kind && s.date && s.date > rule.since)
     .filter((s) => !s.tierCell || !/\bE-\d+/i.test(s.tierCell) || new RegExp(`\\b${rule.id}\\b`, 'i').test(s.tierCell))
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const trial = candidates.slice(0, MIN_SLICES);
   const head = `${rule.id} ${rule.kind} (measure ${rule.measure || '?'}; baseline ${rule.baseline || '?'})`;
+  if (!rule.since) return { id: rule.id, verdict: 'invalid', text: `${head}: Since must be a YYYY-MM-DD date (the last baseline ledger date)` };
   if (!measureFn) return { id: rule.id, verdict: 'invalid', text: `${head}: no valid measure (attempts, tool_calls, tokens or time) in the rule row` };
   if (!base.fp || base.value == null) return { id: rule.id, verdict: 'invalid', text: `${head}: baseline must give "fp a/b" and "${rule.measure} <value>"` };
   if (trial.length < MIN_SLICES) return { id: rule.id, verdict: 'trial', text: `${head}: ${trial.length}/${MIN_SLICES} trial slices so far, keep measuring` };
   const fpYes = trial.filter((s) => s.firstPass === true).length;
   const allAccepted = trial.every((s) => s.accepted);
-  const med = median(trial.map(measureFn));
-  const down = /^\s*down\b/i.test(rule.change);
+  const vals = trial.map(measureFn);
+  const med = vals.some((v) => v == null) ? null : median(vals);
+  const down = /^down\b/.test(norm(rule.change));
   const reasons = [];
   if (!allAccepted) reasons.push('not all 3 trial slices passed');
   if (fpYes / MIN_SLICES < base.fp[0] / base.fp[1]) reasons.push(`first pass ${fpYes}/3 < baseline ${base.fp[0]}/${base.fp[1]}`);
   if (down && fpYes < MIN_SLICES) reasons.push(`moving down a tier needs 3/3 first pass (got ${fpYes}/3)`);
-  if (med == null) reasons.push(`${rule.measure} not recorded (n/r) in the trial slices, can't compare`);
+  if (med == null) reasons.push(`${rule.measure} not recorded (n/r) in ${vals.filter((v) => v == null).length} trial slice(s), can't compare`);
   else if (!(med < base.value)) reasons.push(`median ${rule.measure} ${round(med)} is not below baseline ${round(base.value)}`);
   const verdict = reasons.length ? 'reverted' : 'kept';
   const why = reasons.length ? reasons.join('; ') : `all passed, first pass ${fpYes}/3, median ${rule.measure} ${round(med)} < ${round(base.value)}`;
@@ -231,7 +239,7 @@ function analyse(root, opts = {}) {
   for (const r of rules) if (r.since && (!since[r.kind] || r.since > since[r.kind])) since[r.kind] = r.since;
   const inWindow = (s) => opts.all || !since[s.kind] || (s.date && s.date > since[s.kind]);
   const windowed = slices.filter(inWindow);
-  const undated = windowed.filter((s) => !s.date).length;
+  const undated = slices.filter((s) => !s.date).length;
 
   const groups = new Map();
   for (const s of windowed) {

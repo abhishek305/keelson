@@ -8,7 +8,7 @@ The goal is **the cheapest correct path**. Each step runs on the lowest model ti
 Append one row per attempt to `docs/agent/<task>/run-log.md`, using the "Run ledger" row in `templates.md`.
 - **Kind** is the slice's type tag from the plan: `contract` (schema, API signature, migration), `logic`, `ui`, `integration`, `data` (backfill, query, pipeline), `test-only`, `docs`, `config`. It's what lets you compare like with like.
 - Take numbers from what the tool reports (usage, tool-call counts, timestamps; in Claude Code a `USAGE (Keelson)` note after each sub-agent gives them). If the tool doesn't report something, write `n/r`. Never estimate a number you didn't measure.
-- Keep the formats the script reads: `YYYY-MM-DD` dates, tokens and calls as `41k / 22`, times with units (`6m`, `45s`), and test time after a `·` in the tests cell. Tag trial slices in the tier cell: `builder · high (efficiency E-004)`.
+- Keep the formats the script reads (no `|` inside cells unless escaped as `\|`): `YYYY-MM-DD` dates, tokens and calls as `41k / 22`, times with units (`6m`, `45s`), and test time after a `·` in the tests cell. Tag trial slices in the tier cell: `builder · high (efficiency E-004)`.
 - **First pass?** is yes only if the slice passed validation and its checks with no retry and no REVISE. Answers to NEEDS_INPUT questions don't count against it: asking is cheaper than guessing. A failure found later (wave-end full suite, G6, CI, review) that traces to this slice turns its First pass? to `no`, adds an attempt row, and records the gap.
 - **Gap** (on a failed attempt): the missing piece named per `harness.md` §1 (context, map, legibility, check, tool, spec), or `model` when the spec and context were complete.
 - T1 work gets one line at most, and only when something went wrong (a retry, a wrong assumption).
@@ -25,7 +25,7 @@ Append one row per attempt to `docs/agent/<task>/run-log.md`, using the "Run led
 - Never change a tier silently. A standing move down a tier needs a kept trial; during an approved trial only the trial slices move.
 
 ## 4. Efficiency retro (after each wave of a T3 or epic, and after each T2 merge; once per merge)
-**Run `node .keelson/scripts/metrics.js` first** (add `--exclude <task>/<slice>,...` for slices to leave out). It reads every ledger and `efficiency.md`, and prints the stats below, the ≥3 check, trial verdicts and candidate changes, all computed exactly. Use its numbers; don't redo the arithmetic or read every row into context. No Node? Read the ledger rows for each kind across `docs/agent/*/run-log.md`, dated after the kind's `Since` date in `efficiency.md`, and apply the same rules by hand. If no kind has ≥3 new slices, say `No retro: <n> new rows` in one line and stop.
+**Run `node .keelson/scripts/metrics.js` first**, from the repo root (add `--exclude <task>/<slice>,...` for slices to leave out; in a skill-only install, run the copy in the skill's folder with `--root <repo>`). It reads every ledger and `efficiency.md`, and prints the stats below, the ≥3 check, trial verdicts and candidate changes, all computed exactly. Use its numbers; don't redo the arithmetic or read every row into context. No Node? Read the ledger rows for each kind across `docs/agent/*/run-log.md`, dated after the kind's `Since` date in `efficiency.md`, and apply the same rules by hand. If no kind has ≥3 new slices, say `No retro: <n> new rows` in one line and stop.
 
 Otherwise report in ≤8 lines, by kind and tier:
 - first-pass rate, attempts per slice, BLOCKED rate

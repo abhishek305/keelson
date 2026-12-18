@@ -9,6 +9,7 @@ command -v jq >/dev/null 2>&1 || exit 0
 event=$(echo "$input" | jq -r '.hook_event_name // empty' 2>/dev/null)
 sid=$(echo "$input" | jq -r '.session_id // "unknown"' 2>/dev/null)
 state="${TMPDIR:-/tmp}/keelson-ctx/usage"; mkdir -p "$state" 2>/dev/null || exit 0
+find "$state" -name '*.json' -mtime +1 -exec rm -f {} + 2>/dev/null   # this hook's own stale temp files (e.g. background agents)
 
 if [ "$event" = "SubagentStop" ]; then
   aid=$(echo "$input" | jq -r '.agent_id // empty')
@@ -43,9 +44,8 @@ line=$(jq -n -c --argjson t "$totals" --arg date "$(date +%Y-%m-%d)" --arg sid "
     tool_calls: ($calls | tonumber? // null), duration_ms: ($ms | tonumber? // null)} + $t')
 
 root="${CLAUDE_PROJECT_DIR:-$(echo "$input" | jq -r '.cwd // empty')}"
-if [ -n "$root" ] && [ -d "$root/.keelson" ]; then
-  mkdir -p "$root/.keelson/metrics" 2>/dev/null && printf '%s\n' "$line" >> "$root/.keelson/metrics/usage.jsonl"
-fi
+[ -n "$root" ] && [ -d "$root/.keelson" ] || exit 0   # no Keelson install here: no log, no note
+mkdir -p "$root/.keelson/metrics" 2>/dev/null && printf '%s\n' "$line" >> "$root/.keelson/metrics/usage.jsonl"
 
 msg=$(echo "$line" | jq -r '
   def k: if . == null then "n/r" elif . >= 1000000 then "\((. / 100000 | floor) / 10)M" elif . >= 1000 then "\(. / 1000 | round)k" else tostring end;
