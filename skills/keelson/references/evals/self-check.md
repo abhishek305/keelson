@@ -3,7 +3,7 @@
 1. **Answered the actual question?** First lines answer it directly.
 2. **Every non-trivial claim labelled?** Verified (with source) / Inferred (with reason) / Unknown (with next step).
 3. **Nothing invented?** Every API, flag, config key, path, and version either seen in the repo/docs or marked Unknown.
-4. **No silent assumptions?** Any assumption that would change the solution is stated and either verified or asked.
+4. **No silent assumptions?** Any assumption that would change the solution is stated and either verified or asked. The engineer's claims about the code were checked; one the change rests on that the repo contradicts is raised, not acted on.
 5. **Simplest correct solution?** Nothing removable; reuses existing repo patterns.
 6. **Scale considered in proportion?** Mentioned where it would break, if it matters.
 7. **Approvals respected?** No commit/push/PR/Jira/Slack/email/destructive action taken without explicit approval.
