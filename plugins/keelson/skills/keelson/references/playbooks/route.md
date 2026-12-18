@@ -9,7 +9,7 @@ The engineer shouldn't have to say "plan this first", "use the big model" or "sp
 | **T1 Small** | One slice: ≤3–4 files, an obvious fix, no contract, schema or security change | Build directly on the current model. Write the failing test first where the code is testable. Smallest diff that fixes it (`build-and-ship.md` → Code principles). |
 | **T2 Feature** | ≥2 slices; or a change across layers (UI + API, API + DB); or a bug whose fix needs ≥2 slices | **Spec-driven, automatically** (`spec-driven.md`): plan on the **planner**, build with `implementer` sub-agents on the **builder**, `test-engineer` writes the failing tests first. |
 | **T3 Epic or risky** | Any of: several domains at once (UX, frontend, backend, data); a migration or relational-data change; auth, permissions or tenant isolation; new architecture or a new tool/library choice; several repos; a vague idea or PRD | Everything in T2, plus: `product-manager` turns the request into requirements and acceptance criteria first; planning at **high** effort (the `planner_max` tier for the hardest epics); `security-reviewer` at G5; `qa-playwright` for end-to-end at G7. |
-**An epic link or key, or an epic with stories** (tracker URL, a key named as an epic, pasted stories): T3 unless it's clearly one small feature (then T2), plus **Epic mode** (`epic.md`) automatically. Say so in the tier line and start the import; don't ask first.
+**An epic link or key, or an epic with stories** (tracker URL, a key named as an epic, pasted stories): T3 unless it's clearly one small feature (then T2), plus **Epic mode** (`epic.md`) automatically. If a key might not be an epic, read it first. Say so in the tier line and start the import; don't ask first. In Epic mode the `product-manager` reviews the existing stories (`epic.md` §2) instead of drafting requirements.
 When two tiers fit, pick the higher one. Re-size when you learn something that changes the scope, and say so.
 
 **Check the premise before the first edit (every tier that edits).** A request often carries a reason about the code: "this helper is unused", "the default is 30s", "we already validate that". Compare it with what the repo says:
@@ -43,10 +43,11 @@ You can't change your own model, but you can choose who does the work. Model tie
 At the start of the task: `Tier T3 (touches billing UI, API and a migration). Plan: product-manager → architect on the planner (high) → test-engineer + implementers on the builder → security review → E2E. First: requirements.` Then start the first step in the same reply. Gates G1–G8 still stop for approval.
 
 ## 5. Ready to build? (the confidence check before any T2/T3 code)
-Building starts only when you can honestly say **Ready: high**. Check, and show the result at G2:
+Building starts only when you can honestly say **Ready: high**, or `medium, gap accepted` as described below. Check, and show the result at G2:
 - Every open question in `spec.md` is answered with a source or a named decision; no "TBD", no silent assumption.
 - Every path, symbol, version and command in the spec is **Verified**.
 - Every acceptance criterion maps to at least one test the `test-engineer` will write and one eval command.
 - Every risk has a mitigation or an explicit "accepted by <name>".
+- An AC the engineer explicitly agrees to build without a test is recorded as `accepted by <name>, <date>` in the decision log. Ready is then `medium, gap accepted`, never high, and building may start only on that explicit acceptance.
 - Every slice is grounded: a builder could follow it without making a design decision.
-Result: **Ready: high** (all true) → build. **Ready: medium/low** → list exactly what's missing and close it first (research, a question to the engineer, or a spike). Never round up. A percentage is not a measurement; this checklist is.
+Result: **Ready: high** (all true) → build. **Ready: medium/low** (other than an accepted gap) → list exactly what's missing and close it first (research, a question to the engineer, or a spike). Never round up. A percentage is not a measurement; this checklist is.
