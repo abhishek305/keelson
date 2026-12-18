@@ -24,4 +24,6 @@ scripts/build.js ───────────► skills/keelson (Agent Skil
 
 **Harness.** `playbooks/harness.md` treats a repeated failure as a missing piece of environment (context, map, legibility, check, tool, spec), promotes rules that keep breaking into checks with fix-it error messages, and runs small garden sweeps graded in `docs/agent/tech-debt.md`. See RFC 0003.
 
+**Epic mode.** `playbooks/epic.md` starts automatically when an epic link or key is given. It takes an existing epic with stories as the input: it reviews each story for gaps (questions, not guesses), approves a story → AC → scenario → test → slice → files traceability table at G2, checks each slice's diff against its allowed files, and re-reads the epic at session start, on resume and before G2, G3, each wave, each G4 and G6, so new or changed stories pause the affected work until approved. See RFC 0004.
+
 **Why Markdown and not a framework.** Every agent can read Markdown, teams can review changes in PRs, and nothing breaks when a tool changes its plugin API. Code exists only where a tool needs it (hooks, installer).

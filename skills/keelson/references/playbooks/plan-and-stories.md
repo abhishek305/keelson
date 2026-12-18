@@ -11,7 +11,7 @@
 8. **Docs plan:** audience → doc type → location → owner.
 9. **Slices:** ordered list of small changes (≤3–4 files, ~300 lines each), each independently reviewable and safe to merge behind the flag. Write each one as an executable spec (below).
 10. **Risks & open items:** must be empty of design-changing items.
-10b. **Ready check:** the `route.md` §5 checklist with each item true/false. Only **Ready: high** goes to build.
+10b. **Ready check:** the `route.md` §5 checklist with each item true/false. Only **Ready: high**, or `medium, gap accepted` (an explicit, recorded engineer acceptance; `route.md` §5), goes to build.
 
 11. **Execution waves:** which slices run in parallel and which wait (table in `spec-driven.md` §3). Slices in one wave never touch the same file.
 12. **Progress and decision log:** a living section at the end (template "Plan progress and decision log" in `templates.md`), updated at each slice and decision, so any agent can resume from the plan alone. Debt you knowingly leave goes to `docs/agent/tech-debt.md`.
@@ -42,7 +42,7 @@ Stop and report BLOCKED if: <conditions the plan couldn't rule out>
 **Grounding rule (before G2 approval):** every path, `file:line`, symbol, signature, package version and command in a slice is verified against the repo and labelled Verified. A wrong fact here becomes a wrong change, because the implementer follows the slice exactly. Re-check slices before G4 if `main` moved since approval.
 
 ## Stories (G3)
-Draft with the story template in `references/templates.md` (or the story-writer role). Rules:
+The engineer already has stories (an existing epic)? Don't redraft them: review them and build the traceability table (`epic.md`). Otherwise draft with the story template in `references/templates.md` (or the story-writer role). Rules:
 - One epic per feature; stories sized to 1–3 slices.
 - Every spec requirement maps to ≥1 acceptance criterion; show the coverage table.
 - Acceptance criteria are Given/When/Then and testable: happy path, edge, error, permission/tenant, scale (if relevant).

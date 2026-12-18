@@ -39,6 +39,7 @@ Follow `clarify.md` (G1), then `plan-and-stories.md` (G2–G3). SDD adds three t
 1. **Breakdown:** epic → stories → slices. Every slice uses the "Executable spec" block in `plan-and-stories.md` and is grounded (every path, `file:line`, symbol, version and command Verified).
 2. **Bug variant:** run `debug.md` first. The spec opens with the reproduction, the root cause with evidence (`file:line`, logs, query plan), and the failing test that proves it. The fix slices follow.
 3. **Waves:** a dependency table that says what can run in parallel.
+4. **Existing epic:** if the engineer brought an epic that already has stories (tracker, doc or pasted), follow `epic.md` as well: review their stories instead of drafting new ones, add the traceability table, and re-check the epic at session start, on resume and before G2, G3, each wave, each G4 and G6.
 
 ```
 ## Execution waves
@@ -52,7 +53,7 @@ Rules: slices in one wave never touch the same file (lockfiles, barrel `index.ts
 **G2 approval covers the whole spec, including waves.** Show it to the engineer and stop.
 
 ## 4. Build: fan out to builders
-After approval, and only with **Ready: high** (`route.md` §5), follow `build-and-ship.md` → "Hand-off to builders":
+After approval, and only with **Ready: high**, or `medium, gap accepted` (`route.md` §5), follow `build-and-ship.md` → "Hand-off to builders":
 - **Tests first:** for each wave, a `test-engineer` sub-agent writes the failing tests for the wave's ACs and shows they fail for the right reason. Implementers then make them pass without editing them; a wrong test goes back to you, not to the implementer.
 - Leave any read-only/plan mode, then for each wave start one `implementer` sub-agent per slice, **in parallel** where your tool supports it. Brief = story key + plan path + slice ID + AC IDs. Don't paste the plan into the brief; the sub-agent reads only its slice.
 - Each builder starts with a **pre-flight** (`roles/_subagent-protocol.md`): its understanding of the slice, plan, evals, guardrails and questions. Review it as in `orchestrate.md` §2b and answer from the spec. A question the spec can't answer means the spec has a gap: fix the spec, show the engineer, then GO. This is the cheapest place to catch a wrong turn, before any code exists.
