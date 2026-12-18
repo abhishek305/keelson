@@ -60,6 +60,25 @@
             "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/agent-budget.sh\""
           }
         ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/subagent-usage.sh\""
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/subagent-usage.sh\""
+          }
+        ]
       }
     ],
     "SessionStart": [
