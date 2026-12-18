@@ -21,7 +21,7 @@ Append one row per attempt to `docs/agent/<task>/run-log.md`, using the "Run led
 - At planning (G2), give every slice a **kind** and a **tier · effort**. Start from `models.yaml`, then apply any `kept` row for that kind in `.keelson/memory/project/efficiency.md`, and say so in the slice header: `tier builder · medium (efficiency E-003)`.
 - **When a slice fails:** name the gap first. A missing fact or a vague step means fixing the spec, not using a bigger model (`spec-driven.md` §4).
 - **If the spec was complete and the slice still failed its 2 retries:** escalate (`orchestrate.md` §4) and offer, as one option, re-running it on the planner tier. If your tool can't run the implementer on another tier, the options are that the coordinator builds it or the engineer decides. Log the choice. Only the retro (§4) turns this into a standing tier change.
-- Never change a tier silently, and never move a kind down a tier without a kept trial.
+- Never change a tier silently. A standing move down a tier needs a kept trial; during an approved trial only the trial slices move.
 
 ## 4. Efficiency retro (after each wave of a T3 or epic, and after each T2 merge; once per merge)
 Read the ledger rows for each kind across `docs/agent/*/run-log.md`, dated after the last row counted for that kind in `efficiency.md` (the rows, not a summary). If no kind has ≥3 new slices, say `No retro: <n> new rows` in one line and stop.
@@ -34,7 +34,7 @@ Otherwise report in ≤8 lines, by kind and tier:
 **Count fairly.**
 - A failure is tier evidence only if its gap is `model`. Spec and context gaps go to the spec template instead.
 - Compare slices of the same kind and similar size (files, lines).
-- Leave out slices whose spec or ACs changed mid-run.
+- Leave out slices whose spec or ACs changed mid-run, and list each excluded slice by ID with the reason, in the retro and in the `efficiency.md` row.
 
 Then **propose at most one change**, with its numbers and sample size, or say `No change: not enough data`. A pattern needs **≥3 slices of the same kind**.
 - **Allowed:** a tier or effort for a kind (up or down), the slice size for a kind, a missing field in the spec template, a narrower test scope that still runs every AC test and every test of the changed files (§2; the full suite per wave and at G6 never changes), or a harness fix. Repeated rejections of a role's output stay with `orchestrate.md` §7.
@@ -42,9 +42,9 @@ Then **propose at most one change**, with its numbers and sample size, or say `N
 - **Example:** `contract slices on builder · medium: 1 of 4 first pass, 3 model-gap failures. Proposal E-004: build contract slices at builder · high. Trial on the next 3 contract slices.`
 
 ## 5. Learn: trial, then keep or revert, by measurement
-1. On approval, add one row to `.keelson/memory/project/efficiency.md` with status `trial`, the baseline numbers, and the run logs and last ledger date it counted. If it changes a team-wide tier, also propose the `models.yaml` line. Both files are team-owned: write only with approval, and commit via PR.
-2. Apply it to the next 3 slices of that kind, and measure them the same way as the baseline.
-3. **Kept:** propose `kept` only if all 3 trial slices pass validation and CI, the first-pass rate is no lower than the baseline, and the median attempts, tool calls or tokens, or time is lower. Use a measure that was recorded in both the baseline and the trial; `n/r` can't be compared. Moving a kind down a tier needs 3 of 3 first pass.
+1. On approval, add one row to `.keelson/memory/project/efficiency.md` with status `trial`, the baseline numbers, the one measure it must improve (attempts, tool calls, tokens or time, recorded in both baseline and trial), and the run logs and last ledger date it counted. If it changes a team-wide tier, also propose the `models.yaml` line. Both files are team-owned: write only with approval, and commit via PR.
+2. Apply it to the next 3 slices of that kind, and measure them the same way as the baseline. An excluded trial slice doesn't count toward the 3, and is reported.
+3. **Kept:** propose `kept` only if all 3 trial slices pass validation and CI, the first-pass rate is no lower than the baseline, and the measure named in the trial row is lower (`n/r` can't be compared). Moving a kind down a tier needs 3 of 3 first pass.
 4. **Reverted:** propose this otherwise, with the numbers. Fewer than 3 trial slices so far: it stays `trial`. A reverted row stays in the file, so the same idea isn't tried again blindly.
 5. Rows nobody has used for ~90 days, or that a newer row contradicts, are proposed for deletion, one line at a time.
 
