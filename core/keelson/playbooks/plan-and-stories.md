@@ -42,7 +42,7 @@ Stop and report BLOCKED if: <conditions the plan couldn't rule out>
 **Grounding rule (before G2 approval):** every path, `file:line`, symbol, signature, package version and command in a slice is verified against the repo and labelled Verified. A wrong fact here becomes a wrong change, because the implementer follows the slice exactly. Re-check slices before G4 if `main` moved since approval.
 
 ## Stories (G3)
-Draft with the story template in `.keelson/templates.md` (or the story-writer role). Rules:
+The engineer already has stories (an existing epic)? Don't redraft them: review them and build the traceability table (`epic.md`). Otherwise draft with the story template in `.keelson/templates.md` (or the story-writer role). Rules:
 - One epic per feature; stories sized to 1–3 slices.
 - Every spec requirement maps to ≥1 acceptance criterion; show the coverage table.
 - Acceptance criteria are Given/When/Then and testable: happy path, edge, error, permission/tenant, scale (if relevant).

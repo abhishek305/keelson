@@ -73,6 +73,7 @@ You talk to it normally. It picks a **mode** and says which one:
 | A Confluence page, Google Doc or list of ideas | **Context**: maps the doc to the code, flags conflicts, reviews ideas one at a time |
 | A vague idea, PRD or TRD | **Plan**: open-questions table → plan with options → stories with Given/When/Then |
 | A feature or epic | **Routes itself**: sizes the work (T0–T3), plans big work on the planner model (product-manager, architect), tests first (test-engineer), builds with builder sub-agents. No code until the Ready check passes |
+| A Jira (or other) epic that already has stories | **Epic mode**: reviews every story for gaps and asks about them, approves a story → AC → scenario → test → slice table before code (the confidence check), checks each slice's diff against the files it may touch, and re-reads the epic at every gate so a new or changed story pauses only the affected work until you approve it |
 | A big task with independent parts | **Orchestrate**: the coordinator briefs sub-agents, reviews their pre-flights, validates every output |
 | "That's wrong" | **Learn**: fixes it, logs a lesson, proposes one rule |
 | The same failure twice, "make this repo agent-ready", or a cleanup sweep | **Harness**: names what was missing (context, map, legibility, check, tool, spec) and proposes the smallest fix; turns rules that keep breaking into checks whose errors say how to fix them; grades areas and proposes small cleanup PRs. Humans still merge |
