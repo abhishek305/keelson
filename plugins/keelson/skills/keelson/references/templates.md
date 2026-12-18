@@ -119,7 +119,7 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 **Fix exactly:** <numbered list> | **Keep:** <what was good> | **Don't:** <go beyond brief>
 
 ## Run ledger (`docs/agent/<task>/run-log.md`, see `playbooks/efficiency.md`)
-| Slice/task | Kind | Role | Tier · effort | Hop | Attempt | First pass? | Gap if failed (context / map / legibility / check / tool / spec / model) | Stop (BLOCKED / NEEDS_INPUT / PARTIAL / —) | Pre-flight Qs | Verdict · reason | Tests run (scope) · time | Tokens / tool calls (`n/r` if not reported) | Time |
+| Date | Slice/task | Kind | Role | Tier · effort | Hop | Attempt | First pass? | Gap if failed (context / map / legibility / check / tool / spec / model) | Stop (BLOCKED / NEEDS_INPUT / PARTIAL / —) | Pre-flight Qs | Verdict · reason | Tests run (scope) · time | Tokens / tool calls (`n/r` if not reported) | Time |
 
 ## Handoff (`docs/agent/<task>/handoff.md`)
 # Handoff · <task> · <YYYY-MM-DD HH:MM> · session <n>
