@@ -69,4 +69,4 @@ No sub-agents (plain chat, or a tool without them): run each slice in a fresh ch
 - **Ask before building.** A pre-flight costs a few hundred tokens; a slice built on a wrong guess costs a whole rerun.
 - **Validate cheaply.** Re-run checks and read the diff; don't re-read whole files the slice didn't change.
 - **Don't over-split.** A slice is ≤3–4 files and ~300 lines. Many tiny slices cost more in sub-agent startup than they save.
-- **Measure.** After each SDD task, note in `docs/agent/<task>/run-log.md`: planner model and effort, slices, blocked count, retries. If builder slices keep coming back `BLOCKED`, the spec isn't detailed enough; fix the template, not the model choice.
+- **Measure and tune** (`efficiency.md`): one run-ledger row per slice attempt, tests scoped to the slice (full suite per wave), and an efficiency retro after each wave. If builder slices keep coming back `BLOCKED`, check the spec first: a missing fact or vague step is fixed in the template, not with a bigger model. Tier changes come only from measured trials.

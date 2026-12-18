@@ -22,7 +22,7 @@ Plan on the **planner** model at default reasoning effort. Use high effort for r
 The `implementer` sub-agent runs on the **builder** model and follows the slice literally. Faster models do best when the task has a clear spec and a way to check the result, so every slice must leave it nothing to decide. If writing a field needs a design decision, the plan isn't done.
 
 ```
-### Slice S<n>: <title>   (story <KEY>, ACs <IDs>, depends on S<m>)
+### Slice S<n>: <title>   (story <KEY>, ACs <IDs>, kind <contract|logic|ui|integration|data|test-only|docs|config>, tier <builder|planner> · <effort>, depends on S<m>)
 Goal: <one sentence>
 Files:
   - modify `<path>`: <what changes>

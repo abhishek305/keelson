@@ -61,4 +61,4 @@ At session start, on resume, and before G2, G3, the start of each wave, each G4 
 Never absorb a change silently, and never build a new story before it has been through steps 2–3 and approval.
 
 ## 7. Done
-The epic is done when every row's test passes in CI, every user-facing AC has E2E evidence (G7), and a last re-read of the epic matches the snapshot. Then the engineer merges (G8), and you run the retro in `learn-from-corrections.md`.
+The epic is done when every row's test passes in CI, every user-facing AC has E2E evidence (G7), and a last re-read of the epic matches the snapshot. Then the engineer merges (G8), and you run the retro in `learn-from-corrections.md` and the efficiency retro (`efficiency.md` §4).

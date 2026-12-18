@@ -26,6 +26,7 @@ AI coding agents are fast but drift: they assume instead of asking, invent APIs,
 - **Context handoff.** At ~85% context, or on drift, agents write a handoff and resume in a fresh session or sub-agent exactly where they stopped. Summaries never carry authority: approvals count only where a file records them, and your hard constraints are pinned verbatim.
 - **Smallest correct change.** Diffs touch only what the acceptance criteria need; reviewers flag unrequested refactors, options and extras, which become follow-ups instead of patchwork.
 - **Self-improving rules.** Corrections become one-line rules (personal or team) after you approve them, and load next session. Only lessons proven by a check (failed before the fix, passes after) become rules.
+- **Measures and tunes itself.** Every T2/T3 slice is logged in a run ledger (model tier, tokens or tool calls, retries, first-pass or not, tests run and their time). Each slice runs only the tests that prove it, and the full suite runs once per wave. After each wave an efficiency retro proposes at most one change backed by numbers, such as a different tier for a kind of slice. The change is trialled on the next 3 slices, then kept or reverted by measurement in `.keelson/memory/project/efficiency.md`. It never trades tests or reviews for speed.
 - **Mentor mode.** Every decision comes with an "explain it simply" note you can repeat to your team.
 
 ## Quick start
@@ -89,6 +90,8 @@ The main agent coordinates; sub-agents do focused work on the model tier that fi
 | **planner** (strongest reasoning) | you, the coordinator · `architect` (high effort) · `product-manager` · `idea-reviewer` |
 | **builder** (fast, cheaper) | `implementer` · `test-engineer` · `researcher` · `context-builder` · `visual-mapper` · `story-writer` · `docs-writer` · `qa-playwright` · `peer-reviewer` · `tool-scout` |
 | **reviewer** (strong, fresh context) | `validator` · `security-reviewer` |
+
+A slice's tier can be overridden by a measured, approved rule in `.keelson/memory/project/efficiency.md` (the efficiency loop).
 
 Every sub-agent follows the same protocol: pre-flight before edits, never guess, report small, keep a ledger and relay to a fresh agent near its context budget.
 

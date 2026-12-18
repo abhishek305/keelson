@@ -26,4 +26,6 @@ scripts/build.js ───────────► skills/keelson (Agent Skil
 
 **Epic mode.** `playbooks/epic.md` starts automatically when an epic link or key is given. It takes an existing epic with stories as the input: it reviews each story for gaps (questions, not guesses), approves a story → AC → scenario → test → slice → files traceability table at G2, checks each slice's diff against its allowed files, and re-reads the epic at session start, on resume and before G2, G3, each wave, each G4 and G6, so new or changed stories pause the affected work until approved. See RFC 0004.
 
+**Efficiency loop.** `playbooks/efficiency.md` is the measuring core: every T2/T3 slice attempt gets a run-ledger row (kind, tier, tokens or tool calls, retries, first pass, tests and their time). Tests are scoped to the slice, with the full suite once per wave. A retro after each wave proposes at most one evidence-backed change (≥3 slices of a kind), trials it, and keeps or reverts it by measurement in the team-owned `.keelson/memory/project/efficiency.md`. Tier changes are never automatic. See RFC 0005.
+
 **Why Markdown and not a framework.** Every agent can read Markdown, teams can review changes in PRs, and nothing breaks when a tool changes its plugin API. Code exists only where a tool needs it (hooks, installer).
