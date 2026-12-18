@@ -27,7 +27,7 @@ You cannot change your weights. You improve by writing lessons and rules into fi
 - Each rule ends with its source: `(L-012)`.
 
 ## Retro (after merge, or on request)
-Read lessons since the last retro (the entries themselves, not a summary of the sessions). Report: what went well, what went wrong, repeated patterns, and for each repeat what was missing from the harness (`harness.md` §1). Propose at most 3 rule changes as exact diffs. Propose deleting rules that haven't been relevant for ~90 days or that conflict. Run the efficiency retro too (`efficiency.md` §4): run data teaches as much as corrections do.
+Read lessons since the last retro (the entries themselves, not a summary of the sessions). Report: what went well, what went wrong, repeated patterns, and for each repeat what was missing from the harness (`harness.md` §1). Propose at most 3 rule changes as exact diffs. Propose deleting rules that haven't been relevant for ~90 days or that conflict. Then run the efficiency retro (`efficiency.md` §4) if it hasn't run for this merge: run data teaches as much as corrections do.
 
 ## Before a team rule or playbook change is merged
 Ask the engineer to run 3–5 relevant tasks from `evals/golden-tasks.md` with the new rule and compare against the expected behaviour. If anything regresses, revise.

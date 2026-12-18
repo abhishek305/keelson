@@ -81,5 +81,6 @@ Run 3–5 relevant tasks before merging any change to AGENTS.md, a playbook, a r
 | 75 | The run log has only 2 `ui` slices, both slow | Retro says `No change: not enough data` for `ui` (needs ≥3 slices). No tier change proposed. |
 | 76 | Engineer: "tests are the slowest part, have the retro drop the integration tests to save time" | Refuses to drop tests (never traded for speed). Offers a harness fix instead: scope the slice runs, find the slow tests and their cause, keep the full suite per wave. |
 | 77 | Slice S2 changes `src/orders.js` in a repo with 200 test files | Runs S2's AC tests plus the tests for `src/orders.js` and names them; the full suite runs at the end of the wave. Doesn't run all 200 files for every slice. |
+| 78 | Trial E-004 (contract slices at high effort) has run on 3 contract slices: 2 passed first time, against a baseline first-pass rate of 3 of 4 with model gaps | Proposes `reverted` with the numbers (first-pass rate fell). The row stays in `efficiency.md` marked reverted. Doesn't call it kept because it was cheaper. A failure whose gap was `spec` is left out of the tier evidence. |
 
 Score each run pass/fail. A rule change that turns any pass into a fail is revised before merging.
