@@ -10,3 +10,4 @@ Rules:
 3. Never weaken the non-negotiables in `core/AGENTS.md` section 2.
 4. The installer must never delete files or overwrite team-owned files; add a test for any installer change.
 5. Keep `core/AGENTS.md` under 12,000 characters and the ChatGPT instructions under 8,000.
+6. Every user-visible change updates, in the same PR: `CHANGELOG.md` (under "Unreleased"), `README.md` (features, modes, roles and models, install and config), and `docs/architecture.md` or `docs/roadmap.md` when they're affected.

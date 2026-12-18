@@ -1,9 +1,9 @@
 # Roadmap
 
-Direction, not promises. Discuss in GitHub Discussions; big items need an RFC.
+Direction, not promises. Discuss in GitHub Discussions; big items need an RFC. New agent-tooling ideas are reviewed weekly in [radar.md](radar.md).
 
 ## v0.1 (this release)
-Tool-neutral core, model roles, stack profiles, installer (`init/update/doctor/chatgpt`), adapters for Claude Code, Codex, OpenCode, Cursor, Copilot, Gemini CLI, ChatGPT pack, Agent Skill, Claude plugin.
+Tool-neutral core, model roles, stack profiles, installer (`init/update/doctor/chatgpt`), adapters for Claude Code, Codex, OpenCode, Cursor, Copilot, Gemini CLI, ChatGPT pack, Agent Skill, Claude plugin. Visual code maps; coordinator and builders with pre-flight and lean handoffs (RFC 0001); auto-routing with product-manager, architect and test-first roles and a Ready check (RFC 0002).
 
 ## v0.2: reach and feedback
 - Listing: Anthropic plugin directory, skills.sh, awesome lists; a published Custom GPT.
