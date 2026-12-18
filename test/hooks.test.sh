@@ -84,5 +84,8 @@ printf '%s\n' 'not json' '{"type":"assistant","message":{"id":"x1","usage":{"inp
 echo "{\"hook_event_name\":\"SubagentStop\",\"session_id\":\"u2\",\"agent_id\":\"ag5\",\"agent_transcript_path\":\"$TMPDIR/agent-tr2.jsonl\"}" | "$H/hooks/subagent-usage.sh"
 check "usage hook skips a bad transcript line" $(jq -e '.tokens_in == 10 and .tokens_out == 5' "$TMPDIR/keelson-ctx/usage/u2-ag5.json" >/dev/null; echo $?)
 
+out=$(echo '{"hook_event_name":"PostToolUse","session_id":"u1","tool_name":"Agent","tool_response":{"status":"completed","agentId":"ag1","totalToolUseCount":22,"totalDurationMs":366000}}' | CLAUDE_PROJECT_DIR="$U" "$H/hooks/subagent-usage.sh")
+check "usage hook logs each sub-agent once (plugin + project install)" $([ -z "$out" ] && [ "$(grep -c '"agent_id":"ag1"' "$U/.keelson/metrics/usage.jsonl")" = 1 ]; echo $?)
+
 echo "hooks: $pass passed, $fail failed"
 [ "$fail" = 0 ]

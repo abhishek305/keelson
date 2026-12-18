@@ -45,7 +45,9 @@ line=$(jq -n -c --argjson t "$totals" --arg date "$(date +%Y-%m-%d)" --arg sid "
 
 root="${CLAUDE_PROJECT_DIR:-$(echo "$input" | jq -r '.cwd // empty')}"
 [ -n "$root" ] && [ -d "$root/.keelson" ] || exit 0   # no Keelson install here: no log, no note
-mkdir -p "$root/.keelson/metrics" 2>/dev/null && printf '%s\n' "$line" >> "$root/.keelson/metrics/usage.jsonl"
+log="$root/.keelson/metrics/usage.jsonl"
+[ -n "$aid" ] && [ -f "$log" ] && grep -qF "\"agent_id\":\"$aid\"" "$log" && exit 0   # already logged (plugin + project install both ran)
+mkdir -p "$root/.keelson/metrics" 2>/dev/null && printf '%s\n' "$line" >> "$log"
 
 msg=$(echo "$line" | jq -r '
   def k: if . == null then "n/r" elif . >= 1000000 then "\((. / 100000 | floor) / 10)M" elif . >= 1000 then "\(. / 1000 | round)k" else tostring end;

@@ -172,3 +172,16 @@ test('a "no" first-pass mark on the accepted row is not counted as a failed atte
   assert.equal(s.unrecordedGapSlices, 0);
   assert.equal(s.specGapSlices, 1);
 });
+
+test('when trial slices are tagged, untagged slices of the kind do not count', () => {
+  const d = ledgerRepo([
+    R('2026-12-09', 'S0', 'no', 'REJECT: x', '10k / 5', '3m', 'builder · medium', 1, 'model'),
+    R('2026-12-09', 'S0', '—', 'ACCEPT', '10k / 5', '3m', 'builder · medium', 2),
+    R('2026-12-10', 'S1', 'yes', 'ACCEPT', '10k / 5', '3m', 'builder · high (efficiency E-8)'),
+    R('2026-12-11', 'S2', 'yes', 'ACCEPT', '10k / 5', '3m', 'builder · high (efficiency E-8)'),
+    R('2026-12-12', 'S3', 'yes', 'ACCEPT', '10k / 5', '3m', 'builder · high (efficiency E-8)'),
+  ], '| E-8 | logic | up: x | attempts | fp 1/3 · attempts 2 · n 3 | | trial | 2026-12-01 | t0 |');
+  const t = trialOf(analyse(d), 'E-8');
+  assert.deepEqual(t.slices, ['t1/S1', 't1/S2', 't1/S3']);
+  assert.equal(t.verdict, 'kept');
+});

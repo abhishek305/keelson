@@ -201,7 +201,9 @@ function evaluateTrial(rule, slices) {
     .filter((s) => s.kind === rule.kind && s.date && s.date > rule.since)
     .filter((s) => !s.tierCell || !/\bE-\d+/i.test(s.tierCell) || new RegExp(`\\b${rule.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(s.tierCell))
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-  const trial = candidates.slice(0, MIN_SLICES);
+  const idRe = new RegExp(`\\b${rule.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+  const tagged = candidates.filter((s) => idRe.test(s.tierCell || ''));
+  const trial = (tagged.length ? tagged : candidates).slice(0, MIN_SLICES); // tagged slices win when any are tagged
   const head = `${rule.id} ${rule.kind} (measure ${rule.measure || '?'}; baseline ${rule.baseline || '?'})`;
   if (!rule.since) return { id: rule.id, verdict: 'invalid', text: `${head}: Since must be a YYYY-MM-DD date (the last baseline ledger date)` };
   if (!measureFn) return { id: rule.id, verdict: 'invalid', text: `${head}: no valid measure (attempts, tool_calls, tokens or time) in the rule row` };
