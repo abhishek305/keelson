@@ -16,7 +16,7 @@ Tool-neutral core, model roles, stack profiles, installer (`init/update/doctor/c
 - More profiles: Go, Java/Spring, Rails, .NET, mobile.
 
 ## v0.4+: orchestration
-- **Factory mode** (proposed, [RFC 0006](rfcs/0006-factory-mode.md)): work on top of the team's CI/CD: map the pipeline, route each kind of work down a line, and check production health after merge. Humans still merge, deploy and roll back.
+- **Factory mode** (accepted, not built yet, [RFC 0006](rfcs/0006-factory-mode.md)): set up once and just work, on top of the team's CI/CD: learn the project, map the pipeline, route each kind of work down a line, and check production health after merge. Humans still merge, deploy and roll back.
 - A small, tool-neutral runner for the spec's **execution waves**: start builders per slice, collect ledgers, run combined checks, write run logs consistently across tools.
 - Shared lesson exchange: opt-in upstreaming of generalised lessons with review.
 - Metrics from run logs: blocked rate per slice, retries, relays, tokens per slice. (Shipped with RFC 0005: the run ledger, the efficiency retro, `scripts/metrics.js` aggregating every ledger and evaluating trials, and the Claude Code hook that measures each sub-agent. Next: equivalent capture for Codex and OpenCode once their hook data is documented, and metrics in runnable evals.)

@@ -1,6 +1,6 @@
 # RFC: Factory mode (pipeline map, lines, ship and watch)
 
-- **Status:** draft
+- **Status:** accepted (not implemented yet)
 - **Author:** @abhishek305 (request), drafted by the maintainer agent · **Date:** 2026-12-23
 
 ## In one paragraph
@@ -20,12 +20,12 @@ One new playbook, `playbooks/factory.md`, and small pointers to it. It is on by 
 
 ### 1. Set up once, then just work
 The target: **one command, then talk normally.** Nobody has to learn modes, lines, tiers or gates to benefit.
-1. **Set up:** `npx github:abhishek305/keelson init --yes` asks nothing and detects the tools (this works today). Its closing message shrinks to one step: open your agent and say what you want to work on.
-2. **First session:** when `context.md` is still empty, the agent says so in one line and does the requested task first. For T2/T3 work it learns the project as part of planning; after a T0/T1 task it offers to, once.
-3. **Learning the project:** it reads the repo and drafts the project context, the pipeline map (below) and 3–5 suggested team rules, each with its source. The engineer approves or corrects them **together, in one reply**. If they decline, it doesn't ask again.
+1. **Set up:** `npx github:abhishek305/keelson init --yes` asks nothing and sets up the tools it detects, or Claude Code, Codex, OpenCode and Cursor if it finds none (this works today). Its closing message shrinks from four steps to two: review and commit the files, then open your agent and say what you want to work on.
+2. **First session:** when `context.md` is still empty, the agent says so in one line. For T0/T1 it does the task first, then offers once to learn the project. For T2/T3 it learns the project as part of planning.
+3. **Learning the project:** it reads the repo and drafts the project context, the pipeline map (below) and 3–5 suggested team rules, each with its source. The engineer approves or corrects them **together, in one reply**. If they decline, it records that in `.keelson/memory/local/` (personal, git-ignored) and doesn't ask that engineer again.
 4. **Every task after that:** describe the work in plain words. Keelson picks the size and line, says so in one line, and starts. The engineer is stopped only for the existing approvals.
 
-This is per repo, because team memory belongs with the code. For Claude Code, the plugin gives the same behaviour in every project after a single install; other tools need `init` in each repo.
+This is per repo, because team memory belongs with the code. The Claude Code plugin is the one-install option for every project: it brings the skill, sub-agents and hooks, but the instructions load when the skill triggers rather than always, and a repo has no team memory until the engineer approves creating it. Other tools need `init` in each repo.
 
 ### 2. Pipeline map
 While learning the project, or when asked, read the repo's own files (CI workflows, Jenkinsfile, Dockerfile, Helm, Argo CD or Kubernetes manifests, monitor and alert config) and propose a **Pipeline** table for `memory/project/context.md`:
@@ -61,9 +61,11 @@ For T2/T3 work that will be deployed, the plan gains a short **release check**, 
    - **HEALTHY:** every signal is within its limit, with enough traffic.
    - **UNHEALTHY:** a limit was crossed. Recommend rollback or fix-forward with reasons. The engineer decides and runs it. Then start the incident line.
    - **CAN'T TELL:** no access, no data, too little traffic, or a failed query. Say what is missing. **Never round this up to healthy.**
-4. **Close the loop.** Run the retro after the verdict. A production failure traced to a slice sets its `First pass?` to `no`, extending the existing "failure found later" rule in `efficiency.md` §1.
+4. **Close the loop.** Run the retro after the verdict. If there is no release check, run it straight after merge, as today. If the verdict stays CAN'T TELL, the engineer can close the task as `closed, health unknown`; the retro then runs and the ledger records `unknown`, never healthy. A production failure traced to a slice sets its `First pass?` to `no`, extending the existing "failure found later" rule in `efficiency.md` §1.
 
 A session can't wait hours for a window to pass. The task stays in `docs/agent/ACTIVE.md` with status `watching` and a "check after" time, and the next session picks it up. Without read access to production, the agent gives the engineer the queries to run and paste back.
+
+Work that is never deployed (docs, internal tooling) skips this step. For a published package, "live" means the released version contains the commit. In Epic mode, the check runs once per release, not once per story, and the epic is reported as done only with its latest verdict stated.
 
 This is a step, not a new approval gate: the engineer's decision is needed only on UNHEALTHY or CAN'T TELL.
 
@@ -89,7 +91,7 @@ The run ledger gains `Line` and `Release` columns, and `metrics.js` reports per 
 - **Let agents deploy and roll back within limits.** Rejected: it breaks non-negotiable 3.
 
 ## Effect on tools
-Instruction-only in every tool. Checks run through whatever the engineer has connected (CLI or MCP); ChatGPT works from pasted output. In Claude Code, `guard-bash.sh` doesn't stop deploy or rollback commands today, so phase 2 adds that check with tests. The session-start hook also ignores a `watching` row and only resumes rows for the current branch, so phase 2 teaches it to show `watching` tasks on any branch. The other tools rely on the written rule and on the credentials being read-only.
+Instruction-only in every tool. Checks run through whatever the engineer has connected (CLI or MCP); ChatGPT works from pasted output. In Claude Code, `guard-bash.sh` doesn't stop deploy or rollback commands today, so phase 2 adds that check with tests, after the held remote-guard branch is settled, because both edit that file. The session-start hook also ignores a `watching` row and only resumes rows for the current branch, so phase 2 teaches it to show `watching` tasks on any branch. The other tools rely on the written rule and on the credentials being read-only.
 
 ## Rollout
 One PR per phase. Each is useful alone, and each waits for the previous one's evidence.
@@ -121,7 +123,8 @@ Phase 1 is kept only if 86, 87, 90 and 91 pass, and phase 2 only if 82–85 pass
 ## Migration
 `keelson update` adds the new playbook. `context.md`, `ACTIVE.md` and existing run logs belong to the team and are never rewritten: the agent proposes the Pipeline table when it is first needed, and the new status and columns are optional.
 
-## Questions for the maintainer
-1. **Step or gate?** Recommended: a step, as written. A G9 gate would add an approval to every release, including healthy ones.
-2. **Which tiers get a release check?** Recommended: T2 and T3 only.
-3. **Are these the right five lines?** Recommended: start with these and add others only when a team needs different evidence.
+## Decisions
+Taken from the draft's recommendations when the RFC was merged on 2026-12-23. Each can be changed in the implementing PR.
+1. **Ship and watch is a step, not a gate.** A G9 gate would add an approval to every release, including healthy ones.
+2. **Only T2 and T3 get a release check.**
+3. **Start with the five lines above.** Add others only when a team needs different evidence.
