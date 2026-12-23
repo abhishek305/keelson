@@ -33,19 +33,23 @@ done <<< "${flat//[;&|]/$nl}"
 # heredoc bodies and joins quoted text, so searches and commit messages that mention one pass. Dry runs and local clusters pass.
 tools='kubectl|helm|helmfile|argocd|terraform|tofu|terragrunt|pulumi|vercel|fly|flyctl|npm|pnpm|yarn|docker|gh|gcloud|aws|cdk|serverless|sls|wrangler|firebase|netlify'
 if [[ "$flat" =~ ($tools) ]]; then
-  parts=$(printf '%s\n' "$flat" | awk -v tools="(^|[^A-Za-z0-9_-])($tools)([[:blank:]]|\$)" '
+  parts=$(printf '%s\n' "$flat" | awk -v tools="(^|[^A-Za-z0-9_-])($tools)(@[^[:space:]]+)?([[:blank:]]|\$)" '
     function flush() { if (out ~ tools) print out; out = "" }
     { line = $0
       if (here != "") { t = line; sub(/^\t+/, "", t); if (t == here) here = ""; next }
       n = length(line); prev = " "
       for (i = 1; i <= n; i++) {
         c = substr(line, i, 1)
+        # $(...) inside double quotes is a command of its own, e.g. git commit -m "$(cat <<EOF ...)"
+        if (q == "\"" && substr(line, i, 2) == "$(") { d++; sq[d] = out; dep[d] = 0; out = ""; q = ""; i++; prev = "("; continue }
+        if (d && q == "" && c == "(") dep[d]++
+        if (d && q == "" && c == ")" && dep[d]-- == 0) { flush(); out = sq[d] "_"; d--; q = "\""; prev = "x"; continue }
         if (q != "") { if (c == q) q = ""; else if (c == "\\" && q == "\"") i++; else out = out (c ~ /[[:blank:]]/ ? "_" : c); prev = "x"; continue }
         if (c == "\"" || c == "\047") { q = c; prev = "x"; continue }
         if (c == "\\") { i++; out = out "_"; prev = "x"; continue }
         if (c == "#" && prev ~ /[[:blank:];&|(]/) break
-        if (c == "<" && substr(line, i, 2) == "<<" && substr(line, i, 3) != "<<<" && match(substr(line, i), /^<<-?[[:blank:]]*["\047]?[A-Za-z_][A-Za-z0-9_]*/)) {
-          w = substr(line, i, RLENGTH); gsub(/^<<-?[[:blank:]]*["\047]?/, "", w); next_here = w; i += RLENGTH - 1
+        if (c == "<" && substr(line, i, 2) == "<<" && substr(line, i, 3) != "<<<" && match(substr(line, i), /^<<-?[[:blank:]]*["\047\\]?[A-Za-z_][A-Za-z0-9_.-]*/) && line !~ /\(\([^)]*<</) {
+          w = substr(line, i, RLENGTH); sub(/^<<-?[[:blank:]]*["\047\\]?/, "", w); next_here = w; i += RLENGTH - 1
           if (substr(line, i + 1, 1) ~ /["\047]/) i++
           prev = "x"; continue }
         if (c ~ /[;&|()`]/) flush(); else out = out c
@@ -55,12 +59,12 @@ if [[ "$flat" =~ ($tools) ]]; then
       if (next_here != "") { here = next_here; next_here = "" }
     }
     END { flush() }')
-  start="^${b}*((sudo|env|time|nohup|exec|command|then|do|else|xargs|npx|bunx|pnpm${b}+dlx|yarn${b}+dlx|!|\\{)(${b}+-[^[:space:]]+(${b}+[0-9]+)?)*${b}+|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*${b}+)*"
+  start="^${b}*((sudo(${b}+-u${b}+[^[:space:]]+)?|timeout${b}+[0-9]+[smh]?|env|time|nohup|exec|command|if|elif|while|until|then|do|else|xargs|npx|bunx|pnpm${b}+dlx|yarn${b}+dlx|!|\\{)(${b}+-[^[:space:]]+(${b}+([0-9]+|\\{\\}))?)*${b}+|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*${b}+)*"
   o="(${b}+-[^[:space:]]+(${b}+[^-[:space:]][^[:space:]]*)?)*${b}+" # options before the subcommand, e.g. kubectl -n prod
   any="(${b}+[^[:space:]]+)*${b}+"
   deploy="${start}(kubectl${o}(apply|create|delete|replace|patch|scale|set|rollout${o}(undo|restart))|helm${o}(install|upgrade|rollback|uninstall)"
   deploy+="|helmfile${o}(apply|sync|destroy)|argocd${o}app${b}+(sync|rollback|delete|set)|(terraform|tofu|terragrunt|pulumi)${o}(apply|destroy|up)"
-  deploy+="|vercel(${b}+deploy${any}|${o})(--prod|--target[= ]production)|vercel${o}(promote|rollback)|(fly|flyctl|cdk|serverless|sls|wrangler|firebase)${o}(deploy|destroy|rollback)"
+  deploy+="|vercel(@[^[:space:]]+)?(${b}+deploy${any}|${o})(--prod|--target[= ]production)|vercel${o}(promote|rollback)|(fly|flyctl|cdk|serverless|sls|wrangler|firebase)(@[^[:space:]]+)?${o}(deploy|destroy|rollback)"
   deploy+="|netlify${o}deploy${any}--prod|gcloud${o}((alpha|beta)${b}+)?(run|app|functions)${b}+deploy|aws${o}(ecs${b}+update-service|lambda${b}+update-function-code|cloudformation${b}+deploy|deploy${b}+create-deployment)"
   deploy+="|(npm|pnpm|yarn)${o}(npm${b}+)?publish|docker(${o}push|${o}(buildx${b}+)?build${any}--push|${o}compose${o}push)|gh${o}(workflow${b}+run|release${b}+create))([[:space:]]|\$)"
   safe="--dry-run([[:space:]]|\$|=(client|server|true))|${b}(--help|-h)([[:space:]]|\$)|--(kube-)?context[= ](kind-|k3d-|minikube|docker-desktop|rancher-desktop|orbstack|colima)|docker${b}+push${b}+(localhost|127\.0\.0\.1)[:/]"

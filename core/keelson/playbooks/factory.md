@@ -36,14 +36,14 @@ No monitoring? Say so, and agree what a person will look at instead. T0/T1 work,
 
 ## 4. Ship and watch (after the engineer merges, G8)
 You never deploy, roll back, promote, or change an alert or limit. You read, and you report.
-1. **Set the task to `watching` in the PR itself.** `docs/agent/ACTIVE.md` is in git, so a change made after merge never reaches the main branch. Once the PR is approved (or as part of opening it, at G6), include the row with status `watching` and next action `check after deploy + <window>`. When the merge lands, every new session sees it. Don't sit and wait for the window.
+1. **Set the task to `watching` in the PR itself.** `docs/agent/ACTIVE.md` is in git, so a change made after merge never reaches the main branch. Once the PR is approved (or as part of opening it, at G6), include the row with status `watching` and next action `check after deploy + <window>`. When the merge lands, every new session sees it. Until then the row on its own branch resumes like `active` (review fixes, E2E); if a handoff changes the status, set it back to `watching` before the merge. Don't sit and wait for the window.
 2. **Is it live?** Confirm that the running version (or the published package) contains the merge commit. Merged is not deployed. Not merged or not live yet: say so, give no health verdict, keep `watching`.
 3. **Check** each agreed signal over the agreed window with the agreed query. No production access: give the engineer the queries to run and paste back.
 4. **Give one verdict, with the query output:**
    - **HEALTHY:** every signal is within its limit, over the full window, with at least the minimum traffic.
    - **UNHEALTHY:** a limit was crossed. Say so at once, without waiting for the window to end. Recommend rollback or fix-forward with the reason and the exact command. The engineer decides and runs it. Then debug the cause (`debug.md`).
    - **CAN'T TELL:** no access, no data, too little traffic, a failed query, or the window isn't over. Say what's missing and when to look again. **An empty result is not a zero error rate. Never round this up to healthy.**
-5. **Close it.** On HEALTHY, or when an UNHEALTHY release has been dealt with: run the retro and set `done` (that edit goes in with the next change to the repo). If it stays CAN'T TELL, the engineer can close it as `closed, health unknown`; run the retro then too.
+5. **Close it.** On HEALTHY, or when an UNHEALTHY release has been dealt with: run the retro, record the verdict in the handoff, and offer a one-line PR that sets the row to `done`, so later sessions stop checking. If it stays CAN'T TELL, the engineer can close it as `done (health unknown)`; run the retro then too.
 
 - **A failure traced to a slice** turns that slice's `First pass?` to `no` (`efficiency.md` §1).
 - **An automatic rollback the team already runs** (such as a canary controller) stays in charge. Report what it did.

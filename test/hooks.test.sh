@@ -49,7 +49,10 @@ for c in 'kubectl apply -f k8s/' 'kubectl -n prod rollout undo deployment/api' '
   'if true; then kubectl apply -f a.yml; fi' 'cat l | xargs -n 1 kubectl delete' 'kubectl rollout -n prod undo deployment/api' 'kubectl create -f a.yml' \
   'vercel --target production' 'docker buildx build -t x --push .' 'docker compose push' 'yarn npm publish' 'kubectl apply --dry-run=none -f a.yml' \
   'helm upgrade api c --dry-run=false' 'gcloud run deploy api' 'aws ecs update-service --cluster c' 'cdk deploy' 'wrangler deploy' 'netlify deploy --prod' \
-  'echo "it is fine" && helm upgrade api c' $'cat > x <<EOF\nhi\nEOF\nkubectl apply -f x' $'echo a # don\'t\nterraform apply' 'kubectl -n "prod" apply -f a.yml'; do
+  'echo "it is fine" && helm upgrade api c' $'cat > x <<EOF\nhi\nEOF\nkubectl apply -f x' $'echo a # don\'t\nterraform apply' 'kubectl -n "prod" apply -f a.yml' \
+  'OUT="$(vercel --prod)"' $'git commit -m "$(cat <<\'EOF\'\nfix "don\'t" bug\nEOF\n)" && kubectl apply -f x' 'if ! helm upgrade a b; then exit 1; fi' \
+  'until kubectl apply -f x; do sleep 5; done' 'npx vercel@latest --prod' 'npx -y wrangler@3 deploy' 'timeout 600 kubectl apply -f x' \
+  'sudo -u deploy kubectl apply -f x' 'cat l | xargs -I {} kubectl delete {}' $'x=$((1<<N))\nkubectl apply -f x'; do
   check "blocks: $c" $([ "$(gb "$c")" = 2 ]; echo $?)
 done
 for c in 'kubectl get pods -n prod' 'kubectl rollout status deployment/api' 'kubectl logs deploy/api | grep apply' 'helm list' 'helm history api' \
@@ -60,7 +63,8 @@ for c in 'kubectl get pods -n prod' 'kubectl rollout status deployment/api' 'kub
   'grep -E "(kubectl apply|helm upgrade)" docs -r' 'git commit -m "chore (npm publish)"' $'git commit -m "docs\n\nnpm publish is manual"' \
   $'cat > README.md <<EOF\nkubectl apply -f x\nEOF' $'cat > r.md <<\'END\'\nhelm upgrade a b\nEND\necho ok' 'helm --kube-context kind-dev upgrade a b' \
   'kubectl --context "kind-dev" apply -f x' 'docker push localhost:5000/x' 'helm install --help' 'gcloud run services list' 'npm test # npm publish later' \
-  'gh pr create --title x --body "run; kubectl apply"'; do
+  'gh pr create --title x --body "run; kubectl apply"' $'git commit -m "$(cat <<\'EOF\'\nfix: explain "run `npm publish` first"\nEOF\n)"' \
+  $'gh pr create --body "$(cat <<\'EOF\'\nIt "blocks (kubectl apply -f x)" now\nEOF\n)"' $'cat > x <<\\EOF\nkubectl apply -f x\nEOF' $'cat > x <<END-X\nhelm upgrade a b\nEND-X\necho ok'; do
   check "allows: $c" $([ "$(gb "$c")" = 0 ]; echo $?)
 done
 big=$(for i in $(seq 1 6000); do printf 'npm; '; done); t0=$(date +%s); gb "$big" >/dev/null; check "guard stays fast on long commands" $([ $(( $(date +%s) - t0 )) -le 5 ]; echo $?)
