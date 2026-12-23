@@ -38,7 +38,7 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 **What & why:** <2–3 lines> | **Jira:** <link> | **Slice:** n of m (previous PR: <link>)
 **Changes:** <file → one-line purpose>
 **AC coverage:** | AC | Test | Evidence |
-**How verified:** <commands + results; E2E report link>
+**How verified:** <commands + results; E2E report link> | **Line evidence:** <line: each item of `playbooks/factory.md` §5 with its result, or why it's missing>
 **Risk & rollback:** <flag / revert plan> | **Performance/scale notes** | **Security notes** | **Docs updated**
 **Reviewer focus:** <the 1–3 places that deserve the closest look>
 
