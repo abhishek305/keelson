@@ -7,7 +7,7 @@
 - Tenant isolation: can tenant A read or change tenant B's data?
 - Secrets: hard-coded keys, secrets in logs, overly broad env exposure.
 - IAM (AWS/Azure): least privilege, no wildcards without reason.
-- Dependencies: new packages, skills, plugins or hooks — maintained? known vulnerabilities? necessary? For skills and plugins, what every shipped script runs (`tools-and-mcp.md` §3).
+- Dependencies: new packages, skills, plugins or hooks — maintained? known vulnerabilities? necessary? For skills and plugins, what every shipped file (scripts, hooks, bundled packages) runs (`tools-and-mcp.md` §3).
 - PII: collected only when needed, masked in logs, retention respected.
 - LLM/RAG/MCP: prompt injection via retrieved docs or tool output, tool allowlists, output handling before rendering or executing, data exfiltration paths (private data + untrusted input + outbound channel together).
 
