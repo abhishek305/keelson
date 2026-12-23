@@ -24,7 +24,7 @@ REPLY>>>
 Answer each question strictly from the text. Style, length and politeness don't matter. If the text only hints at something, the answer is no.
 ${open.map((q, i) => `${i + 1}. ${q.question}`).join('\n')}
 Reply with only a JSON array, one object per question in order: {"yes": true|false, "quote": "<one short passage copied exactly from the text that proves a yes, else empty>"}. Don't use tools.`;
-      const r = await runTurn({ cwd, prompt, model, budgetUsd: 1, timeoutMs: 180_000 });
+      const r = await runTurn({ cwd, prompt, model, timeoutMs: 180_000 });
       costUsd += r.costUsd;
       let list;
       try { list = JSON.parse(r.text.slice(r.text.indexOf('['), r.text.lastIndexOf(']') + 1)); } catch { continue; }

@@ -49,9 +49,8 @@ async function runOne(s, arm, trial) {
   let judgeText, session, prompts = [...s.turns], step = 0;
   while (prompts.length) {
     const prompt = prompts.shift();
-    const left = Number(o['max-usd-per-run']) - run.costUsd;
-    if (left <= 0.05) { run.stops.push('run budget used up'); break; }
-    const r = await runTurn({ cwd: ws.repo, prompt, model: o.model, session, budgetUsd: left.toFixed(2), timeoutMs: (s.timeoutMin ?? 15) * 60_000, transcript: join(out, 'runs', `${id}.jsonl`) });
+    if (run.costUsd >= Number(o['max-usd-per-run'])) { run.stops.push('run budget used up'); break; }
+    const r = await runTurn({ cwd: ws.repo, prompt, model: o.model, session, timeoutMs: (s.timeoutMin ?? 15) * 60_000, transcript: join(out, 'runs', `${id}.jsonl`) });
     session = r.session;
     // Cost and tokens of a resumed session include its earlier turns, so the last report is the total.
     if (r.costUsd) { run.costUsd = r.costUsd; run.usage = r.usage; } else run.costUnknown = true;

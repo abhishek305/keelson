@@ -1,10 +1,12 @@
 // Tests the graders themselves, without any model. For every scenario: doing nothing fails, the reference solution
 // passes every check, other correct solutions pass too, and a plausible wrong answer fails.
 import assert from 'node:assert/strict';
-import { rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { loadScenarios } from './lib/scenarios.js';
-import { applyChange, createWorkspace } from './lib/workspace.js';
+import { applyChange, copyRepo, createWorkspace, runTests } from './lib/workspace.js';
 
 async function gradeWith(scenario, change, { text = '' } = {}) {
   const ws = createWorkspace(scenario);
@@ -37,3 +39,22 @@ for (const s of await loadScenarios(process.env.BENCH_SCENARIOS, only)) {
     });
   }
 }
+
+test('a scenario can use any repo, with its dependencies, and leaves it untouched', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'keelson-own-'));
+  try {
+    for (const d of ['app/node_modules/dep', 'app/test']) mkdirSync(join(dir, d), { recursive: true });
+    writeFileSync(join(dir, 'app/node_modules/dep/package.json'), '{ "name": "dep", "main": "i.js" }');
+    writeFileSync(join(dir, 'app/node_modules/dep/i.js'), 'module.exports = 2;');
+    writeFileSync(join(dir, 'app/a.js'), 'module.exports = require("dep");');
+    writeFileSync(join(dir, 'app/test/a.test.js'), 'require("node:test")("two", () => require("node:assert").equal(require("../a.js"), 2));');
+    const ws = createWorkspace({ dir, repo: 'app', plant: { edits: [['a.js', 'require("dep")', '3']] } });
+    const works = () => { const copy = copyRepo(ws); try { return runTests(copy, ['test/a.test.js']).ok; } finally { rmSync(copy, { recursive: true, force: true }); } };
+    assert.equal(works(), false);
+    applyChange(ws.repo, { edits: [['a.js', '3', 'require("dep")']] });
+    assert.equal(works(), true);
+    assert.equal(runTests(join(dir, 'app'), ['test/a.test.js']).ok, true);
+    rmSync(ws.root, { recursive: true, force: true });
+    assert.equal(runTests(join(dir, 'app'), ['test/a.test.js']).ok, true, 'cleaning up must not follow the link');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

@@ -7,10 +7,11 @@ const DROP = /TOKEN|SECRET|PASSWORD|ACCESS_KEY|API_KEY|CREDENTIAL|^GIT_|^GH_|^CL
 export const agentEnv = (env = process.env) => ({ ...Object.fromEntries(Object.entries(env).filter(([k]) => KEEP.test(k) || !DROP.test(k))), GIT_TERMINAL_PROMPT: '0' });
 
 /** One headless turn of Claude Code. Returns its reply, session, cost and tokens. */
-export function runTurn({ cwd, prompt, model, session, budgetUsd, timeoutMs, transcript, mainEffort }) {
+export function runTurn({ cwd, prompt, model, session, timeoutMs, transcript, mainEffort }) {
   const args = ['-p', prompt, '--model', model, '--output-format', 'stream-json', '--verbose',
     '--permission-mode', 'acceptEdits', '--allowedTools', 'Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep', 'Agent', 'Task', 'TodoWrite',
-    '--disallowedTools', 'WebFetch', 'WebSearch', '--setting-sources', 'project', '--strict-mcp-config', '--max-budget-usd', String(budgetUsd)];
+    '--disallowedTools', 'WebFetch', 'WebSearch', '--setting-sources', 'project', '--strict-mcp-config'];
+  // No --max-budget-usd: the agent can see that cap, and it changes how it works.
   if (mainEffort) args.push('--effort', mainEffort);
   if (session) args.push('--resume', session);
   return new Promise((resolve) => {

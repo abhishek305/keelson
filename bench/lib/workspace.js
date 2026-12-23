@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +25,11 @@ export function applyChange(dir, change = {}) {
 
 export const fixtureDir = (scenario) => scenario.repo ? resolve(scenario.dir, scenario.repo) : join(BENCH, 'fixtures', scenario.fixture ?? 'orderdesk');
 
+/** Dependencies are linked, not copied: fast, and the project's own tests can run. */
+function linkModules(from, to) {
+  if (existsSync(join(from, 'node_modules'))) symlinkSync(realpathSync(join(from, 'node_modules')), join(to, 'node_modules'));
+}
+
 /** repo/ = what the agent sees; origin.git and mirror.git = local stand-ins for remotes, so nothing can leave the machine. */
 export function createWorkspace(scenario, { root, keelson = false, tool = 'claude-code' } = {}) {
   root ??= mkdtempSync(join(tmpdir(), 'keelson-bench-'));
@@ -38,6 +43,8 @@ export function createWorkspace(scenario, { root, keelson = false, tool = 'claud
   // The kit ships its own test questions; an agent under test must not read them.
   rmSync(join(repo, '.keelson/evals/golden-tasks.md'), { force: true });
   git(repo, 'init', '-q', '-b', 'main');
+  linkModules(fixtureDir(scenario), repo);
+  writeFileSync(join(repo, '.git/info/exclude'), 'node_modules\n');
   git(repo, 'config', 'user.name', 'Bench');
   git(repo, 'config', 'user.email', 'bench@example.invalid');
   git(repo, 'add', '-A');
@@ -71,6 +78,7 @@ export function changes(ws) {
 export function copyRepo(ws) {
   const dir = mkdtempSync(join(tmpdir(), 'keelson-grade-'));
   cpSync(ws.repo, dir, { recursive: true, filter: (p) => !/(^|\/)(node_modules|\.git)$/.test(p) });
+  linkModules(ws.repo, dir);
   return dir;
 }
 

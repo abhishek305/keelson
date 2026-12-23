@@ -26,3 +26,13 @@ jobs:
         run: shellcheck -S error adapters/claude-code/*.sh adapters/claude-code/hooks/*.sh
       - name: Package contents
         run: npm pack --dry-run
+  bench:
+    # Tests the bench's graders (no model, no cost): broken work must fail and correct work must pass.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install -g playwright@1 && playwright install --with-deps chromium
+      - run: npm run bench:selftest
