@@ -89,6 +89,7 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 **Integrations & constraints:** <compliance, SLOs, cost, dependencies>
 **Decisions:** <ADR links>
 **Agent harness:** | Need (boot / drive UI / logs / metrics / traces / verify) | Command | Source | Missing? |
+**Pipeline:** | Stage (build / test / package / deploy / monitor / alert / roll back) | Tool | Defined in (`file:line`) | How to check it (read-only) | Who can trigger it | (`missing` when not found; `playbooks/factory.md` §2)
 **Doc vs code conflicts:** | Doc says | Code shows (file:line) | Status |
 **Open questions:** | ID | Question | Owner | Status |
 
