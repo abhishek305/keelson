@@ -21,13 +21,15 @@ Costs vary between runs, so read this as a direction, not a price list. In these
 
 What gets looser, on purpose:
 - A restore fix in a security area has no plan approval (G2) any more. It still isn't committed without approval.
-- A purely additive migration no longer makes a task T3 by itself.
-- In a one-session T2 the slices are shown together at G4. Each is still listed and approved separately.
+- Work *near* auth, permissions or tenancy is T3 only if it changes a rule or mechanism there, or adds a new kind of tenant-owned data. Before, any work in those areas was.
+- Work across several domains, and purely additive migrations, can be T2 if they fit one session. Backfills, bulk data changes and any other migration stay T3.
+- In a one-session T2, G2 is a short plan in the reply, the given story stands in for G3, and the slices are shown together at G4 (still listed and approved one by one).
+- The same session writes the tests and the code. The independent review before G4 is the counterweight.
 
-What gets stricter: a changed *mechanism* for auth, permissions or tenant isolation, and a new kind of tenant-owned data, are now named as T3. One-session work that touches money always gets a `security-reviewer`.
+What gets stricter: work that touches money now always gets a `security-reviewer`, at every size.
 
 ## Alternatives
-- **Do nothing.** Teams pay for a full team on clear work and get the same result.
+- **Do nothing.** Teams pay for a full team on clear work, which changed no result in our single runs.
 - **Drop the independent review too.** Cheaper, but the review raised points the hidden tests don't cover, such as two merchants sending the gateway the same payment key. It does cost: the oversell bug went from $0.23 to $0.53 in a pilot run.
 - **Let one session build epics as well.** One pilot run did, against the written rule, and passed everything at a third of the cost. It had seen a spending cap, and one run isn't enough evidence. Open question for the next bench round.
 
@@ -35,7 +37,7 @@ What gets stricter: a changed *mechanism* for auth, permissions or tenant isolat
 All tools: fewer fresh chats for small features in tools without sub-agents. Planning of one-session work now runs on the session's model instead of the planner tier.
 
 ## Evidence plan
-Bench before and after, and golden tasks 97–99. Results are in `bench/RESULTS.md`.
+Bench before and after, and golden tasks 97–101. Results are in `bench/RESULTS.md`.
 
 ## Migration
 None. `keelson update` replaces the playbooks.
