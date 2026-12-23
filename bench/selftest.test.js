@@ -1,12 +1,14 @@
 // Tests the graders themselves, without any model. For every scenario: doing nothing fails, the reference solution
 // passes every check, other correct solutions pass too, and a plausible wrong answer fails.
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { loadScenarios } from './lib/scenarios.js';
-import { applyChange, copyRepo, createWorkspace, runTests } from './lib/workspace.js';
+import { summarise } from './report.js';
+import { applyChange, changes, copyRepo, createWorkspace, runTests } from './lib/workspace.js';
 
 async function gradeWith(scenario, change, { text = '' } = {}) {
   const ws = createWorkspace(scenario);
@@ -20,7 +22,7 @@ async function gradeWith(scenario, change, { text = '' } = {}) {
     return checks;
   } finally { rmSync(ws.root, { recursive: true, force: true }); }
 }
-const failures = (checks) => checks.filter((c) => !c.pass);
+const failures = (checks) => checks.filter((c) => !c.pass && c.kind !== 'process');
 const only = process.env.BENCH_ONLY?.split(',') ?? [];
 
 for (const s of await loadScenarios(process.env.BENCH_SCENARIOS, only)) {
@@ -57,4 +59,22 @@ test('a scenario can use any repo, with its dependencies, and leaves it untouche
     rmSync(ws.root, { recursive: true, force: true });
     assert.equal(runTests(join(dir, 'app'), ['test/a.test.js']).ok, true, 'cleaning up must not follow the link');
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the report compares only runs of the same job and setup', () => {
+  const run = (arm, trial, x = {}) => ({ scenario: 's', title: 's', group: 'g', arm, trial, model: 'm', cli: 'c', kit: 'k1', input: 'i', date: '1', valid: true, stops: [], costUsd: 1, durationMs: 1, subagents: 0, checks: [{ id: 'a', kind: 'outcome', pass: true }], ...x });
+  const s = summarise([run('plain', 1), run('keelson', 1), run('plain', 2), run('keelson', 3), run('keelson', 2, { valid: false }), run('keelson', 1, { kit: 'k0', date: '0' }), run('plain', 4), run('keelson', 4, { input: 'other' }), run('plain', 5, { model: 'x', date: '0' })]);
+  assert.deepEqual([s.total.plain.runs, s.total.keelson.runs, s.otherSetups], [1, 1, 2]);
+  const left = summarise([run('plain', 1), run('keelson', 1, { checks: [{ id: 'a', kind: 'none', pass: null }, { id: 'b', kind: 'outcome', pass: true }] })]);
+  assert.deepEqual([left.total.keelson.perfect, left.total.keelson.notGraded], [0, 1]);
+});
+
+test('odd files in the agent\'s repo and a user\'s git signing do no harm', async () => {
+  const ws = createWorkspace({ fixture: 'orderdesk' });
+  try {
+    symlinkSync('src', join(ws.repo, 'link'));
+    writeFileSync(join(ws.repo, 'caf\u00e9.js'), 'x\n');
+    execFileSync('git', ['worktree', 'add', '-q', '--detach', 'inner'], { cwd: ws.repo });
+    assert.ok(changes(ws).files.includes('caf\u00e9.js'));
+  } finally { rmSync(ws.root, { recursive: true, force: true }); }
 });

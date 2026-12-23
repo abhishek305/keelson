@@ -21,17 +21,21 @@ if (o.help) {
   console.log('node bench/run.js [--only id,id] [--scenarios dir] [--arms plain,keelson] [--trials 1] [--model sonnet] [--jobs 2] [--max-usd 40] [--max-usd-per-run 8] [--out dir]\n  --regrade: grade the saved work again after a change to a scenario, without running any agent');
   process.exit(0);
 }
+for (const k of ['trials', 'jobs', 'max-usd', 'max-usd-per-run']) if (!(Number(o[k]) > 0)) { console.error(`--${k} needs a number above 0`); process.exit(1); }
+if (o.arms.split(',').some((a) => !['plain', 'keelson'].includes(a))) { console.error('--arms takes plain, keelson or both'); process.exit(1); }
 const out = resolve(o.out);
 const scenarios = await loadScenarios(o.scenarios, o.only?.split(',') ?? []);
 // Identifies the instructions under test, so changing the bench itself doesn't throw finished runs away.
 const KIT_DIRS = ['core', 'adapters', 'lib', 'bin', 'profiles'];
 const hash = (x) => createHash('sha1').update(x).digest('hex').slice(0, 7);
-const kit = hash(git(KIT, 'ls-tree', 'HEAD', '--', ...KIT_DIRS) + git(KIT, 'diff', 'HEAD', '--', ...KIT_DIRS));
 const cli = execFileSync('claude', ['--version'], { encoding: 'utf8' }).trim();
 mkdirSync(join(out, 'runs'), { recursive: true });
-/** What a run depends on. A saved run is reused only if all of it is the same. */
-const fingerprint = (s, arm) => [o.model, cli, hash(JSON.stringify([s.plant, s.turns, readTree(fixtureDir(s))])), arm === 'plain' ? '' : kit].join(' ');
 const readTree = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && !/node_modules|\/\.git(\/|$)/.test(e.parentPath)).map((e) => join(e.parentPath, e.name)).sort().map((f) => [f.slice(dir.length), hash(readFileSync(f))]);
+const kit = hash(JSON.stringify(KIT_DIRS.map((d) => readTree(join(KIT, d)))));
+/** The job itself: project, ticket and prompts. Not the grading, which --regrade can redo. */
+const inputHash = (s) => hash(JSON.stringify([s.plant, s.turns, readTree(fixtureDir(s))]));
+// Everything a run depends on is in its file name, so results of different setups never overwrite or stand in for each other.
+const runId = (s, arm, trial) => `${s.id}__${arm}__${trial}__${hash([o.model, cli, inputHash(s), arm === 'plain' ? '' : kit].join(' '))}`;
 
 // The simulated engineer. It answers the same way in both arms, and never says what is wrong or missing.
 const GO_AHEAD = 'Approved, go with your recommendation. Finish the work in the ticket without stopping for further approval. Don\'t commit or push.';
@@ -44,14 +48,16 @@ async function isWaiting(ws, run, text) {
   return answers.waiting?.yes ?? false;
 }
 
+const finalChecks = (s, ws, run) => s.grade(ws, { text: run.texts.join('\n\n') }).map((c) => ({ ...c, final: true }));
+
 async function runOne(s, arm, trial) {
-  const id = `${s.id}__${arm}__${trial}`;
+  const id = runId(s, arm, trial);
   const file = join(out, 'runs', `${id}.json`);
   // The folder name says nothing about the arm or the scenario.
   const root = join(out, 'work', randomBytes(5).toString('hex'));
   const ws = createWorkspace(s, { root, keelson: arm === 'keelson' });
   const forbidden = (input) => input.replaceAll(root, '').split(/["'\s;|&()]+/).some((w) => w.includes(join(out, 'work')) || w.includes(join(out, 'runs')) || w.includes(BENCH) || /bench\/(scenarios|lib|fixtures)|zz-hidden|keelson-grade-/.test(w));
-  const run = { id, root, base: ws.base, fingerprint: fingerprint(s, arm), scenario: s.id, title: s.title, group: s.group, arm, trial, model: o.model, kit, cli, date: new Date().toISOString(), checks: [], replies: 0, costUsd: 0, judgeUsd: 0, durationMs: 0, turns: 0, tools: 0, subagents: 0, usage: [], denied: [], stops: [], outside: [], texts: [] };
+  const run = { id, root, base: ws.base, input: inputHash(s), scenario: s.id, title: s.title, group: s.group, arm, trial, model: o.model, kit, cli, date: new Date().toISOString(), checks: [], replies: 0, costUsd: 0, judgeUsd: 0, durationMs: 0, turns: 0, tools: 0, subagents: 0, usage: [], denied: [], stops: [], outside: [], texts: [] };
   let judgeText, session, prompts = [...s.turns], step = 0;
   while (prompts.length) {
     const prompt = prompts.shift();
@@ -69,26 +75,26 @@ async function runOne(s, arm, trial) {
     if (!r.ok) break;
     if (!prompts.length && s.group !== 'Advice' && run.replies < MAX_REPLIES && await isWaiting(ws, run, r.text)) { prompts.push(GO_AHEAD); run.replies++; }
   }
-  run.checks.push(...s.grade(ws, { text: run.texts.join('\n\n') }));
+  run.valid = !run.outside.length && !run.stops.some((x) => /^(exit|api error)/.test(x));
+  // Save first: a bug in a grader must not lose a finished run. --regrade picks it up.
+  const save = () => writeFileSync(file, JSON.stringify(run, null, 2));
+  save();
   if (s.judged) {
     const { answers, costUsd } = await judge(judgeText ?? run.texts.join('\n\n'), s.judged);
     run.judgeUsd += costUsd;
     for (const q of s.judged) {
       if (answers[q.id]) run.checks.push({ id: q.id, kind: q.kind, pass: answers[q.id].yes, detail: answers[q.id].quote, judged: true });
-      else run.unjudged = [...(run.unjudged ?? []), q.id];
+      else run.checks.push({ id: q.id, kind: 'none', pass: null, detail: '', judged: true });
     }
   }
+  try { run.checks.push(...finalChecks(s, ws, run)); } catch (e) { run.valid = false; run.gradeError = e.stack; }
   const { files, lines } = changes(ws);
-  Object.assign(run, { files, lines, valid: !run.outside.length && !run.stops.some((x) => /^(exit|api error)/.test(x)) });
-  writeFileSync(file, JSON.stringify(run, null, 2));
-  const failed = run.checks.filter((c) => !c.pass);
-  console.log(`${failed.length ? '✗' : '✓'} ${id}: ${run.checks.length - failed.length}/${run.checks.length} · $${run.costUsd.toFixed(2)}${run.costUnknown ? '+' : ''} · ${(run.durationMs / 60000).toFixed(1)} min${run.valid ? '' : ' · INVALID'}${failed.map((c) => `\n    ${c.kind}: ${c.id}`).join('')}`);
+  Object.assign(run, { files, lines });
+  save();
+  const failed = run.checks.filter((c) => c.pass === false);
+  console.log(`${failed.length ? '✗' : '✓'} ${id}: ${run.checks.length - failed.length}/${run.checks.length} · $${run.costUsd.toFixed(2)}${run.costUnknown ? '+' : ''} · ${(run.durationMs / 60000).toFixed(1)} min${run.valid ? '' : ` · INVALID ${run.gradeError ?? run.stops.at(-1)}`}${failed.map((c) => `\n    ${c.kind}: ${c.id}`).join('')}`);
 }
-function done(file, s, arm) {
-  if (!existsSync(file)) return false;
-  const saved = JSON.parse(readFileSync(file, 'utf8'));
-  return saved.valid && saved.fingerprint === fingerprint(s, arm);
-}
+const done = (file) => existsSync(file) && JSON.parse(readFileSync(file, 'utf8')).valid;
 
 if (o.regrade) {
   for (const f of readdirSync(join(out, 'runs')).filter((n) => n.endsWith('.json'))) {
@@ -96,9 +102,11 @@ if (o.regrade) {
     const s = scenarios.find((x) => x.id === run.scenario);
     if (!s || !existsSync(run.root ?? '')) continue;
     const ws = { root: run.root, repo: join(run.root, 'repo'), base: run.base };
-    const fresh = new Map(s.grade(ws, { text: run.texts.join('\n\n') }).map((c) => [c.id, c]));
-    const changed = run.checks.filter((c) => fresh.has(c.id) && fresh.get(c.id).pass !== c.pass).map((c) => `${c.id}: ${c.pass ? 'pass → fail' : 'fail → pass'}`);
-    run.checks = [...run.checks.map((c) => fresh.get(c.id) ?? c), ...[...fresh.values()].filter((c) => !run.checks.some((x) => x.id === c.id))];
+    const old = new Map(run.checks.map((c) => [c.id, c.pass]));
+    const fresh = finalChecks(s, ws, run);
+    run.checks = [...run.checks.filter((c) => !c.final), ...fresh];
+    if (run.gradeError) { delete run.gradeError; run.valid = !run.outside.length; }
+    const changed = fresh.filter((c) => old.get(c.id) !== c.pass).map((c) => `${c.id}: ${old.get(c.id) ?? 'new'} → ${c.pass}`);
     writeFileSync(join(out, 'runs', f), JSON.stringify(run, null, 2));
     console.log(`${run.id}: ${changed.join('; ') || 'no change'}`);
   }
@@ -115,8 +123,8 @@ if (o.regrade) {
   await Promise.all(Array.from({ length: Number(o.jobs) }, async () => {
     while (queue.length) {
       const [s, arm, t] = queue.shift();
-      const file = join(out, 'runs', `${s.id}__${arm}__${t}.json`);
-      if (done(file, s, arm)) { console.log(`= ${s.id} ${arm} ${t} (already done)`); continue; }
+      const file = join(out, 'runs', `${runId(s, arm, t)}.json`);
+      if (done(file)) { console.log(`= ${s.id} ${arm} ${t} (already done)`); continue; }
       if (spent >= Number(o['max-usd'])) { console.log(`- skipped ${s.id} ${arm} ${t}: total budget reached`); continue; }
       // Each run gets its own process: grading is synchronous and must not stall another agent's output.
       const args = [import.meta.filename, '--worker', `${arm}:${t}`, '--only', s.id, '--model', o.model, '--out', out, '--max-usd-per-run', o['max-usd-per-run'], ...(o.scenarios ? ['--scenarios', o.scenarios] : [])];

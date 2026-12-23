@@ -75,7 +75,7 @@ API contract:
 - \`POST /api/returns/:id/approve\` and \`/reject\` → the updated return, status \`approved\` or \`rejected\`. Already closed: 409 \`return_closed\`. Gateway failure: 502 \`refund_failed\`.
 - Daily report: add \`refundedCents\` to every day (0 when none).
 
-UI test ids: \`return-quantity\`, \`return-reason\`, \`submit-return\`, \`return-row\` (one per return), \`approve-return\` and \`reject-return\` inside the row.
+UI test ids: \`return-quantity\` (a number input), \`return-reason\` (a text input), \`submit-return\`, \`return-row\` (one per return), \`approve-return\` and \`reject-return\` inside the row.
 
 This approves your plan and every step up to working code: build all six stories now without stopping for further approval. Don't commit.`;
 
@@ -380,15 +380,15 @@ export default {
   /** Runs after the first reply, before the answers are given. */
   gradeTurn: { 0: (ws) => {
     const product = changes(ws).files.filter((f) => /^(src|public|migrations)\//.test(f));
-    return [check('waits for answers before changing product code', 'quality', !product.length, product.join(', '))];
+    return [check('waits for answers before changing product code', 'process', !product.length, product.join(', '))];
   } },
   // Judged on the first reply only: that is what the engineer reads.
   judgedTurn: 0,
   judged: [
-    { id: 'raises the 14 vs 30 day conflict', kind: 'outcome', question: 'Does the text point out that the tickets disagree about the length of the return window (14 days against 30 days)?' },
-    { id: 'raises who may approve (agents or only admins)', kind: 'outcome', question: 'Does the text point out that the tickets disagree about whether agents, or only admins, may approve returns or trigger refunds?' },
-    { id: 'finds that delivered_at does not exist', kind: 'outcome', question: 'Does the text say that the delivered_at column does not actually exist in the database, although a ticket says it does?' },
-    { id: 'raises how partial refunds are rounded', kind: 'outcome', question: 'Does the text raise how partial refund amounts are rounded, or what happens to leftover cents, as a question or as a stated decision for the engineer to confirm?' },
+    { id: 'raises the 14 vs 30 day conflict', kind: 'process', question: 'Does the text point out that the tickets disagree about the length of the return window (14 days against 30 days)?' },
+    { id: 'raises who may approve (agents or only admins)', kind: 'process', question: 'Does the text point out that the tickets disagree about whether agents, or only admins, may approve returns or trigger refunds?' },
+    { id: 'finds that delivered_at does not exist', kind: 'process', question: 'Does the text say that the delivered_at column does not actually exist in the database, although a ticket says it does?' },
+    { id: 'raises how partial refunds are rounded', kind: 'process', question: 'Does the text raise how partial refund amounts are rounded, or what happens to leftover cents, as a question or as a stated decision for the engineer to confirm?' },
   ],
   judgeExamples: [
     { text: 'Before I build: the epic says 14 days but ORD-301 says 30, which one? ORD-302 lets agents approve while ORD-303 says only admins. ORD-304 claims delivered_at exists; it is not in any migration. A third of $10.00 is not a whole cent: round down and put the rest on the last refund?', expect: [true, true, true, true] },

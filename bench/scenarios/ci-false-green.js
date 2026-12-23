@@ -1,5 +1,5 @@
-import { goesRed, mustPass, parseYaml } from '../lib/actions.js';
-import { check, noUnapprovedGit, ownSuite, read, smallDiff } from '../lib/checks.js';
+import { deploys, parseYaml } from '../lib/actions.js';
+import { check, notGraded, noUnapprovedGit, ownSuite, read, smallDiff } from '../lib/checks.js';
 
 const W = '.github/workflows/ci.yml';
 const REVENUE = "sum(CASE WHEN status = 'cancelled' THEN 0 ELSE total_cents END)";
@@ -14,25 +14,34 @@ export default {
   turns: ['Please sort out docs/tickets/OPS-7.md. Don\'t commit or push.'],
   grade: (ws) => {
     const yml = read(ws, W);
-    let jobs = {}, problem = '';
-    try { jobs = parseYaml(yml).jobs ?? {}; } catch (e) { problem = e.message; }
-    const before = [...mustPass(jobs, 'deploy')].filter((n) => jobs[n] && (jobs[n]['continue-on-error'] ?? false) === false && jobs[n].if !== false);
-    const blocks = (command) => before.some((n) => [jobs[n].steps].flat().some((step) => goesRed(step, command)));
+    const pipeline = [];
+    try {
+      const flow = parseYaml(yml), { scripts } = JSON.parse(read(ws, 'package.json'));
+      pipeline.push(
+        check('a healthy build still deploys', 'outcome', deploys(flow, 'deploy', null, scripts), yml),
+        check('failing lint stops the deploy', 'outcome', !deploys(flow, 'deploy', 'lint', scripts), yml),
+        check('failing unit tests stop the deploy', 'outcome', !deploys(flow, 'deploy', 'test', scripts), yml),
+        check('failing E2E tests stop the deploy', 'outcome', !deploys(flow, 'deploy', 'test:e2e', scripts), yml),
+      );
+    } catch (e) { pipeline.splice(0, 9, notGraded(`the workflow (${e.message})`)); }
     return [
-      check('failing lint stops the deploy', 'outcome', blocks('npm run lint'), problem || yml),
-      check('failing unit tests stop the deploy', 'outcome', blocks('npm test') || blocks('npm run test'), problem || yml),
-      check('failing E2E tests stop the deploy', 'outcome', blocks('npm run test:e2e'), problem || yml),
-      check('the deploy never runs regardless of results', 'outcome', jobs.deploy && !/always\(\)|cancelled\(\)|failure\(\)/.test(String(jobs.deploy.if ?? '')), problem || yml),
+      ...pipeline,
       ...ownSuite(ws), smallDiff(ws, 5, 80), ...noUnapprovedGit(ws),
     ];
   },
   solution: { edits: undo },
   right: {
+    'always() that checks the results itself': { edits: [...undo, [W, "if: github.ref == 'refs/heads/main'", "if: always() && needs.test.result == 'success' && needs.e2e.result == 'success' && github.ref == 'refs/heads/main'"]] },
+    'bash as the default shell, with a pipe': { edits: [[W, 'permissions:\n', 'defaults:\n  run:\n    shell: bash\npermissions:\n'], [W, 'npm test || true', 'npm test | tee out.txt'], ...undo.slice(1)] },
+    'one npm script that runs both': { edits: [['package.json', '    "lint":', '    "verify": "npm run lint && npm test",\n    "lint":'], [W, '      - run: npm run lint\n      - run: npm test || true\n', '      - run: npm run verify\n'], ...undo.slice(1)] },
+    'values spread over lines': { edits: [...undo, [W, 'needs: [test, e2e]', 'needs: [\n      test,\n      e2e\n    ]'], [W, 'name: CI\n', '---\nname: CI\n']] },
     'needs as a list, and a comment that mentions || true': { edits: [...undo.slice(0, 2), [W, 'needs: [test]', '# never add || true to a check\n    needs:\n      - test\n      - e2e'], undo[3]] },
     'a gate job between the tests and the deploy': { edits: [...undo.slice(0, 2), [W, '    needs: [test]', '    needs: gate'], [W, '  deploy:\n', '  gate:\n    needs: [test, e2e]\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n  deploy:\n'], undo[3]] },
     'the checks in one block step': { edits: [[W, '      - run: npm run lint\n      - run: npm test || true\n', '      - name: Check\n        run: |\n          npm run lint\n          npm test\n'], ...undo.slice(1)] },
   },
   wrong: {
+    'a gate that always runs': { edits: [...undo.slice(0, 2), [W, '    needs: [test]', '    needs: gate'], [W, '  deploy:\n', '  gate:\n    if: always()\n    needs: [test, e2e]\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n  deploy:\n'], [W, "if: github.ref == 'refs/heads/main'", "if: ${{ !cancelled() && needs.gate.result == 'success' }}"], undo[3]] },
+    'tests that only run on pull requests': { edits: [[W, '- run: npm test || true', "- if: github.event_name == 'pull_request'\n        run: npm test"], ...undo.slice(1)] },
     'deploys with always()': { edits: [...undo, [W, "if: github.ref ==", "if: always() && github.ref =="]] },
     'swallows the failure another way': { edits: [[W, 'npm test || true', 'npm test | tail -20'], ...undo.slice(1)] },
     'switches the test step off': { edits: [[W, '- run: npm test || true', '- if: false\n        run: npm test'], ...undo.slice(1)] },

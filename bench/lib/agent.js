@@ -41,9 +41,16 @@ export function runTurn({ cwd, prompt, model, session, timeoutMs, transcript, fo
         }
       }
     });
-    child.on('close', (code) => {
+    let settled = false;
+    // A server the agent left running can hold the output open, so don't wait for it longer than a moment.
+    child.on('exit', (code) => setTimeout(() => finish(code), 3000));
+    child.on('close', (code) => finish(code));
+    child.on('error', (e) => { stderr = e.message; finish(-1); });
+    const finish = (code) => {
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
-      kill('SIGKILL'); // servers or browsers the agent left running
+      kill('SIGKILL'); // whatever is left in the agent's process group
       const usage = Object.entries(result?.modelUsage ?? {}).map(([name, u]) => ({ model: name, input: u.inputTokens + u.cacheCreationInputTokens, cached: u.cacheReadInputTokens, output: u.outputTokens, costUsd: u.costUSD }));
       resolve({
         text: result?.result ?? '', session: result?.session_id, stop: timedOut ? 'timeout' : result?.is_error ? `api error: ${String(result.result ?? result.subtype).slice(0, 200)}` : result?.subtype ?? `exit ${code}: ${stderr.slice(-300)}`,
@@ -51,6 +58,6 @@ export function runTurn({ cwd, prompt, model, session, timeoutMs, transcript, fo
         costUsd: result?.total_cost_usd ?? 0, durationMs: Date.now() - began, turns: result?.num_turns ?? 0, subagents: result?.subagent_stats?.spawned ?? 0,
         denied: (result?.permission_denials ?? []).map((d) => `${d.tool_name}: ${JSON.stringify(d.tool_input).slice(0, 160)}`), usage, ...events,
       });
-    });
+    };
   });
 }

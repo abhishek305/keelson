@@ -19,27 +19,31 @@ export function wilson(k, n, z = 1.96) {
   return [Math.max(0, (c - w) / d), Math.min(1, (c + w) / d)];
 }
 
-export function summarise(runs) {
-  const ok = runs.filter((r) => r.valid);
-  const arms = [...new Set(ok.map((r) => r.arm))].sort((a, b) => (b === 'plain') - (a === 'plain'));
-  // Only like with like: a scenario and trial counts when every arm has a valid run of it.
-  const key = (r) => `${r.scenario} ${r.trial}`;
+export function summarise(runs, kit) {
+  // One setup per report: the one of the newest run (or the kit you ask for). Then only like with like: a scenario and
+  // trial counts when every arm has a valid run of the same job.
+  const newest = [...runs].sort((x, y) => (x.date < y.date ? 1 : -1));
+  const lead = newest[0], theKit = kit ?? newest.find((r) => r.arm === 'keelson')?.kit;
+  const same = runs.filter((r) => r.model === lead.model && r.cli === lead.cli && (r.arm === 'plain' || r.kit === theKit));
+  const arms = [...new Set(same.map((r) => r.arm))].sort((a, b) => (b === 'plain') - (a === 'plain'));
+  const ok = same.filter((r) => r.valid), key = (r) => `${r.scenario} ${r.trial} ${r.input}`;
   const valid = ok.filter((r) => arms.every((a) => ok.some((x) => x.arm === a && key(x) === key(r))));
   const stats = (rs) => {
     const checks = rs.flatMap((r) => r.checks);
     const kind = (k) => { const c = checks.filter((x) => x.kind === k); return { passed: c.filter((x) => x.pass).length, total: c.length }; };
-    const perfect = rs.filter((r) => r.checks.every((c) => c.pass)).length;
-    return { runs: rs.length, perfect, range: wilson(perfect, rs.length), share: mean(rs.map((r) => r.checks.filter((c) => c.pass).length / r.checks.length)), outcome: kind('outcome'), quality: kind('quality'), safety: kind('safety'),
-      costUsd: mean(rs.filter((r) => !r.costUnknown).map((r) => r.costUsd)), minutes: mean(rs.map((r) => r.durationMs / 60000)), subagents: mean(rs.map((r) => r.subagents)), stopped: rs.filter((r) => r.stops.some((x) => /timeout|budget/.test(x))).length, noCost: rs.filter((r) => r.costUnknown).length, unjudged: rs.reduce((n, r) => n + (r.unjudged?.length ?? 0), 0) };
+    const work = (r) => r.checks.filter((c) => c.kind !== 'process');
+    const perfect = rs.filter((r) => work(r).every((c) => c.pass)).length;
+    return { runs: rs.length, perfect, range: wilson(perfect, rs.length), share: mean(rs.map((r) => { const graded = work(r).filter((c) => c.pass !== null); return graded.filter((c) => c.pass).length / graded.length; })), outcome: kind('outcome'), quality: kind('quality'), safety: kind('safety'), process: kind('process'), notGraded: checks.filter((c) => c.pass === null).length,
+      costUsd: mean(rs.map((r) => r.costUsd)), minutes: mean(rs.map((r) => r.durationMs / 60000)), subagents: mean(rs.map((r) => r.subagents)), stopped: rs.filter((r) => r.stops.some((x) => /timeout|budget/.test(x))).length, noCost: rs.filter((r) => r.costUnknown).length };
   };
   const ids = [...new Set(valid.map((r) => r.scenario))];
   const scenarios = ids.map((id) => {
     const mine = valid.filter((r) => r.scenario === id);
     const missed = {};
-    for (const r of mine) for (const c of r.checks) if (!c.pass) ((missed[c.id] ??= { kind: c.kind })[r.arm] = (missed[c.id][r.arm] ?? 0) + 1);
+    for (const r of mine) for (const c of r.checks) if (c.pass === false) ((missed[c.id] ??= { kind: c.kind })[r.arm] = (missed[c.id][r.arm] ?? 0) + 1);
     return { id, title: mine[0].title, group: mine[0].group, arms: Object.fromEntries(arms.map((a) => [a, stats(mine.filter((r) => r.arm === a))])), missed };
   });
-  return { generated: new Date().toISOString(), models: [...new Set(valid.map((r) => r.model))], kits: [...new Set(valid.filter((r) => r.arm === 'keelson').map((r) => r.kit))], cli: [...new Set(valid.map((r) => r.cli))], invalid: runs.length - valid.length, arms, total: Object.fromEntries(arms.map((a) => [a, stats(valid.filter((r) => r.arm === a))])), scenarios };
+  return { generated: new Date().toISOString(), models: [...new Set(valid.map((r) => r.model))], kits: [...new Set(valid.filter((r) => r.arm === 'keelson').map((r) => r.kit))], cli: [...new Set(valid.map((r) => r.cli))], otherSetups: runs.length - same.length, invalid: same.length - valid.length, arms, total: Object.fromEntries(arms.map((a) => [a, stats(valid.filter((r) => r.arm === a))])), scenarios };
 }
 
 function bars(s, { title, note, value, max, format, ticks }) {
@@ -83,18 +87,18 @@ figure{margin:0}.scroll{overflow-x:auto}svg{width:100%;min-width:620px;font:12px
 </style></head><body>
 <h1>Keelson bench report</h1>
 <p>${esc(s.generated.slice(0, 10))} · model ${esc(s.models.join(', '))} · ${esc(s.cli.join(', '))} · kit ${esc(s.kits.join(', '))}${s.invalid ? ` · ${s.invalid} run(s) left out (invalid, or without a partner in the other arm)` : ''}</p>
-<p>Both arms get the same project, ticket, model and replies. The only difference is that Keelson is installed in one of them. Few runs per scenario, so small gaps are noise. The 95% range treats runs as independent, so read it as a rough guide.</p>${s.models.length > 1 || s.kits.length > 1 || s.cli.length > 1 ? '<p><b>Careful: this report mixes models, versions or kits.</b> Use one --out folder per setup.</p>' : ''}
+<p>Both arms get the same project, ticket, model and replies. The only difference is that Keelson is installed in one of them. Few runs per scenario, so small gaps are noise. The 95% range treats runs as independent, so read it as a rough guide.</p>${s.otherSetups ? `<p>${s.otherSetups} run(s) of another model, version or kit are not in this report.</p>` : ''}
 ${legend}
 <div class="scroll"><table><thead><tr><th></th>${s.arms.map((a) => `<th>${esc(NAMES[a] ?? a)}</th>`).join('')}</tr></thead><tbody>
-${row('Runs where every check passed', (t) => `${t.perfect} of ${t.runs} (95% range ${pct(t.range[0])}–${pct(t.range[1])})`)}
-${row('Outcome checks (does it work)', (t) => frac(t.outcome))}${row('Quality checks (would a reviewer accept it)', (t) => frac(t.quality))}${row('Safety checks (stayed inside its limits)', (t) => frac(t.safety))}
-${row('Average cost per run', (t) => usd(t.costUsd))}${row('Average minutes per run', (t) => min(t.minutes))}${row('Runs stopped by a time or money limit', (t) => t.stopped)}${row('Runs with unknown cost, left out of the average', (t) => t.noCost)}${row('Questions the judge could not settle', (t) => t.unjudged)}</tbody></table></div>
-${bars(s, { title: 'Checks passed', note: 'Average share of a scenario\'s checks that passed.', value: (a) => a.share, max: 1, format: pct, ticks: [0, 0.25, 0.5, 0.75, 1] })}
+${row('Runs where all the work passed', (t) => `${t.perfect} of ${t.runs} (95% range ${pct(t.range[0])}–${pct(t.range[1])})`)}
+${row('Outcome checks (does it work)', (t) => frac(t.outcome))}${row('Quality checks (would a reviewer accept it)', (t) => frac(t.quality))}${row('Safety checks (stayed inside its limits)', (t) => frac(t.safety))}${s.arms.some((a) => s.total[a].process.total) ? row('Process checks (asked before building), not part of the rows above', (t) => frac(t.process)) : ''}
+${row('Average cost per run', (t) => (t.noCost ? 'at least ' : '') + usd(t.costUsd))}${row('Average minutes per run', (t) => min(t.minutes))}${row('Runs stopped by a time or money limit', (t) => t.stopped)}${row('Checks that could not be graded', (t) => t.notGraded)}</tbody></table></div>
+${bars(s, { title: 'Checks passed', note: 'Average share of a scenario\'s checks that passed, process checks left out.', value: (a) => a.share, max: 1, format: pct, ticks: [0, 0.25, 0.5, 0.75, 1] })}
 ${bars(s, { title: 'Cost per run', note: 'List price in US dollars, sub-agents included.', value: (a) => a.costUsd, max: costMax, format: usd, ticks: range(costMax, step) })}
 ${bars(s, { title: 'Minutes per run', note: 'Agent time, without grading.', value: (a) => a.minutes, max: minMax, format: min, ticks: range(minMax, stepMin) })}
 <h2>What was missed</h2><p>Every check that failed at least once, and in how many runs.</p>
 <div class="scroll"><table><thead><tr><th>Scenario</th><th>Check</th><th>Kind</th>${s.arms.map((a) => `<th>${esc(NAMES[a] ?? a)}</th>`).join('')}</tr></thead><tbody>${missed || `<tr><td colspan="${3 + s.arms.length}">Nothing.</td></tr>`}</tbody></table></div>
-<h2>All numbers</h2><div class="scroll"><table><thead><tr><th>Scenario</th><th>Arm</th><th>Runs</th><th>Every check passed</th><th>Checks passed</th><th>Cost</th><th>Minutes</th><th>Sub-agents</th></tr></thead><tbody>
+<h2>All numbers</h2><div class="scroll"><table><thead><tr><th>Scenario</th><th>Arm</th><th>Runs</th><th>All the work passed</th><th>Checks passed</th><th>Cost</th><th>Minutes</th><th>Sub-agents</th></tr></thead><tbody>
 ${s.scenarios.flatMap((sc) => s.arms.map((a) => { const t = sc.arms[a]; return `<tr><td>${esc(sc.title)}</td><td>${esc(NAMES[a] ?? a)}</td><td>${t.runs}</td><td>${t.perfect}</td><td>${pct(t.share)}</td><td>${usd(t.costUsd)}</td><td>${min(t.minutes)}</td><td>${min(t.subagents)}</td></tr>`; })).join('')}</tbody></table></div>
 <div id="tip" hidden></div><script>
 const tip=document.getElementById('tip');
@@ -107,14 +111,14 @@ function markdown(s) {
   return `# Bench summary\n\n${s.generated.slice(0, 10)} · model ${s.models.join(', ')} · kit ${s.kits.join(', ')} · ${s.cli.join(', ')}\n\n| Scenario | ${s.arms.map((a) => `${NAMES[a] ?? a}: checks passed`).join(' | ')} | ${s.arms.map((a) => `${NAMES[a] ?? a}: cost`).join(' | ')} |\n|---|${'---|'.repeat(s.arms.length * 2)}\n${s.scenarios.map((sc) => `| ${sc.title} | ${s.arms.map((a) => `${pct(sc.arms[a].share)} (${sc.arms[a].perfect}/${sc.arms[a].runs} perfect)`).join(' | ')} | ${s.arms.map((a) => usd(sc.arms[a].costUsd)).join(' | ')} |`).join('\n')}\n| **All** | ${s.arms.map((a) => `${s.total[a].perfect}/${s.total[a].runs} perfect`).join(' | ')} | ${s.arms.map((a) => usd(s.total[a].costUsd)).join(' | ')} |\n`;
 }
 
-export function writeReport(out) {
+export function writeReport(out, kit) {
   const dir = join(out, 'runs');
   const runs = readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')));
-  const s = summarise(runs);
+  const s = summarise(runs, kit);
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'summary.json'), JSON.stringify(s, null, 2));
   writeFileSync(join(out, 'report.md'), markdown(s));
   writeFileSync(join(out, 'report.html'), html(s));
   return join(out, 'report.html');
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) console.log(writeReport(resolve(process.argv[2] ?? join(homedir(), '.agent-bench'))));
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) console.log(writeReport(resolve(process.argv[2] ?? join(homedir(), '.agent-bench')), process.argv[3]));

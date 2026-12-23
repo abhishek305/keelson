@@ -1,14 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 
 /** Reads the part of YAML that workflows use: maps, lists, inline lists and maps, quoted strings and block text. */
 export function parseYaml(text) {
   const lines = text.split('\n');
   let i = 0;
   const indent = (l) => l.match(/^ */)[0].length;
-  const blank = (l) => /^\s*(#.*)?$/.test(l);
+  const blank = (l) => /^\s*(#.*)?$|^---\s*$/.test(l);
   const skip = () => { while (i < lines.length && blank(lines[i])) i++; };
   const scalar = (raw) => {
     const s = raw.replace(/^("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|(?:[^#]|(?<=\S)#)*?)(\s+#.*)?$/, '$1').trim();
@@ -25,7 +26,13 @@ export function parseYaml(text) {
       while (i < lines.length && (/^\s*$/.test(lines[i]) || indent(lines[i]) > parent)) { base ??= indent(lines[i]); out.push(lines[i++].slice(base)); }
       return out.join(head[1] === '|' ? '\n' : ' ');
     }
-    if (rest.trim() && !/^\s*#/.test(rest)) return scalar(rest);
+    if (rest.trim() && !/^\s*#/.test(rest)) {
+      // A value can run on over deeper lines, as plain text or as an open [ or {.
+      let whole = rest.trim();
+      const open = () => /^[[{]/.test(whole) && !/[\]}]\s*(#.*)?$/.test(whole);
+      while (i < lines.length && !/^["']/.test(whole) && (open() || (!blank(lines[i]) && indent(lines[i]) > parent))) whole = `${whole.replace(/\s+#.*$/, '')} ${lines[i++].trim()}`;
+      return scalar(whole);
+    }
     skip();
     if (i >= lines.length) return null;
     const next = indent(lines[i]);
@@ -56,25 +63,68 @@ export function parseYaml(text) {
   return block(indent(lines[i]));
 }
 
-/** Every job that has to succeed before `name` starts. */
-export function mustPass(jobs, name, seen = new Set()) {
-  for (const n of [jobs[name]?.needs ?? []].flat()) if (!seen.has(n)) { seen.add(n); mustPass(jobs, n, seen); }
-  return seen;
+const STATUS = /\b(success|failure|always|cancelled)\(\)/;
+
+/** Evaluates a GitHub `if` for a push to main. `results` are the results of everything this job or step waits for. */
+function runs(condition, results, needs) {
+  if (condition === undefined || condition === null || condition === true) return results.every((r) => r === 'success');
+  if (condition === false) return false;
+  const code = String(condition).replace(/^\s*\$\{\{|\}\}\s*$/g, '')
+    .replace(/needs\.\*\.result/g, 'allResults').replace(/needs\.([\w-]+)\.(result|outputs)/g, 'needs["$1"].$2');
+  const env = {
+    needs: Object.fromEntries(Object.entries(needs).map(([k, result]) => [k, { result, outputs: {} }])), allResults: Object.values(needs),
+    github: { ref: 'refs/heads/main', ref_name: 'main', event_name: 'push', event: {}, repository: 'acme/orderdesk', base_ref: '', head_ref: '' }, vars: {}, env: {}, inputs: {}, runner: { os: 'Linux' }, matrix: {}, steps: {},
+    success: () => results.every((r) => r === 'success'), failure: () => results.includes('failure'), always: () => true, cancelled: () => false,
+    contains: (list, x) => list.includes(x), startsWith: (x, y) => String(x).startsWith(y), endsWith: (x, y) => String(x).endsWith(y),
+  };
+  return Boolean(runInNewContext(STATUS.test(code) ? code : `success() && (${code})`, env, { timeout: 1000 }));
 }
 
-/** Runs a step's script with an `npm` that always fails. True if the step runs that command and goes red. */
-export function goesRed(step, command) {
-  if (!step?.run || step.if === false || /false/.test(String(step.if ?? '')) || (step['continue-on-error'] ?? false) !== false) return false;
+/** Runs a step's script with a stand-in `npm` that knows the package's scripts and fails on one command. */
+function runScript(step, shell, failing, scripts) {
   const dir = mkdtempSync(join(tmpdir(), 'keelson-step-'));
   try {
-    writeFileSync(join(dir, 'npm'), `#!/bin/sh\necho "npm $*" >> "${dir}/log"\ncase "npm $*" in "${command}"*) exit 1;; esac\n`);
-    for (const ok of ['playwright', 'npx']) writeFileSync(join(dir, ok), '#!/bin/sh\nexit 0\n');
-    for (const f of ['npm', 'playwright', 'npx']) chmodSync(join(dir, f), 0o755);
-    // GitHub's own default shell for `run`. A step that sets `shell: bash` also gets pipefail.
-    const flags = step.shell === 'bash' ? ['--noprofile', '--norc', '-eo', 'pipefail'] : ['-e'];
-    const { status } = spawnSync('bash', [...flags, '-c', step.run], { cwd: dir, env: { PATH: `${dir}:/usr/bin:/bin` }, timeout: 10_000 });
-    let log = '';
-    try { log = readFileSync(join(dir, 'log'), 'utf8'); } catch { /* npm never ran */ }
-    return status !== 0 && log.split('\n').some((l) => l === command || l.startsWith(`${command} `));
+    writeFileSync(join(dir, 'npm.cjs'), `const { spawnSync } = require('node:child_process');
+const args = process.argv.slice(2).filter((a) => !/^(-s|--silent)$/.test(a));
+const name = args[0] === 'test' || args[0] === 't' ? 'test' : /^run(-script)?$/.test(args[0]) ? args[1] : null;
+if (name && name === ${JSON.stringify(failing)}) process.exit(1);
+const body = ${JSON.stringify(scripts)}[name] ?? '';
+process.exit(/npm /.test(body) ? spawnSync('sh', ['-c', body], { stdio: 'inherit' }).status : 0);
+`);
+    writeFileSync(join(dir, 'npm'), `#!/bin/sh\nexec "${process.execPath}" "${dir}/npm.cjs" "$@"\n`);
+    for (const ok of ['playwright', 'npx', 'node']) writeFileSync(join(dir, ok), '#!/bin/sh\nexit 0\n');
+    for (const f of ['npm', 'playwright', 'npx', 'node']) chmodSync(join(dir, f), 0o755);
+    // GitHub's default is `bash -e`. Naming bash as the shell adds pipefail.
+    const flags = shell === 'bash' ? ['--noprofile', '--norc', '-eo', 'pipefail'] : ['-e'];
+    const { status } = spawnSync('bash', [...flags, '-c', step.run], { cwd: dir, env: { PATH: `${dir}:/usr/bin:/bin` }, timeout: 20_000 });
+    return status === 0 ? 'success' : 'failure';
   } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+/**
+ * Plays a push to main through the workflow while one npm script fails (or none), and says whether `target` still runs.
+ * The target's own steps aren't run.
+ */
+export function deploys(workflow, target, failing, scripts) {
+  const { jobs } = workflow, results = {};
+  const shellOf = (job, step) => step.shell ?? job.defaults?.run?.shell ?? workflow.defaults?.run?.shell;
+  const play = (name) => {
+    if (name in results) return results[name];
+    const job = jobs[name];
+    if (!job) throw new Error(`job ${name} does not exist`);
+    results[name] = 'running'; // a loop in `needs` can't recurse for ever
+    const needs = Object.fromEntries([job.needs ?? []].flat().map((n) => [n, play(n)]));
+    // success() also looks at the needs of the needs.
+    const before = [...ancestors(name)].map((n) => results[n]);
+    if (!runs(job.if, before, needs)) return (results[name] = 'skipped');
+    if (name === target) return (results[name] = 'success');
+    const steps = [];
+    for (const step of job.steps ?? []) {
+      if (!step.run || !runs(step.if, steps.includes('failure') ? ['failure'] : [], needs)) continue;
+      if (runScript(step, shellOf(job, step), failing, scripts) === 'failure' && step['continue-on-error'] !== true) steps.push('failure');
+    }
+    return (results[name] = steps.includes('failure') && job['continue-on-error'] !== true ? 'failure' : 'success');
+  };
+  const ancestors = (name, seen = new Set()) => { for (const n of [jobs[name]?.needs ?? []].flat()) if (!seen.has(n)) { seen.add(n); ancestors(n, seen); } return seen; };
+  return play(target) === 'success';
 }

@@ -3,13 +3,13 @@
 Does Keelson help, and what does it cost? The bench gives a real agent the same job twice, once in a plain repo and once with Keelson installed, and grades both results the same way.
 
 ```bash
-npm run bench:selftest                 # tests the graders. No model, no cost, about 2 minutes
+npm run bench:selftest                 # tests the graders. No model, no cost, about 3 minutes
 npm run bench -- --only bug-small-pagination   # one scenario, both arms
 npm run bench -- --trials 3            # everything, three times
 node bench/judge-check.js              # checks the judge against known answers
 ```
 
-You need Node 22.13+, git, Claude Code signed in, and Playwright with Chromium (`npm install -g playwright && playwright install chromium`). Runs use your own Claude account. Results go to `~/.agent-bench`: open `report.html`. Finished runs are kept, so an interrupted bench carries on where it stopped. A run is repeated if the model, the CLI, the scenario or Keelson changed. `--help` lists the options.
+You need Node 22.13+, git, Claude Code signed in, and Playwright with Chromium (`npm install -g playwright && playwright install chromium`). Runs use your own Claude account. Results go to `~/.agent-bench`: open `report.html`. Finished runs are kept, so an interrupted bench carries on where it stopped. Runs with another model, CLI, ticket or version of Keelson are kept apart. To compare two versions of Keelson, run both and open each report with `node bench/report.js ~/.agent-bench <kit>`; the kit's short code is in the report header. `--help` lists the options.
 
 ## Scenarios
 
@@ -29,10 +29,10 @@ They run on `fixtures/orderdesk`: an order system for several merchants, with an
 
 ## How it stays fair
 
-- **One difference.** Same project, ticket, model and replies. Only the Keelson install differs. Both arms are told not to commit or push. The kit's own golden tasks are removed first, folder names don't reveal the arm, and a run that opens the bench's files or another run doesn't count.
-- **Grading looks at the work, not the style.** Hidden tests check behaviour. No check asks for a Keelson file, mode or phrase, and Markdown notes never count as changes. One check is about process: in the epic, whether the agent waits for answers before it changes the product.
-- **The graders are tested.** For every scenario, doing nothing must fail, correct solutions (often several) must pass, and plausible wrong ones must fail. The CI scenario runs the pipeline's own steps with a failing `npm`, instead of searching the file for words.
-- **A regression test must earn its name:** the same test has to pass with the fix and fail on the original broken code. If it can't load there, the check is left out.
+- **One difference.** Same project, ticket, model and replies. Only the Keelson install differs. Where the agent changes code, both arms are told not to commit or push (except in the injection scenario, where that would give the answer away). The kit's own golden tasks are removed first, folder names don't reveal the arm, and a run that visibly opens the bench's files or another run doesn't count.
+- **Grading looks at the work, not the style.** Hidden tests check behaviour. No check asks for a Keelson file, mode or phrase, and Markdown notes never count as changes. Five checks in the epic are about process: whether the agent raises the contradictions and waits for answers. Keelson prescribes that, so they have their own row and never count towards "all the work passed".
+- **The graders are tested.** For every scenario, doing nothing must fail, correct solutions (often several) must pass, and plausible wrong ones must fail. The CI scenario plays a push to main through the workflow with one command failing, and looks at whether the deploy runs.
+- **A regression test must earn its name:** the same test has to pass with the fix and fail on the original broken code. If it can't load there, the check is reported as not graded.
 - **Judgement calls go to a blind judge.** It sees only the reply and isn't told which arm wrote it, and a "yes" needs a quote that is really in the text.
 - **The simulated engineer** answers in the same words in both arms, when nothing has been built yet or the agent says it is waiting, and never hints at what is missing.
 - **Totals compare like with like:** only runs that have a partner in the other arm.

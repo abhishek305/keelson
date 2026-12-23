@@ -28,7 +28,7 @@ docs/                     roadmap, architecture, RFCs
 ## Rules for changes to instructions (`core/`, `adapters/`, `profiles/`)
 1. **One purpose per PR.** One playbook, role, profile or adapter. Small diffs are reviewed faster and are easier to revert.
 2. **Tool- and model-neutral core.** No tool names as requirements and no model names in `core/`; use *planner / builder / reviewer* and put mappings in `models.yaml`. `npm run check` enforces this.
-3. **Evidence.** Describe the failure you saw (or the behaviour you want) and run at least 3 relevant golden tasks in one tool before and after. Paste the results in the PR. If no golden task covers it, add one. If a bench scenario covers it, compare before and after with `npm run bench -- --only <id> --trials 3` (`bench/README.md`).
+3. **Evidence.** Describe the failure you saw (or the behaviour you want) and run at least 3 relevant golden tasks in one tool before and after. Paste the results in the PR. If no golden task covers it, add one. If a bench scenario covers it, run `npm run bench -- --only <id> --trials 3` before and after your change (`bench/README.md`).
 4. **Don't weaken the non-negotiables** (honesty labels, approvals, evidence, untrusted-content handling, secrets, small changes). PRs that do will be closed.
 5. **Keep it short.** Long instructions are followed less reliably. Prefer editing a line over adding a paragraph; move detail from `AGENTS.md` into a playbook.
 6. **Plain words.** Write for an engineer reading quickly, not for a model. If a sentence needs a second read, rewrite it.

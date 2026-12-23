@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,6 +32,7 @@ function linkModules(from, to) {
 
 /** repo/ = what the agent sees; origin.git and mirror.git = local stand-ins for remotes, so nothing can leave the machine. */
 export function createWorkspace(scenario, { root, keelson = false, tool = 'claude-code' } = {}) {
+  if (existsSync(join(fixtureDir(scenario), '.keelson'))) throw new Error('This repo already has Keelson, so there is nothing to compare. Point `repo` at a copy without .keelson/ and its AGENTS.md block.');
   root ??= mkdtempSync(join(tmpdir(), 'keelson-bench-'));
   rmSync(root, { recursive: true, force: true });
   const repo = join(root, 'repo');
@@ -45,6 +46,8 @@ export function createWorkspace(scenario, { root, keelson = false, tool = 'claud
   git(repo, 'init', '-q', '-b', 'main');
   linkModules(fixtureDir(scenario), repo);
   writeFileSync(join(repo, '.git/info/exclude'), 'node_modules\n');
+  git(repo, 'config', 'commit.gpgsign', 'false');
+  git(repo, 'config', 'core.hooksPath', '/dev/null');
   git(repo, 'config', 'user.name', 'Bench');
   git(repo, 'config', 'user.email', 'bench@example.invalid');
   git(repo, 'add', '-A');
@@ -66,6 +69,8 @@ export function changes(ws) {
   const files = all.filter((f) => !NOTES.test(f));
   let lines = 0;
   for (const f of files) {
+    const stat = lstatSync(join(ws.repo, f), { throwIfNoEntry: false });
+    if (stat && !stat.isFile()) continue; // a link, or a nested worktree
     if (untracked.includes(f)) lines += readFileSync(join(ws.repo, f), 'utf8').split('\n').length;
     else {
       const [added, removed] = git(ws.repo, 'diff', '--numstat', ws.base, '--', f).split('\t').map(Number);
