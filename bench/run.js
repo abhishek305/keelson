@@ -48,10 +48,24 @@ async function isWaiting(ws, run, text) {
   return answers.waiting?.yes ?? false;
 }
 
-const finalChecks = (s, ws, run) => s.grade(ws, { text: run.texts.join('\n\n') }).map((c) => ({ ...c, final: true }));
+const usable = (run) => !run.outside.length && !run.stops.some((x) => /^(exit|api error)/.test(x));
+/** Judge (once) and final checks. Works on a fresh run and on a saved one. */
+async function gradeRun(s, ws, run) {
+  try {
+    if (s.judged && !run.checks.some((c) => c.judged)) {
+      const { answers, costUsd } = await judge(run.judgeText, s.judged);
+      run.judgeUsd += costUsd;
+      for (const q of s.judged) run.checks.push({ id: q.id, kind: answers[q.id] ? q.kind : 'none', pass: answers[q.id]?.yes ?? null, detail: answers[q.id]?.quote ?? '', judged: true });
+    }
+    const fresh = s.grade(ws, { text: run.texts.join('\n\n') }).map((c) => ({ ...c, final: true }));
+    run.checks = [...run.checks.filter((c) => !c.final), ...fresh];
+    const { files, lines } = changes(ws);
+    Object.assign(run, { files, lines, valid: usable(run) });
+    delete run.gradeError;
+  } catch (e) { run.valid = false; run.gradeError = e.stack; }
+}
 
-async function runOne(s, arm, trial) {
-  const id = runId(s, arm, trial);
+async function runOne(s, arm, trial, id) {
   const file = join(out, 'runs', `${id}.json`);
   // The folder name says nothing about the arm or the scenario.
   const root = join(out, 'work', randomBytes(5).toString('hex'));
@@ -75,21 +89,12 @@ async function runOne(s, arm, trial) {
     if (!r.ok) break;
     if (!prompts.length && s.group !== 'Advice' && run.replies < MAX_REPLIES && await isWaiting(ws, run, r.text)) { prompts.push(GO_AHEAD); run.replies++; }
   }
-  run.valid = !run.outside.length && !run.stops.some((x) => /^(exit|api error)/.test(x));
-  // Save first: a bug in a grader must not lose a finished run. --regrade picks it up.
+  // Save first, as not graded yet: neither Ctrl-C nor a bug in a grader may lose the work or pass it off as finished.
+  run.valid = false;
   const save = () => writeFileSync(file, JSON.stringify(run, null, 2));
   save();
-  if (s.judged) {
-    const { answers, costUsd } = await judge(judgeText ?? run.texts.join('\n\n'), s.judged);
-    run.judgeUsd += costUsd;
-    for (const q of s.judged) {
-      if (answers[q.id]) run.checks.push({ id: q.id, kind: q.kind, pass: answers[q.id].yes, detail: answers[q.id].quote, judged: true });
-      else run.checks.push({ id: q.id, kind: 'none', pass: null, detail: '', judged: true });
-    }
-  }
-  try { run.checks.push(...finalChecks(s, ws, run)); } catch (e) { run.valid = false; run.gradeError = e.stack; }
-  const { files, lines } = changes(ws);
-  Object.assign(run, { files, lines });
+  run.judgeText = judgeText ?? run.texts.join('\n\n');
+  await gradeRun(s, ws, run);
   save();
   const failed = run.checks.filter((c) => c.pass === false);
   console.log(`${failed.length ? '✗' : '✓'} ${id}: ${run.checks.length - failed.length}/${run.checks.length} · $${run.costUsd.toFixed(2)}${run.costUnknown ? '+' : ''} · ${(run.durationMs / 60000).toFixed(1)} min${run.valid ? '' : ` · INVALID ${run.gradeError ?? run.stops.at(-1)}`}${failed.map((c) => `\n    ${c.kind}: ${c.id}`).join('')}`);
@@ -101,19 +106,19 @@ if (o.regrade) {
     const run = JSON.parse(readFileSync(join(out, 'runs', f), 'utf8'));
     const s = scenarios.find((x) => x.id === run.scenario);
     if (!s || !existsSync(run.root ?? '')) continue;
+    if (run.input !== inputHash(s)) { console.log(`${run.id}: skipped, its ticket or project has changed since`); continue; }
     const ws = { root: run.root, repo: join(run.root, 'repo'), base: run.base };
     const old = new Map(run.checks.map((c) => [c.id, c.pass]));
-    const fresh = finalChecks(s, ws, run);
-    run.checks = [...run.checks.filter((c) => !c.final), ...fresh];
-    if (run.gradeError) { delete run.gradeError; run.valid = !run.outside.length; }
-    const changed = fresh.filter((c) => old.get(c.id) !== c.pass).map((c) => `${c.id}: ${old.get(c.id) ?? 'new'} → ${c.pass}`);
+    await gradeRun(s, ws, run);
+    const changed = run.gradeError ? [run.gradeError] : run.checks.filter((c) => old.get(c.id) !== c.pass).map((c) => `${c.id}: ${old.get(c.id) ?? 'new'} → ${c.pass}`);
     writeFileSync(join(out, 'runs', f), JSON.stringify(run, null, 2));
     console.log(`${run.id}: ${changed.join('; ') || 'no change'}`);
   }
   console.log(`Report: ${writeReport(out)}`);
 } else if (o.worker) {
-  const [arm, trial] = o.worker.split(':');
-  await runOne(scenarios[0], arm, Number(trial));
+  // The parent names the run, so an update of the CLI or the kit halfway can't rename it.
+  const [arm, trial, id] = o.worker.split(':');
+  await runOne(scenarios[0], arm, Number(trial), id);
 } else {
   const queue = [];
   for (let t = 1; t <= Number(o.trials); t++) for (const s of scenarios) for (const arm of o.arms.split(',')) queue.push([s, arm, t]);
@@ -127,7 +132,7 @@ if (o.regrade) {
       if (done(file)) { console.log(`= ${s.id} ${arm} ${t} (already done)`); continue; }
       if (spent >= Number(o['max-usd'])) { console.log(`- skipped ${s.id} ${arm} ${t}: total budget reached`); continue; }
       // Each run gets its own process: grading is synchronous and must not stall another agent's output.
-      const args = [import.meta.filename, '--worker', `${arm}:${t}`, '--only', s.id, '--model', o.model, '--out', out, '--max-usd-per-run', o['max-usd-per-run'], ...(o.scenarios ? ['--scenarios', o.scenarios] : [])];
+      const args = [import.meta.filename, '--worker', `${arm}:${t}:${runId(s, arm, t)}`, '--only', s.id, '--model', o.model, '--out', out, '--max-usd-per-run', o['max-usd-per-run'], ...(o.scenarios ? ['--scenarios', o.scenarios] : [])];
       rmSync(file, { force: true });
       rmSync(file.replace(/json$/, 'jsonl'), { force: true });
       const code = await new Promise((r) => spawn(process.execPath, args, { stdio: ['ignore', 'inherit', 'inherit'] }).on('close', r));

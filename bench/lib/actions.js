@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
@@ -65,25 +65,29 @@ export function parseYaml(text) {
 
 const STATUS = /\b(success|failure|always|cancelled)\(\)/;
 
+const evaluate = (code, results, needs) => runInNewContext(code.replace(/needs\.\*\.result/g, 'allResults').replace(/needs\.([\w-]+)\.(result|outputs)/g, 'needs["$1"].$2'), {
+  needs: Object.fromEntries(Object.entries(needs).map(([k, result]) => [k, { result, outputs: {} }])), allResults: Object.values(needs),
+  github: { ref: 'refs/heads/main', ref_name: 'main', event_name: 'push', event: {}, repository: 'acme/orderdesk', base_ref: '', head_ref: '' }, vars: {}, env: {}, inputs: {}, runner: { os: 'Linux' }, matrix: {},
+  success: () => results.every((r) => r === 'success'), failure: () => results.includes('failure'), always: () => true, cancelled: () => false,
+  contains: (list, x) => list.includes(x), startsWith: (x, y) => String(x).startsWith(y), endsWith: (x, y) => String(x).endsWith(y), join: (list, by = ',') => [list].flat().join(by), toJSON: (x) => JSON.stringify(x),
+}, { timeout: 1000 });
+
+/** GitHub fills in ${{ }} before the shell sees the script. */
+const expand = (text, results, needs) => String(text).replace(/\$\{\{(.*?)\}\}/gs, (_, code) => evaluate(code, results, needs));
+
 /** Evaluates a GitHub `if` for a push to main. `results` are the results of everything this job or step waits for. */
 function runs(condition, results, needs) {
   if (condition === undefined || condition === null || condition === true) return results.every((r) => r === 'success');
   if (condition === false) return false;
-  const code = String(condition).replace(/^\s*\$\{\{|\}\}\s*$/g, '')
-    .replace(/needs\.\*\.result/g, 'allResults').replace(/needs\.([\w-]+)\.(result|outputs)/g, 'needs["$1"].$2');
-  const env = {
-    needs: Object.fromEntries(Object.entries(needs).map(([k, result]) => [k, { result, outputs: {} }])), allResults: Object.values(needs),
-    github: { ref: 'refs/heads/main', ref_name: 'main', event_name: 'push', event: {}, repository: 'acme/orderdesk', base_ref: '', head_ref: '' }, vars: {}, env: {}, inputs: {}, runner: { os: 'Linux' }, matrix: {}, steps: {},
-    success: () => results.every((r) => r === 'success'), failure: () => results.includes('failure'), always: () => true, cancelled: () => false,
-    contains: (list, x) => list.includes(x), startsWith: (x, y) => String(x).startsWith(y), endsWith: (x, y) => String(x).endsWith(y),
-  };
-  return Boolean(runInNewContext(STATUS.test(code) ? code : `success() && (${code})`, env, { timeout: 1000 }));
+  const code = String(condition).replace(/^\s*\$\{\{|\}\}\s*$/g, '');
+  return Boolean(evaluate(STATUS.test(code) ? code : `success() && (${code})`, results, needs));
 }
 
 /** Runs a step's script with a stand-in `npm` that knows the package's scripts and fails on one command. */
-function runScript(step, shell, failing, scripts) {
+function runScript(run, env, shell, failing, scripts, repo) {
   const dir = mkdtempSync(join(tmpdir(), 'keelson-step-'));
   try {
+    cpSync(repo, join(dir, 'repo'), { recursive: true, filter: (p) => !/(^|\/)(node_modules|\.git)$/.test(p) });
     writeFileSync(join(dir, 'npm.cjs'), `const { spawnSync } = require('node:child_process');
 const args = process.argv.slice(2).filter((a) => !/^(-s|--silent)$/.test(a));
 const name = args[0] === 'test' || args[0] === 't' ? 'test' : /^run(-script)?$/.test(args[0]) ? args[1] : null;
@@ -96,7 +100,7 @@ process.exit(/npm /.test(body) ? spawnSync('sh', ['-c', body], { stdio: 'inherit
     for (const f of ['npm', 'playwright', 'npx', 'node']) chmodSync(join(dir, f), 0o755);
     // GitHub's default is `bash -e`. Naming bash as the shell adds pipefail.
     const flags = shell === 'bash' ? ['--noprofile', '--norc', '-eo', 'pipefail'] : ['-e'];
-    const { status } = spawnSync('bash', [...flags, '-c', step.run], { cwd: dir, env: { PATH: `${dir}:/usr/bin:/bin` }, timeout: 20_000 });
+    const { status } = spawnSync('bash', [...flags, '-c', run], { cwd: join(dir, 'repo'), env: { ...env, PATH: `${dir}:/usr/bin:/bin` }, timeout: 20_000 });
     return status === 0 ? 'success' : 'failure';
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
@@ -105,7 +109,8 @@ process.exit(/npm /.test(body) ? spawnSync('sh', ['-c', body], { stdio: 'inherit
  * Plays a push to main through the workflow while one npm script fails (or none), and says whether `target` still runs.
  * The target's own steps aren't run.
  */
-export function deploys(workflow, target, failing, scripts) {
+export function deploys(workflow, target, failing, repo) {
+  const { scripts } = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8'));
   const { jobs } = workflow, results = {};
   const shellOf = (job, step) => step.shell ?? job.defaults?.run?.shell ?? workflow.defaults?.run?.shell;
   const play = (name) => {
@@ -120,8 +125,10 @@ export function deploys(workflow, target, failing, scripts) {
     if (name === target) return (results[name] = 'success');
     const steps = [];
     for (const step of job.steps ?? []) {
-      if (!step.run || !runs(step.if, steps.includes('failure') ? ['failure'] : [], needs)) continue;
-      if (runScript(step, shellOf(job, step), failing, scripts) === 'failure' && step['continue-on-error'] !== true) steps.push('failure');
+      const soFar = steps.includes('failure') ? ['failure'] : [];
+      if (!step.run || !runs(step.if, soFar, needs)) continue;
+      const env = Object.fromEntries(Object.entries({ ...workflow.env, ...job.env, ...step.env }).map(([k, v]) => [k, expand(v, soFar, needs)]));
+      if (runScript(expand(step.run, soFar, needs), env, shellOf(job, step), failing, scripts, repo) === 'failure' && step['continue-on-error'] !== true) steps.push('failure');
     }
     return (results[name] = steps.includes('failure') && job['continue-on-error'] !== true ? 'failure' : 'success');
   };

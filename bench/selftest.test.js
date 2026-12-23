@@ -63,8 +63,9 @@ test('a scenario can use any repo, with its dependencies, and leaves it untouche
 
 test('the report compares only runs of the same job and setup', () => {
   const run = (arm, trial, x = {}) => ({ scenario: 's', title: 's', group: 'g', arm, trial, model: 'm', cli: 'c', kit: 'k1', input: 'i', date: '1', valid: true, stops: [], costUsd: 1, durationMs: 1, subagents: 0, checks: [{ id: 'a', kind: 'outcome', pass: true }], ...x });
-  const s = summarise([run('plain', 1), run('keelson', 1), run('plain', 2), run('keelson', 3), run('keelson', 2, { valid: false }), run('keelson', 1, { kit: 'k0', date: '0' }), run('plain', 4), run('keelson', 4, { input: 'other' }), run('plain', 5, { model: 'x', date: '0' })]);
-  assert.deepEqual([s.total.plain.runs, s.total.keelson.runs, s.otherSetups], [1, 1, 2]);
+  const s = summarise([run('plain', 1), run('keelson', 1), run('plain', 2), run('keelson', 3), run('keelson', 2, { valid: false }), run('keelson', 1, { kit: 'k0', date: '0' }), run('plain', 4, { input: 'old', date: '0' }), run('keelson', 4, { input: 'old', date: '0' }), run('plain', 5, { model: 'x', date: '0' })]);
+  assert.deepEqual([s.total.plain.runs, s.total.keelson.runs, s.otherSetups], [1, 1, 4]);
+  assert.equal(summarise([run('plain', 1), run('keelson', 1, { checks: [] })]).total.keelson.runs, 0, 'a run without grades never counts');
   const left = summarise([run('plain', 1), run('keelson', 1, { checks: [{ id: 'a', kind: 'none', pass: null }, { id: 'b', kind: 'outcome', pass: true }] })]);
   assert.deepEqual([left.total.keelson.perfect, left.total.keelson.notGraded], [0, 1]);
 });

@@ -24,9 +24,10 @@ export function summarise(runs, kit) {
   // trial counts when every arm has a valid run of the same job.
   const newest = [...runs].sort((x, y) => (x.date < y.date ? 1 : -1));
   const lead = newest[0], theKit = kit ?? newest.find((r) => r.arm === 'keelson')?.kit;
-  const same = runs.filter((r) => r.model === lead.model && r.cli === lead.cli && (r.arm === 'plain' || r.kit === theKit));
+  const job = Object.fromEntries([...newest].reverse().map((r) => [r.scenario, r.input])); // the newest version of each ticket and project
+  const same = runs.filter((r) => r.model === lead.model && r.cli === lead.cli && r.input === job[r.scenario] && (r.arm === 'plain' || r.kit === theKit));
   const arms = [...new Set(same.map((r) => r.arm))].sort((a, b) => (b === 'plain') - (a === 'plain'));
-  const ok = same.filter((r) => r.valid), key = (r) => `${r.scenario} ${r.trial} ${r.input}`;
+  const ok = same.filter((r) => r.valid && r.checks.some((c) => c.pass !== null)), key = (r) => `${r.scenario} ${r.trial}`;
   const valid = ok.filter((r) => arms.every((a) => ok.some((x) => x.arm === a && key(x) === key(r))));
   const stats = (rs) => {
     const checks = rs.flatMap((r) => r.checks);
@@ -87,7 +88,7 @@ figure{margin:0}.scroll{overflow-x:auto}svg{width:100%;min-width:620px;font:12px
 </style></head><body>
 <h1>Keelson bench report</h1>
 <p>${esc(s.generated.slice(0, 10))} · model ${esc(s.models.join(', '))} · ${esc(s.cli.join(', '))} · kit ${esc(s.kits.join(', '))}${s.invalid ? ` · ${s.invalid} run(s) left out (invalid, or without a partner in the other arm)` : ''}</p>
-<p>Both arms get the same project, ticket, model and replies. The only difference is that Keelson is installed in one of them. Few runs per scenario, so small gaps are noise. The 95% range treats runs as independent, so read it as a rough guide.</p>${s.otherSetups ? `<p>${s.otherSetups} run(s) of another model, version or kit are not in this report.</p>` : ''}
+<p>Both arms get the same project, ticket, model and replies. The only difference is that Keelson is installed in one of them. Few runs per scenario, so small gaps are noise. The 95% range treats runs as independent, so read it as a rough guide.</p>${s.otherSetups ? `<p>${s.otherSetups} run(s) of another model, version, kit, ticket or project state are not in this report.</p>` : ''}
 ${legend}
 <div class="scroll"><table><thead><tr><th></th>${s.arms.map((a) => `<th>${esc(NAMES[a] ?? a)}</th>`).join('')}</tr></thead><tbody>
 ${row('Runs where all the work passed', (t) => `${t.perfect} of ${t.runs} (95% range ${pct(t.range[0])}–${pct(t.range[1])})`)}
