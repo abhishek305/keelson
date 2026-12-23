@@ -27,6 +27,9 @@ AI coding agents are fast but drift: they assume instead of asking, invent APIs,
 - **Smallest correct change.** Diffs touch only what the acceptance criteria need; reviewers flag unrequested refactors, options and extras, which become follow-ups instead of patchwork.
 - **Self-improving rules.** Corrections become one-line rules (personal or team) after you approve them, and load next session. Only lessons proven by a check (failed before the fix, passes after) become rules.
 - **Measures and tunes itself.** Every T2/T3 slice is logged in a run ledger (model tier, tokens or tool calls, retries, first-pass or not, tests run and their time). Each slice runs only the tests that prove it, and the full suite runs once per wave. After each wave an efficiency retro proposes at most one change backed by numbers, such as a different tier for a kind of slice. The change is trialled on the next 3 slices, then kept or reverted by measurement in `.keelson/memory/project/efficiency.md`. The arithmetic is done by a zero-dependency script (`node .keelson/scripts/metrics.js`), not by the model, and in Claude Code a hook measures each sub-agent's real tokens, tool calls and time. It never trades tests or reviews for speed.
+- **Set up once, then just talk.** One command, no modes to learn. Keelson drafts its own project notes, pipeline map and starter rules from your repo, for one approval.
+- **The right proof for each kind of work.** Features, bug fixes, dependency upgrades, migrations and incidents each follow their own line: a security upgrade gets its breaking changes and reachability checked, a migration gets its way back tested, an incident gets the harm stopped first.
+- **Doesn't stop at merge.** For work that gets deployed, Keelson agrees at planning time what "healthy" means, then checks production after you merge. Missing data is reported as "can't tell", never as healthy.
 - **Mentor mode.** Every decision comes with an "explain it simply" note you can repeat to your team.
 
 ## Quick start
@@ -44,7 +47,9 @@ Or non-interactively:
 npx github:abhishek305/keelson init --tools claude-code,codex,opencode,cursor --profile node-fullstack --yes
 ```
 
-Then review the changes (`git diff`), commit them, start your agent and say: *"Read AGENTS.md and confirm which Keelson files you loaded."*
+Then review and commit the changes (`git diff`), open your agent and **say what you want to work on**. That's all the setup there is. The first time Keelson plans something in the repo, it reads the code, drafts the project notes, a map of your CI/CD pipeline and 3–5 team rules, and asks you to approve them in one reply. A quick fix is done first; it then offers once.
+
+With `--yes` and no `--tools`, it sets up the tools it finds in the repo, or Claude Code, Codex, OpenCode and Cursor if it finds none.
 
 ### All the ways to use it
 
@@ -79,7 +84,7 @@ You talk to it normally. It picks a **mode** and says which one:
 | "That's wrong" | **Learn**: fixes it, logs a lesson, proposes one rule |
 | The same failure twice, "make this repo agent-ready", or a cleanup sweep | **Harness**: names what was missing (context, map, legibility, check, tool, spec) and proposes the smallest fix; turns rules that keep breaking into checks whose errors say how to fix them; grades areas and proposes small cleanup PRs. Humans still merge |
 
-Planning and building stop at gates (G1 spec → G2 plan → G3 stories → G4 each slice → G5 independent review → G6 local CI + PR → G7 E2E evidence → G8 you merge). Independent reviewers follow your repo's `REVIEW.md` (what to flag, severity, what to skip), read from the base branch so a change can't rewrite its own review.
+Planning and building stop at gates (G1 spec → G2 plan → G3 stories → G4 each slice → G5 independent review → G6 local CI + PR → G7 E2E evidence → G8 you merge). For deployed work it then checks, read-only, that the change is live and healthy, against limits you agreed in the plan, and says HEALTHY, UNHEALTHY or CAN'T TELL. You deploy and you roll back. Independent reviewers follow your repo's `REVIEW.md` (what to flag, severity, what to skip), read from the base branch so a change can't rewrite its own review.
 
 ### Roles and models
 
@@ -122,7 +127,7 @@ Everything is plain Markdown, so every tool gets the persona, modes, gates and p
 | Persona | `CLAUDE.md` → `AGENTS.md` | `AGENTS.md` | `AGENTS.md` | `AGENTS.md` + rule | `AGENTS.md` + pointer | `GEMINI.md` pointer | instructions |
 | Playbooks | `.keelson/` | `.keelson/` + skill | `.keelson/` | `.keelson/` | `.keelson/` | `.keelson/` | knowledge files |
 | Sub-agents with pinned models | ✓ | fresh session | ✓ (`mode: subagent`) | fresh chat | fresh chat | fresh session | fresh chat |
-| Guard hooks (secrets, force-push, destructive SQL) | ✓ | – | – | – | – | – | – |
+| Guard hooks (secrets, force-push, destructive SQL, new git remotes and whole-repo pushes, deploys and rollbacks) | ✓ | – | – | – | – | – | – |
 | 85% context handoff | automatic | self-detected | self-detected | you watch the meter | self-detected | self-detected | self-detected |
 | Run-ledger numbers (tokens, tool calls, time per sub-agent) | measured by hook | reported by the agent | reported by the agent | reported by the agent | reported by the agent | reported by the agent | pasted by you |
 | Auto-resume after handoff | `SessionStart` hook | `AGENTS.md` rule | rule + `opencode.json` | rule | rule | rule | paste the handoff |
@@ -133,7 +138,7 @@ Everything is plain Markdown, so every tool gets the persona, modes, gates and p
 
 - **Models:** edit `.keelson/models.yaml`, then `npx github:abhishek305/keelson update`. Playbooks only ever say *planner*, *builder* and *reviewer*. Run your main session on the planner model at medium effort for big work. Optional `max_turns` per agent sets a hard stop (Claude Code `maxTurns`).
 - **Stack:** `npx github:abhishek305/keelson profiles` lists profiles (`generic`, `node-fullstack`, `python-backend`). `generic` learns the stack from your repo. New profiles are very welcome.
-- **Team memory:** add 3–5 real facts to `.keelson/memory/team-rules.md` on day one (test command, data access pattern, error type). Corrections add more over time, through PRs.
+- **Team memory:** Keelson drafts the project notes and 3–5 starter rules from your repo for you to approve (say "learn this project" to start it yourself). Corrections add more over time, through PRs.
 - **Personal rules:** copy `.keelson/memory/local/*.example.md` (gitignored).
 
 ## What's new

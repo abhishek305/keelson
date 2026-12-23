@@ -13,6 +13,9 @@ rows=""
 [ -f "$reg" ] && rows=$(grep -E '^\|' "$reg" | grep -viE '^\|[[:space:]]*Task[[:space:]]*\||^\|[-[:space:]|]+\|$' \
        | grep -iE '\|[[:space:]]*(handed-off|active|resumed[^|]*)[[:space:]]*\|')
 
+watching=""
+[ -f "$reg" ] && watching=$(awk -F'|' '/^\|/ { s = tolower($4); gsub(/[ \t`*]/, "", s); if (s ~ /^watching/) print }' "$reg")
+
 field() { echo "$1" | awk -F'|' -v n="$2" '{gsub(/^[ \t`]+|[ \t`]+$/, "", $(n+1)); print $(n+1)}'; }
 mine=""; others=""
 [ -n "$rows" ] && while IFS= read -r r; do
@@ -41,7 +44,18 @@ elif [ -n "$others" ]; then
 fi
 if [ "$src" != "compact" ]; then
   [ -n "$msg" ] && msg+=$'\n'
-  msg+="ROUTE (Keelson): size every new task yourself per .keelson/playbooks/route.md (T0 answer, T1 small, T2 feature, T3 epic or risky), state the tier and model plan in one line, and start. T2/T3 run spec-driven automatically: plan on the planner tier (delegate to the architect sub-agent if this session isn't on it), product-manager for T3 requirements, test-engineer writes failing tests first, implementers on the builder tier. An epic link or key, or an epic with stories, starts Epic mode (.keelson/playbooks/epic.md) automatically. No T2/T3 code before Ready: high (route.md section 5). Models in .keelson/models.yaml."
+  msg+="ROUTE (Keelson): size every new task yourself per .keelson/playbooks/route.md (T0 answer, T1 small, T2 feature, T3 epic or risky), state the tier, line (feature, bugfix, dependency, migration, incident: .keelson/playbooks/factory.md section 5) and model plan in one line, and start. T2/T3 run spec-driven automatically: plan on the planner tier (delegate to the architect sub-agent if this session isn't on it), product-manager for T3 requirements, test-engineer writes failing tests first, implementers on the builder tier. An epic link or key, or an epic with stories, starts Epic mode (.keelson/playbooks/epic.md) automatically. No T2/T3 code before Ready: high (route.md section 5). Models in .keelson/models.yaml."
+fi
+if [ "$src" != "compact" ] && [ -n "$watching" ]; then
+  msg+=$'\n\n'"WATCHING (Keelson): merged work waiting for its production check. If a check is due, say so in one line and run the read-only check per .keelson/playbooks/factory.md section 4, after the engineer's current request. Never deploy or roll back yourself."
+  while IFS= read -r r; do msg+=$'\n'"- $(field "$r" 1): $(field "$r" 5) (handoff: $(field "$r" 4))"; done <<< "$watching"
+fi
+# Learned = the file has anything beyond its seeded header and comment.
+learned() { [ -f "$1" ] && grep -vE '^[[:space:]]*$|^#|^Team-shared\.|^<!--' "$1" | grep -q .; }
+ctxf=".keelson/memory/project/context.md"
+if [ "$src" != "compact" ] && [ -d .keelson ] && ! learned "$ctxf" \
+   && ! grep -qiE "don.{1,3}t offer to learn this project" .keelson/memory/local/my-rules.md 2>/dev/null; then
+  msg+=$'\n\n'"FIRST RUN (Keelson): this project hasn't been learned yet. T0/T1: do the task first, then offer once to learn the project. T2/T3: learn it as part of planning and show the draft at G1. See .keelson/playbooks/factory.md section 1."
 fi
 [ -z "$msg" ] && exit 0
 jq -n --arg m "$msg" '{hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $m}}'
