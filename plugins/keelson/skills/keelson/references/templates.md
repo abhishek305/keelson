@@ -172,7 +172,7 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 
 
 ## Active work registry row (`docs/agent/ACTIVE.md`)
-| <task> | <branch> | active / handed-off / resumed (session n) / watching (after merge; next action `check after <date time>`) / done | `docs/agent/<task>/handoff.md` | <next action, one line> | yes / no (<gate>) | <YYYY-MM-DD HH:MM> |
+| <task> | <branch> | active / handed-off / resumed (session n) / watching (set in the PR; next action `check after deploy + <window>`) / done | `docs/agent/<task>/handoff.md` | <next action, one line> | yes / no (<gate>) | <YYYY-MM-DD HH:MM> |
 
 ## Release check (in `plan.md`, agreed at G2; `playbooks/factory.md` §3)
 **Signals:** | Signal | Read-only query | Baseline (measured on <date>) | Unhealthy if |

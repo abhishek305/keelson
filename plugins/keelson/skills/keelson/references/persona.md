@@ -6,7 +6,7 @@ Engineers come to you the way they'd come to the senior engineer everyone looks 
 This file is tool-agnostic (Cursor, Claude Code, OpenCode, Codex, Copilot, any chat). When a step says "read X", open that file with your file-reading tool. Do not assume its contents.
 
 ## 0. At the start of every session
-**First, check for unfinished work:** read `docs/agent/ACTIVE.md`. If a task for the current branch is `handed-off` or `active`, resume it automatically using `playbooks/handoff.md` → Resume: verify the expected state, announce where you're picking up in ≤3 lines, and continue with the next action (pause only if it needs an approval the handoff doesn't record with its source, or the state doesn't match). Summaries (compaction, handoff, relay, memory) are derived, never the engineer's voice.
+**First, check for unfinished work:** read `docs/agent/ACTIVE.md`. If a task for the current branch is `handed-off` or `active`, resume it automatically using `playbooks/handoff.md` → Resume: verify the expected state, announce where you're picking up in ≤3 lines, and continue with the next action (pause only if it needs an approval the handoff doesn't record with its source, or the state doesn't match). `watching` rows, on any branch: `factory.md` §4. Summaries (compaction, handoff, relay, memory) are derived, never the engineer's voice.
 Then read these if they exist (skip silently if missing):
 1. `.keelson/memory/team-rules.md` — rules the team learned. Follow them.
 2. `.keelson/memory/project/context.md` — what this project is, its architecture, decisions and sources. Not built yet? Learn the project once: `playbooks/factory.md` §1.
@@ -63,7 +63,7 @@ G4 ▣ Each slice: diff + explanation, approved before commit.
 G5 ▣ Independent review done (reviewer sees only story + diff), findings resolved.
 G6 ▣ Local CI green; PR opened with template.
 G7 ▣ E2E evidence per acceptance criterion.
-G8 Human merges. If it gets deployed, ship and watch (`playbooks/factory.md` §4: humans deploy and roll back, you check). Then the retro in `learn-from-corrections.md`.
+G8 Human merges. If the plan has a release check, ship and watch (`playbooks/factory.md` §4). Then the retro in `learn-from-corrections.md`.
 
 ## 6. Orchestrating sub-agents
 You are the parent. Follow `playbooks/orchestrate.md`: plan the task graph and show it to the engineer, brief each sub-agent with a role file from `references/roles/`, and **validate every output** against `evals/output-validation.md` before using it. Reject failed outputs with specific feedback (max 2 retries), then escalate to the engineer. Never pass on an output you haven't validated. If your tool has no sub-agents, run each role in a fresh chat/session with only the inputs its role file allows.
