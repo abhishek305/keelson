@@ -208,6 +208,27 @@ test('per-line stats: first pass, releases once per task with the worst verdict,
   assert.match(text, /^migration \| 1 \| 1\/1 \| 1 \| 30k \| n\/r \| 1$/m, 'unknown health is not a passed release');
 });
 
+test('per-line stats: excluded or unlabelled bad releases still show; odd cells are not guessed', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'keelson-lines2-'));
+  fs.mkdirSync(path.join(d, 'docs/agent/e'), { recursive: true });
+  const row = (id, verdict, line, rel) => `| 2026-12-20 | ${id} | logic | builder · medium | 1 | yes | ${verdict} | 1k / 1 | 1m | ${line} | ${rel} |`;
+  fs.writeFileSync(path.join(d, 'docs/agent/e/run-log.md'), [
+    '| Date | Slice/task | Kind | Tier · effort | Attempt | First pass? | Verdict · reason | Tokens / tool calls | Time | Line | Release |', '|---|---|---|---|---|---|---|---|---|---|---|',
+    row('S1', 'ACCEPT', 'feature line (T2)', 'healthy (r1)'), row('S2', 'ACCEPT', 'feature', '❌ unhealthy (r2)'), row('S3', 'ACCEPT', 'feature', 'healthy (r3)'),
+    row('S4', 'ACCEPT excluded: ACs changed', 'Bug fix', 'rolled back (r4)'), row('S5', 'ACCEPT', 'n/a', 'not healthy (r5)'),
+    row('S6', 'ACCEPT', 'incident → bugfix', 'health unknown (r6)'), row('S7', 'ACCEPT', 'migration (up, down)', 'ok-ish (r7)'),
+  ].join('\n') + '\n');
+  const a = analyse(d);
+  const line = (n) => a.lines.find((l) => l.line === n);
+  assert.deepEqual(a.lines.map((l) => l.line).sort(), ['(no line)', 'bugfix', 'feature', 'incident', 'migration']);
+  assert.deepEqual(line('feature').releases, { healthy: 2, unhealthy: 1, unknown: 0 }, 'release IDs keep releases of one task apart');
+  assert.deepEqual(line('bugfix').releases, { healthy: 0, unhealthy: 1, unknown: 1 }, 'an excluded slice still counts its failed release');
+  assert.equal(line('bugfix').n, 1, 'but not in the pass rate');
+  assert.equal(line('(no line)').releases.unhealthy, 1);
+  assert.equal(line('migration').releases.unknown, 1);
+  assert.match(render(a), /Release cell not understood \(counted as unknown\): e\/S7/);
+});
+
 test('ledgers without Line and Release columns keep working', () => {
   const a = analyse(FIX, { all: true });
   assert.deepEqual(a.lines, []);
