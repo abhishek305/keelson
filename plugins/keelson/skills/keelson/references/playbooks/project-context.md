@@ -1,6 +1,6 @@
 # Project Context (learn the project, then work through the ideas in it)
 
-Use when the engineer shares a Confluence page, Google Doc, Notion page, notes, or feedback about the project — or says "understand this project first".
+Use when the engineer shares a Confluence page, Google Doc, Notion page, notes, or feedback about the project — or says "understand this project first". For a first draft from the repo alone, with a pipeline map and starter team rules, use `factory.md` §1.
 Outputs: `.keelson/memory/project/context.md` (what the project is) and `.keelson/memory/project/ideas.md` (the ideas/feedback and what we decided). Both are team-shared and change through PRs.
 
 ## 1. Get the source (never guess its contents)
@@ -19,6 +19,7 @@ Write `context.md` using the "Project context" template in `templates.md`:
 - Data: stores, key tables/collections, pipelines, Cube models, dashboards.
 - Integrations, constraints (compliance, SLOs, cost), decisions (link ADRs).
 - Agent harness: the commands an agent uses to boot, drive, observe and verify the app (`harness.md` §3); list missing ones as open questions.
+- Pipeline: how the repo builds, tests, packages, deploys, monitors and rolls back (`factory.md` §2).
 - **Doc vs code conflicts:** anything the doc says that the code contradicts. Flag it; never silently pick one.
 - Open questions.
 Every fact cites its source (doc link + section, or `file:line`). Mark anything not verified as Inferred.

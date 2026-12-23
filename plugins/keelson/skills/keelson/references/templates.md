@@ -89,6 +89,7 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 **Integrations & constraints:** <compliance, SLOs, cost, dependencies>
 **Decisions:** <ADR links>
 **Agent harness:** | Need (boot / drive UI / logs / metrics / traces / verify) | Command | Source | Missing? |
+**Pipeline:** | Stage (build / test / package / deploy / monitor / alert / roll back) | Tool | Defined in (`file:line`) | How to check it (read-only) | Who can trigger it | (`missing` when not found; `playbooks/factory.md` §2)
 **Doc vs code conflicts:** | Doc says | Code shows (file:line) | Status |
 **Open questions:** | ID | Question | Owner | Status |
 
@@ -171,7 +172,13 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 
 
 ## Active work registry row (`docs/agent/ACTIVE.md`)
-| <task> | <branch> | active / handed-off / resumed (session n) / done | `docs/agent/<task>/handoff.md` | <next action, one line> | yes / no (<gate>) | <YYYY-MM-DD HH:MM> |
+| <task> | <branch> | active / handed-off / resumed (session n) / watching (set in the PR; next action `check after deploy + <window>`) / done / done (health unknown) | `docs/agent/<task>/handoff.md` | <next action, one line> | yes / no (<gate>) | <YYYY-MM-DD HH:MM> |
+
+## Release check (in `plan.md`, agreed at G2; `playbooks/factory.md` §3)
+**Signals:** | Signal | Read-only query | Baseline (measured on <date>) | Unhealthy if |
+**Window:** <e.g. 2 h after deploy> · **Minimum traffic:** <e.g. 500 requests> · **How to see the live version:** <command or URL>
+**Rollback:** <existing way> · **Who can run it:** <name/role> · **Safe after the migration?** yes / no: <why, accepted by>
+**Verdict (after merge):** HEALTHY / UNHEALTHY / CAN'T TELL · <date time> · <query output or link>
 
 ## Plan progress and decision log (end of `plan.md`)
 **Progress:** | Slice | Status (todo / building / review / done / blocked) | Evidence (commit, check output) | Updated |
