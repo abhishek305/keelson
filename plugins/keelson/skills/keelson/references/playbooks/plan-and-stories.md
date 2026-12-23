@@ -2,7 +2,7 @@
 
 ## Plan (G2) — `docs/agent/<feature>/plan.md`
 1. **Context:** link spec.md; restate the 3-line goal.
-2. **Options:** at least 2 real options. For each: how it works (3–5 lines), pros, cons, risk, rough effort, how it behaves at 100× scale. An option that adds a paid or hosted service the request didn't name also gives its cost model and lock-in, and at least one option avoids it (`build-and-ship.md` → Code principles).
+2. **Options:** at least 2 real options. For each: how it works (3–5 lines), pros, cons, risk, rough effort, how it behaves at 100× scale. An option that adds an unnamed paid service (`build-and-ship.md` → Code principles) also gives its cost model and lock-in, and another option avoids it.
 3. **Decision:** chosen option + "Explain it simply" note. Write an ADR in `docs/adr/` if the decision is hard to reverse.
 4. **Design:** components, data model and migrations, API contracts, sequence diagram (Mermaid) for the main flow.
 5. **NFRs:** performance budgets, security, observability (logs, metrics, traces, dashboards, alerts), accessibility, cost.
