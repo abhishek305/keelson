@@ -61,9 +61,9 @@ For T2/T3 work that will be deployed, the plan gains a short **release check**, 
    - **HEALTHY:** every signal is within its limit, with enough traffic.
    - **UNHEALTHY:** a limit was crossed. Recommend rollback or fix-forward with reasons. The engineer decides and runs it. Then start the incident line.
    - **CAN'T TELL:** no access, no data, too little traffic, or a failed query. Say what is missing. **Never round this up to healthy.**
-4. **Close the loop.** Run the retro after the verdict. If there is no release check, run it straight after merge, as today. If the verdict stays CAN'T TELL, the engineer can close the task as `closed, health unknown`; the retro then runs and the ledger records `unknown`, never healthy. A production failure traced to a slice sets its `First pass?` to `no`, extending the existing "failure found later" rule in `efficiency.md` §1.
+4. **Close the loop.** Run the retro after the verdict. If there is no release check, run it straight after merge, as today. If the verdict stays CAN'T TELL, the engineer can close the task as `done (health unknown)`; the retro then runs and the ledger records `unknown`, never healthy. A production failure traced to a slice sets its `First pass?` to `no`, extending the existing "failure found later" rule in `efficiency.md` §1.
 
-A session can't wait hours for a window to pass. The task stays in `docs/agent/ACTIVE.md` with status `watching` and a "check after" time, and the next session picks it up. Without read access to production, the agent gives the engineer the queries to run and paste back.
+A session can't wait hours for a window to pass. The PR itself carries the task's row in `docs/agent/ACTIVE.md` with status `watching` and when to check, so after the merge the next session on any branch picks it up. Without read access to production, the agent gives the engineer the queries to run and paste back.
 
 Work that is never deployed (docs, internal tooling) skips this step. For a published package, "live" means the released version contains the commit. In Epic mode, the check runs once per release, not once per story, and the epic is reported as done only with its latest verdict stated.
 

@@ -35,14 +35,14 @@ Prefer **pointers to files** (spec.md, plan.md, ideas.md, run-log.md, research b
 
 ## 4. Resume (automatic, in the new session)
 The new session picks up by itself; the engineer doesn't need to explain anything.
-1. **Find it:** at session start, read `docs/agent/ACTIVE.md`. (Claude Code's SessionStart hook also injects the resume point.) Pick the row for the current git branch with status `handed-off` or `active`. If there are several and the branch doesn't decide it, ask which one (one question). If the engineer named a handoff, use that.
+1. **Find it:** at session start, read `docs/agent/ACTIVE.md`. (Claude Code's SessionStart hook also injects the resume point.) Pick the row for the current git branch with status `handed-off` or `active` (or `watching`, if its PR isn't merged yet). If there are several and the branch doesn't decide it, ask which one (one question). If the engineer named a handoff, use that.
 2. **Load lean** (target: the first action starts within ~3% of the context window): read the ▶ RESUME POINT (the SessionStart hook may already have injected it; don't read it twice), then the rest of the handoff, then only the **Load only** files. Don't open `handoff-history.md`, the whole plan, or memory files beyond their summaries unless the next action needs them.
 3. **Verify the expected state:** branch, HEAD, uncommitted files, and the "Start with" command. Match → continue. Mismatch (someone committed, files changed, tests differ) → say exactly what differs and ask before continuing.
 4. **Announce in ≤3 lines and continue in the same reply:**
    > Resuming <task> from session <n>. Done: <last completed>. Now: <next action>.
    If **Next step approved? = yes**, start the next action immediately. If **no**, present what's needed for that gate and wait.
 5. **Update the registry:** status `resumed (session n+1)`; add a Session log row in the handoff. Keep the RESUME POINT updated as you go (at every gate and step), so the next handoff is always ready.
-6. **When the task is done** (merged, any release check closed, and retro done): status `done` in ACTIVE.md.
+6. **When the task is done** (merged, any release check closed, and retro done): status `done` in ACTIVE.md, or `done (health unknown)` if the engineer closed it without a verdict.
 7. **`watching` rows** (merged, being checked in production) apply on any branch. If the check is due, say so in one line and run the check (`factory.md` §4), after the engineer's current request if they have one.
 Non-negotiables still apply: resuming never skips an approval the handoff doesn't record.
 
