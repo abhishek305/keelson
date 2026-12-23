@@ -131,9 +131,9 @@ function lineNames(s) {
  *  Several releases in one task carry an ID: "healthy (r2)". */
 function releaseOf(s) {
   const t = norm(s).replace(/’/g, "'");
-  if (!t || /^(n\s*\/\s*[ar]|[-–—]+|not deployed|not checked( yet)?|pending|watching)$/.test(t)) return null;
-  const id = (t.match(/\(([^)]+)\)/) || [])[1] || '';
-  if (/\b(unhealthy|not healthy|rolled back)\b/.test(t)) return { verdict: 'unhealthy', id };
+  if (!t || /^([-–—]+\s*\(|not (yet )?(live|deployed|checked))/.test(t) || /^(n\s*\/\s*[ar]|[-–—]+|not deployed|not checked( yet)?|pending|watching)$/.test(t)) return null;
+  const id = (t.match(/\((r?\d[\w.]*)\)/) || [])[1] || ''; // only ID-like text; other notes in brackets are ignored
+  if (/\bunhealthy\b|\bnot healthy\b|(^|[^t] )rolled back\b/.test(t)) return { verdict: 'unhealthy', id };
   if (/\bunknown\b|can'?t tell/.test(t)) return { verdict: 'unknown', id };
   if (/^[^a-z]*healthy\b/.test(t)) return { verdict: 'healthy', id };
   return { verdict: 'unreadable', id };
@@ -396,4 +396,4 @@ if (require.main === module) {
   process.stdout.write((args.includes('--json') ? JSON.stringify(a, null, 2) : render(a)) + '\n');
 }
 
-module.exports = { analyse, render, parseBaseline, minutes, qty, tables };
+module.exports = { analyse, render, parseBaseline, minutes, qty, tables, releaseOf };

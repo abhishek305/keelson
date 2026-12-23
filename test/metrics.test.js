@@ -226,6 +226,12 @@ test('per-line stats: excluded or unlabelled bad releases still show; odd cells 
   assert.equal(line('bugfix').n, 1, 'but not in the pass rate');
   assert.equal(line('(no line)').releases.unhealthy, 1);
   assert.equal(line('migration').releases.unknown, 1);
+  const { releaseOf } = require('../core/keelson/scripts/metrics.js');
+  assert.deepEqual(releaseOf('healthy (error rate 0.1%)'), { verdict: 'healthy', id: '' });
+  assert.equal(releaseOf('healthy, not rolled back').verdict, 'healthy');
+  assert.equal(releaseOf('rolled back (r2)').verdict, 'unhealthy');
+  assert.equal(releaseOf('— (not deployed)'), null);
+  assert.equal(releaseOf('not live yet'), null);
   assert.match(render(a), /Release cell not understood \(counted as unknown\): e\/S7/);
 });
 
