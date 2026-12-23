@@ -43,9 +43,11 @@ if [ "$src" != "compact" ]; then
   [ -n "$msg" ] && msg+=$'\n'
   msg+="ROUTE (Keelson): size every new task yourself per .keelson/playbooks/route.md (T0 answer, T1 small, T2 feature, T3 epic or risky), state the tier and model plan in one line, and start. T2/T3 run spec-driven automatically: plan on the planner tier (delegate to the architect sub-agent if this session isn't on it), product-manager for T3 requirements, test-engineer writes failing tests first, implementers on the builder tier. An epic link or key, or an epic with stories, starts Epic mode (.keelson/playbooks/epic.md) automatically. No T2/T3 code before Ready: high (route.md section 5). Models in .keelson/models.yaml."
 fi
+# Learned = the file has anything beyond its seeded header and comment.
+learned() { [ -f "$1" ] && grep -vE '^[[:space:]]*$|^#|^Team-shared\.|^<!--' "$1" | grep -q .; }
 ctxf=".keelson/memory/project/context.md"
-if [ "$src" != "compact" ] && [ -d .keelson ] && { [ ! -f "$ctxf" ] || grep -q 'Not built yet' "$ctxf"; } \
-   && ! grep -qi "don't offer to learn this project" .keelson/memory/local/my-rules.md 2>/dev/null; then
+if [ "$src" != "compact" ] && [ -d .keelson ] && ! learned "$ctxf" \
+   && ! grep -qiE "don.{1,3}t offer to learn this project" .keelson/memory/local/my-rules.md 2>/dev/null; then
   msg+=$'\n\n'"FIRST RUN (Keelson): this project hasn't been learned yet. T0/T1: do the task first, then offer once to learn the project. T2/T3: learn it as part of planning and show the draft at G1. See .keelson/playbooks/factory.md section 1."
 fi
 [ -z "$msg" ] && exit 0

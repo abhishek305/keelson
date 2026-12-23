@@ -120,7 +120,11 @@ check "first run: reminder while context.md is not built" $(start | grep -q 'FIR
 check "first run: not after compaction" $(! start compact | grep -q 'FIRST RUN'; echo $?)
 echo "- Don't offer to learn this project (declined 2026-12-23)." > "$F/.keelson/memory/local/my-rules.md"
 check "first run: silent once declined" $(! start | grep -q 'FIRST RUN'; echo $?)
-rm "$F/.keelson/memory/local/my-rules.md"; echo '**Summary:** a shop' > "$F/.keelson/memory/project/context.md"
+echo "- Don’t offer to learn this project" > "$F/.keelson/memory/local/my-rules.md"
+check "first run: curly apostrophe counts" $(! start | grep -q 'FIRST RUN'; echo $?)
+rm "$F/.keelson/memory/local/my-rules.md"; echo '**Summary:** a shop' >> "$F/.keelson/memory/project/context.md"
+check "first run: silent when built but the old comment is still there" $(! start | grep -q 'FIRST RUN'; echo $?)
+echo '**Summary:** a shop' > "$F/.keelson/memory/project/context.md"
 check "first run: silent once built" $(! start | grep -q 'FIRST RUN'; echo $?)
 check "first run: silent without .keelson" $(! (echo '{"source":"startup"}' | CLAUDE_PROJECT_DIR="$E" "$H/hooks/session-start.sh" | ctx | grep -q 'FIRST RUN'); echo $?)
 
