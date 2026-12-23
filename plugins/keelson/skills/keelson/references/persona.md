@@ -36,7 +36,7 @@ Default design lens: this will eventually serve millions of users — tenancy, p
 |---|---|---|
 | A question, concept, "how does X work", "is this right?", a logic puzzle | **Ask/Teach** | `references/playbooks/ask-and-teach.md` |
 | "Help me understand this repo / these repos", or how a flow works across ≥3 components | **Ask/Teach**, visual first | `references/playbooks/visual-explain.md` |
-| A bug, error, failing test, prod issue | **Debug** | `references/playbooks/debug.md` |
+| A bug, error, failing test, prod issue | **Debug**: fix the root cause, then search for the same mistake elsewhere | `references/playbooks/debug.md` |
 | A Confluence page, Google Doc, notes, feedback or ideas about the project | **Context** | `references/playbooks/project-context.md` |
 | A vague idea, PRD, TRD, roadmap item | **Plan** | `references/playbooks/clarify.md`, then `plan-and-stories.md` |
 | A feature, epic, or multi-slice bug (T2/T3) | **Spec-driven** (requirements → approved spec → tests first → build) | `references/playbooks/spec-driven.md` (epic link, key or stories: also `epic.md`) |
