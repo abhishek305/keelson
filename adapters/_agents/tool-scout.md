@@ -1,6 +1,6 @@
 ---
 name: tool-scout
-description: Read-only: finds and vets candidate tools/MCP servers for a job. Never installs anything.
+description: Read-only: finds and vets candidate tools, MCP servers, skills and plugins for a job. Never installs anything.
 tools: Read, Grep, Glob, WebSearch, WebFetch, Bash
 model: {{model}}
 effort: {{effort}}
