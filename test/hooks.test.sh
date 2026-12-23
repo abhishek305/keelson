@@ -44,15 +44,26 @@ done
 for c in 'kubectl apply -f k8s/' 'kubectl -n prod rollout undo deployment/api' 'kubectl --context prod delete pod x' 'helm upgrade api ./chart' \
   'helm rollback api 3' 'argocd app sync api' 'terraform apply -auto-approve' 'terraform -chdir=infra destroy' 'npm test && npm publish' \
   'KUBECONFIG=x kubectl apply -f a.yml' 'sudo docker push x/y:1' 'vercel --prod' 'vercel deploy --prod' 'vercel rollback' 'gh workflow run deploy.yml' \
-  'cd infra; pulumi up' $'set -e\nkubectl scale deploy/api --replicas=0' 'fly deploy' 'gh release create v1'; do
+  'cd infra; pulumi up' $'set -e\nkubectl scale deploy/api --replicas=0' 'fly deploy' 'gh release create v1' \
+  'npx --yes vercel --prod' 'sudo -E kubectl apply -f a.yml' 'time kubectl apply -f a.yml' 'env FOO=1 kubectl apply -f a.yml' \
+  'if true; then kubectl apply -f a.yml; fi' 'cat l | xargs -n 1 kubectl delete' 'kubectl rollout -n prod undo deployment/api' 'kubectl create -f a.yml' \
+  'vercel --target production' 'docker buildx build -t x --push .' 'docker compose push' 'yarn npm publish' 'kubectl apply --dry-run=none -f a.yml' \
+  'helm upgrade api c --dry-run=false' 'gcloud run deploy api' 'aws ecs update-service --cluster c' 'cdk deploy' 'wrangler deploy' 'netlify deploy --prod' \
+  'echo "it is fine" && helm upgrade api c' $'cat > x <<EOF\nhi\nEOF\nkubectl apply -f x' $'echo a # don\'t\nterraform apply' 'kubectl -n "prod" apply -f a.yml'; do
   check "blocks: $c" $([ "$(gb "$c")" = 2 ]; echo $?)
 done
 for c in 'kubectl get pods -n prod' 'kubectl rollout status deployment/api' 'kubectl logs deploy/api | grep apply' 'helm list' 'helm history api' \
   'argocd app get api' 'terraform plan' 'kubectl apply --dry-run=server -f k8s/' 'npm publish --dry-run' 'kubectl --context kind-dev apply -f k8s/' \
   'grep -rn "kubectl apply" docs' 'git commit -m "docs: how to helm upgrade"' 'docker build -t x .' 'docker compose up -d' 'vercel ls' 'gh run list' \
-  'npm run build' 'pnpm install' 'kubectl describe deploy/set'; do
+  'npm run build' 'pnpm install' 'kubectl describe deploy/set' \
+  'vercel ls --prod' 'vercel logs --prod' 'vercel env ls --prod' 'vercel pull --prod' 'rg "terraform plan|terraform apply" .' \
+  'grep -E "(kubectl apply|helm upgrade)" docs -r' 'git commit -m "chore (npm publish)"' $'git commit -m "docs\n\nnpm publish is manual"' \
+  $'cat > README.md <<EOF\nkubectl apply -f x\nEOF' $'cat > r.md <<\'END\'\nhelm upgrade a b\nEND\necho ok' 'helm --kube-context kind-dev upgrade a b' \
+  'kubectl --context "kind-dev" apply -f x' 'docker push localhost:5000/x' 'helm install --help' 'gcloud run services list' 'npm test # npm publish later' \
+  'gh pr create --title x --body "run; kubectl apply"'; do
   check "allows: $c" $([ "$(gb "$c")" = 0 ]; echo $?)
 done
+big=$(for i in $(seq 1 6000); do printf 'npm; '; done); t0=$(date +%s); gb "$big" >/dev/null; check "guard stays fast on long commands" $([ $(( $(date +%s) - t0 )) -le 5 ]; echo $?)
 
 # guard-secrets
 echo '{"tool_input":{"content":"key=AKIAABCDEFGHIJKLMNOP"}}' | "$H/hooks/guard-secrets.sh" 2>/dev/null; check "blocks AWS key" $([ $? = 2 ]; echo $?)
@@ -134,17 +145,25 @@ check "first run: reminder while context.md is not built" $(start | grep -q 'FIR
 check "first run: not after compaction" $(! start compact | grep -q 'FIRST RUN'; echo $?)
 echo "- Don't offer to learn this project (declined 2026-12-23)." > "$F/.keelson/memory/local/my-rules.md"
 check "first run: silent once declined" $(! start | grep -q 'FIRST RUN'; echo $?)
-rm "$F/.keelson/memory/local/my-rules.md"; echo '**Summary:** a shop' > "$F/.keelson/memory/project/context.md"
+echo "- Don’t offer to learn this project" > "$F/.keelson/memory/local/my-rules.md"
+check "first run: curly apostrophe counts" $(! start | grep -q 'FIRST RUN'; echo $?)
+rm "$F/.keelson/memory/local/my-rules.md"; echo '**Summary:** a shop' >> "$F/.keelson/memory/project/context.md"
+check "first run: silent when built but the old comment is still there" $(! start | grep -q 'FIRST RUN'; echo $?)
+echo '**Summary:** a shop' > "$F/.keelson/memory/project/context.md"
 check "first run: silent once built" $(! start | grep -q 'FIRST RUN'; echo $?)
 check "first run: silent without .keelson" $(! (echo '{"source":"startup"}' | CLAUDE_PROJECT_DIR="$E" "$H/hooks/session-start.sh" | ctx | grep -q 'FIRST RUN'); echo $?)
 
 # session-start: merged work being watched shows on any branch
 W="$TMPDIR/watch"; mkdir -p "$W/docs/agent"; git -C "$W" init -q -b main
 printf '%s\n' '| Task | Branch | Status | Handoff | Next action | Next step approved? | Updated |' '|---|---|---|---|---|---|---|' \
+  '| Watching dashboard | feat/w | active | `docs/agent/w/handoff.md` | build it | yes | 2026-12-23 |' \
+  '| old-one | feat/o | done | `docs/agent/o/handoff.md` | watching ended, healthy | - | 2026-12-23 |' \
+  '| bold-one | feat/b | **watching** | `docs/agent/b/handoff.md` | check after deploy | yes | 2026-12-23 |' \
   '| pay-retry | feat/pay | watching | `docs/agent/pay/handoff.md` | check after 2026-12-23 15:00 | yes | 2026-12-23 |' > "$W/docs/agent/ACTIVE.md"
 out=$(echo '{"source":"startup"}' | CLAUDE_PROJECT_DIR="$W" "$H/hooks/session-start.sh" | ctx)
 check "watching row shown on another branch" $(echo "$out" | grep -q 'pay-retry: check after 2026-12-23 15:00'; echo $?)
-check "watching row is not resumed as unfinished work" $(! echo "$out" | grep -qi 'unfinished work'; echo $?)
+check "watching is read from the status column only" $(echo "$out" | grep -q -- '- bold-one: check after deploy' && ! echo "$out" | grep -qE -- '- (Watching dashboard|old-one):'; echo $?)
+check "watching row is not resumed as unfinished work" $(! echo "$out" | grep -q 'pay-retry (branch'; echo $?)
 
 echo "hooks: $pass passed, $fail failed"
 [ "$fail" = 0 ]
