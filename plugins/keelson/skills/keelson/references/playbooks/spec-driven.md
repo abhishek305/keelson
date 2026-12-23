@@ -10,13 +10,13 @@ Model roles (which real model fills each role per tool) live in `.keelson/models
 Say which model you're running on when it matters, and name the configured model for each role when you offer SDD.
 
 ## 1. When SDD runs (automatically, from `route.md`)
-Tiers T2 and T3 in `route.md` run spec-driven without asking first: announce the tier and the plan in one line and start. The engineer can say "just code it", and you carry on without the spec. The table below is the short version:
+T3, and T2 that doesn't fit one session (`route.md` §1), run spec-driven without asking first: announce the tier and the plan in one line and start. The engineer can say "just code it", and you carry on without the spec. The table below is the short version:
 
 | Signal | Use |
 |---|---|
 | Epic, feature, PRD/TRD, or a change you'd split into ≥2 slices | **SDD**: offer it |
 | Bug whose fix spans ≥2 slices, ≥4 files, a migration, or several packages | **SDD** after Debug finds the root cause |
-| One-slice change, small bug with an obvious fix, question, review | Do it directly. Hand-off overhead (each sub-agent re-reads its slice and files) costs more than it saves |
+| One-slice change, small bug with an obvious fix, question, review, or a T2 that fits one session | Do it directly (`route.md` §1). Hand-off overhead (each sub-agent re-reads its slice and files) costs more than it saves |
 
 Announce it in one line with the reason and the model plan, then start, e.g.:
 > "Tier T2: a 3–4 slice feature. Spec first on the planner (<model>), you approve it at G2, then test-engineer + implementers on the builder (<model>). Starting with the open questions."

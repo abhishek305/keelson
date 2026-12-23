@@ -6,11 +6,17 @@ The engineer shouldn't have to say "plan this first", "use the big model" or "sp
 | Tier | Signals | How it runs |
 |---|---|---|
 | **T0 Answer** | A question, concept, review, "how does X work" | Ask/Teach on the current model (visual map if it spans ≥3 components). No sub-agents. |
-| **T1 Small** | One slice: ≤3–4 files, an obvious fix, no contract, schema or security change | Build directly on the current model. Write the failing test first where the code is testable. Smallest diff that fixes it (`build-and-ship.md` → Code principles). |
-| **T2 Feature** | ≥2 slices; or a change across layers (UI + API, API + DB); or a bug whose fix needs ≥2 slices | **Spec-driven, automatically** (`spec-driven.md`): plan on the **planner**, build with `implementer` sub-agents on the **builder**, `test-engineer` writes the failing tests first. |
-| **T3 Epic or risky** | Any of: several domains at once (UX, frontend, backend, data); a migration or relational-data change; auth, permissions or tenant isolation; new architecture or a new tool/library choice; several repos; a vague idea or PRD | Everything in T2, plus: `product-manager` turns the request into requirements and acceptance criteria first; planning at **high** effort (the `planner_max` tier for the hardest epics); `security-reviewer` at G5; `qa-playwright` for end-to-end at G7. |
+| **T1 Small** | One slice: ≤3–4 files, an obvious fix, no contract, schema or security change. Also a fix in **any** area, security included, that brings code back to a rule the repo already documents or follows next door (a query that lost its tenant filter) | Build directly on the current model. Write the failing test first where the code is testable. Smallest diff that fixes it (`build-and-ship.md` → Code principles). If it touches auth, tenancy, money or personal data: look for the same mistake elsewhere, and have a `security-reviewer` check the diff before you present it at G4. |
+| **T2 Feature** | ≥2 slices; or a change across layers (UI + API, API + DB); or a bug whose fix needs ≥2 slices | **Fits one session** (below): plan and build it yourself. Otherwise **spec-driven, automatically** (`spec-driven.md`): plan on the **planner**, build with `implementer` sub-agents on the **builder**, `test-engineer` writes the failing tests first. |
+| **T3 Epic or risky** | Any of: several domains at once (UX, frontend, backend, data) and too big for one session; a migration that changes or moves existing data; a new or changed rule for auth, permissions or tenant isolation; new architecture or a new tool/library choice; several repos; a vague idea or PRD | Everything in T2, plus: `product-manager` turns the request into requirements and acceptance criteria first; planning at **high** effort (the `planner_max` tier for the hardest epics); `security-reviewer` at G5; `qa-playwright` for end-to-end at G7. |
 **An epic link or key, or an epic with stories** (tracker URL, a key named as an epic, pasted stories): T3 unless it's clearly one small feature (then T2), plus **Epic mode** (`epic.md`) automatically. If a key might not be an epic, read it first. Say so in the tier line and start the import; don't ask first. In Epic mode the `product-manager` reviews the existing stories (`epic.md` §2) instead of drafting requirements.
 When two tiers fit, pick the higher one. Re-size when you learn something that changes the scope, and say so.
+
+**Fits one session?** Check every T2 before you staff it. All of these are true: the acceptance criteria are testable and no question is open; about ≤10 files and ≤400 changed lines, tests not counted; nothing needs to run in parallel. Then do it yourself, without `product-manager`, `architect`, `test-engineer` or `implementer`, because every hand-off makes a fresh agent read the same files again:
+1. **G2:** post a short plan in the reply (approach, files, risks, one test per AC) and wait for approval.
+2. Write the failing tests first, then the code, slice by slice. One run-ledger row for the whole build.
+3. **G5:** one independent review of the finished diff: `security-reviewer` if it touches auth, tenancy, money or personal data, otherwise `peer-reviewer`. Then present the result once at G4.
+If it outgrows these limits or a question opens, say so and switch to the full run. T3 and epics always get the full run.
 
 **Check the premise before the first edit (every tier that edits).** A request often carries a reason about the code: "this helper is unused", "the default is 30s", "we already validate that". Compare it with what the repo says:
 - **It holds:** carry on. Don't ask about a claim you just confirmed.
@@ -22,12 +28,13 @@ Never make a false claim true by editing the code, config, a dependency version 
 
 ## 2. Pick the model without asking the engineer to switch
 You can't change your own model, but you can choose who does the work. Model tiers live in `.keelson/models.yaml (or references/models.yaml if the project has none)`; for each slice, apply any `kept` rule for its kind from `.keelson/memory/project/efficiency.md` (`efficiency.md` §3).
-- **T2/T3 planning on the planner tier.** If you are running on the planner model, plan yourself. If you aren't (or the plan needs `planner_max`), delegate planning to the `architect` sub-agent, which is pinned to that tier, and act as the coordinator for the rest (`orchestrate.md` §0).
+- **Planning on the planner tier** (T3, and T2 that doesn't fit one session). If you are running on the planner model, plan yourself. If you aren't (or the plan needs `planner_max`), delegate planning to the `architect` sub-agent, which is pinned to that tier, and act as the coordinator for the rest (`orchestrate.md` §0).
 - **Building on the builder tier.** Implementation, tests, docs and routine research go to builder sub-agents. They follow the plan; they don't redesign it.
 - **Judging on the reviewer tier.** `validator` and `security-reviewer`, in a fresh context.
 - No sub-agents in this tool? Tell the engineer in one line which model to use for planning and which for building, and run each role in a fresh chat.
 
 ## 3. Staff it
+T2 below means a T2 that doesn't fit one session.
 | Need | Role | Tier | When |
 |---|---|---|---|
 | What to build and why: problem, users, scope, acceptance criteria, success measure | `product-manager` | planner | T3, or any task whose acceptance criteria are missing or vague |
