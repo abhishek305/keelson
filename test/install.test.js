@@ -108,6 +108,8 @@ test('CLI runs end to end', () => {
   const bin = path.join(__dirname, '..', 'bin', 'keelson.js');
   const out = execFileSync(process.execPath, [bin, 'init', '--yes', '--tools', 'codex,cursor', '--profile', 'python-backend', '--dir', d], { encoding: 'utf8' });
   assert.match(out, /Tools: codex, cursor/);
+  assert.match(out, /1\. Review the changes[^\n]*commit[^\n]*\n  2\. [^\n]*say what you want to work on/, 'two next steps, no homework');
+  assert.doesNotMatch(out, /\n  3\. /);
   assert.ok(exists(d, '.agents/skills/keelson/references/playbooks/spec-driven.md'));
   assert.ok(!exists(d, '.claude'), 'only selected tools');
   const gpt = path.join(d, 'gpt');

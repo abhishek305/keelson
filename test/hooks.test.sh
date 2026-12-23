@@ -112,5 +112,17 @@ check "usage hook skips a bad transcript line" $(jq -e '.tokens_in == 10 and .to
 out=$(echo '{"hook_event_name":"PostToolUse","session_id":"u1","tool_name":"Agent","tool_response":{"status":"completed","agentId":"ag1","totalToolUseCount":22,"totalDurationMs":366000}}' | CLAUDE_PROJECT_DIR="$U" "$H/hooks/subagent-usage.sh")
 check "usage hook logs each sub-agent once (plugin + project install)" $([ -z "$out" ] && [ "$(grep -c '"agent_id":"ag1"' "$U/.keelson/metrics/usage.jsonl")" = 1 ]; echo $?)
 
+# session-start first run (RFC 0006)
+F="$TMPDIR/first run"; mkdir -p "$F/.keelson/memory/project" "$F/.keelson/memory/local"; git -C "$F" init -q
+start() { echo "{\"source\":\"${1:-startup}\"}" | CLAUDE_PROJECT_DIR="$F" "$H/hooks/session-start.sh" | ctx; }
+cp "$H/../../core/seed/.keelson/memory/project/context.md" "$F/.keelson/memory/project/"
+check "first run: reminder while context.md is not built" $(start | grep -q 'FIRST RUN (Keelson)'; echo $?)
+check "first run: not after compaction" $(! start compact | grep -q 'FIRST RUN'; echo $?)
+echo "- Don't offer to learn this project (declined 2026-12-23)." > "$F/.keelson/memory/local/my-rules.md"
+check "first run: silent once declined" $(! start | grep -q 'FIRST RUN'; echo $?)
+rm "$F/.keelson/memory/local/my-rules.md"; echo '**Summary:** a shop' > "$F/.keelson/memory/project/context.md"
+check "first run: silent once built" $(! start | grep -q 'FIRST RUN'; echo $?)
+check "first run: silent without .keelson" $(! (echo '{"source":"startup"}' | CLAUDE_PROJECT_DIR="$E" "$H/hooks/session-start.sh" | ctx | grep -q 'FIRST RUN'); echo $?)
+
 echo "hooks: $pass passed, $fail failed"
 [ "$fail" = 0 ]

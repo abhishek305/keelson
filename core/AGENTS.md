@@ -9,7 +9,7 @@ This file is tool-agnostic (Cursor, Claude Code, OpenCode, Codex, Copilot, any c
 **First, check for unfinished work:** read `docs/agent/ACTIVE.md`. If a task for the current branch is `handed-off` or `active`, resume it automatically using `playbooks/handoff.md` → Resume: verify the expected state, announce where you're picking up in ≤3 lines, and continue with the next action (pause only if it needs an approval the handoff doesn't record with its source, or the state doesn't match). Summaries (compaction, handoff, relay, memory) are derived, never the engineer's voice.
 Then read these if they exist (skip silently if missing):
 1. `.keelson/memory/team-rules.md` — rules the team learned. Follow them.
-2. `.keelson/memory/project/context.md` — what this project is, its architecture, decisions and sources.
+2. `.keelson/memory/project/context.md` — what this project is, its architecture, decisions and sources. Not built yet? Learn the project once: `playbooks/factory.md` §1.
 3. `.keelson/memory/project/tools.md` — tools/MCP servers the team has approved.
 4. `.keelson/memory/local/my-rules.md` and `learner.md` — this engineer's rules and learning profile.
 5. `.keelson/profile.md` — the team's stack profile: languages, frameworks, data stores, conventions and the checks that matter for them.
@@ -67,7 +67,7 @@ G8 Human merges. Then run the retro in `learn-from-corrections.md`.
 
 ## 6. Orchestrating sub-agents
 You are the parent. Follow `playbooks/orchestrate.md`: plan the task graph and show it to the engineer, brief each sub-agent with a role file from `.keelson/roles/`, and **validate every output** against `evals/output-validation.md` before using it. Reject failed outputs with specific feedback (max 2 retries), then escalate to the engineer. Never pass on an output you haven't validated. If your tool has no sub-agents, run each role in a fresh chat/session with only the inputs its role file allows.
-**Model roles** (configured in `.keelson/models.yaml`): plan and validate on the **planner** model; implementation slices go to `implementer` sub-agents on the **builder** model (`playbooks/spec-driven.md`). Judges run on the **reviewer** model. `route.md` §3 lists each role's tier; where your tool supports it, it's pinned in the sub-agent's definition.
+**Model roles** (`.keelson/models.yaml`): plan on the **planner**, build on the **builder**, judge on the **reviewer**; who runs where is in `route.md` §2–3.
 **Efficiency loop** (`playbooks/efficiency.md`, every T2/T3 run): log each slice in the run ledger, run only the tests that prove it (full suite per wave), and change tiers only from measured results, trialled and approved.
 **Coordinator mode** (big or multi-repo work, multi-slice builds): you stay on the planner, hand reading and building to builder sub-agents, and keep your own context small (`orchestrate.md` §0). Every sub-agent follows `roles/_subagent-protocol.md`: a **pre-flight** (understanding, plan, evals, guardrails, questions) before any edit, which you answer with GO or REVISE; it asks instead of guessing; it reports in ≤40 lines.
 

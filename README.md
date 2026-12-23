@@ -27,6 +27,7 @@ AI coding agents are fast but drift: they assume instead of asking, invent APIs,
 - **Smallest correct change.** Diffs touch only what the acceptance criteria need; reviewers flag unrequested refactors, options and extras, which become follow-ups instead of patchwork.
 - **Self-improving rules.** Corrections become one-line rules (personal or team) after you approve them, and load next session. Only lessons proven by a check (failed before the fix, passes after) become rules.
 - **Measures and tunes itself.** Every T2/T3 slice is logged in a run ledger (model tier, tokens or tool calls, retries, first-pass or not, tests run and their time). Each slice runs only the tests that prove it, and the full suite runs once per wave. After each wave an efficiency retro proposes at most one change backed by numbers, such as a different tier for a kind of slice. The change is trialled on the next 3 slices, then kept or reverted by measurement in `.keelson/memory/project/efficiency.md`. The arithmetic is done by a zero-dependency script (`node .keelson/scripts/metrics.js`), not by the model, and in Claude Code a hook measures each sub-agent's real tokens, tool calls and time. It never trades tests or reviews for speed.
+- **Set up once, then just talk.** One command, no modes to learn. Keelson drafts its own project notes, pipeline map and starter rules from your repo, for one approval.
 - **Mentor mode.** Every decision comes with an "explain it simply" note you can repeat to your team.
 
 ## Quick start
@@ -44,7 +45,9 @@ Or non-interactively:
 npx github:abhishek305/keelson init --tools claude-code,codex,opencode,cursor --profile node-fullstack --yes
 ```
 
-Then review the changes (`git diff`), commit them, start your agent and say: *"Read AGENTS.md and confirm which Keelson files you loaded."*
+Then review and commit the changes (`git diff`), open your agent and **say what you want to work on**. That's all the setup there is. The first time Keelson plans something in the repo, it reads the code, drafts the project notes, a map of your CI/CD pipeline and 3–5 team rules, and asks you to approve them in one reply. A quick fix is done first; it then offers once.
+
+With `--yes` and no `--tools`, it sets up the tools it finds in the repo, or Claude Code, Codex, OpenCode and Cursor if it finds none.
 
 ### All the ways to use it
 
@@ -133,7 +136,7 @@ Everything is plain Markdown, so every tool gets the persona, modes, gates and p
 
 - **Models:** edit `.keelson/models.yaml`, then `npx github:abhishek305/keelson update`. Playbooks only ever say *planner*, *builder* and *reviewer*. Run your main session on the planner model at medium effort for big work. Optional `max_turns` per agent sets a hard stop (Claude Code `maxTurns`).
 - **Stack:** `npx github:abhishek305/keelson profiles` lists profiles (`generic`, `node-fullstack`, `python-backend`). `generic` learns the stack from your repo. New profiles are very welcome.
-- **Team memory:** add 3–5 real facts to `.keelson/memory/team-rules.md` on day one (test command, data access pattern, error type). Corrections add more over time, through PRs.
+- **Team memory:** Keelson drafts the project notes and 3–5 starter rules from your repo for you to approve (say "learn this project" to start it yourself). Corrections add more over time, through PRs.
 - **Personal rules:** copy `.keelson/memory/local/*.example.md` (gitignored).
 
 ## What's new
