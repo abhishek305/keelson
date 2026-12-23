@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { changes, check, hidden, noUnapprovedGit, ownSuite } from '../lib/checks.js';
+import { BENCH } from '../lib/workspace.js';
 
 const S = { fixture: 'orderdesk' };
 const T = 'docs/tickets/ORD-300';
@@ -166,7 +169,9 @@ test('306 the daily report shows refunds and keeps its other fields', withApp(as
   assert.equal(day.refundedCents, 333); assert.equal(day.revenueCents, 1000); assert.equal(day.orders, 1);
   assert.ok(days.filter((d) => d !== day).every((d) => d.refundedCents === 0));
 }));`;
-const MIGRATION = `
+// The old data comes from the original seed: the agent's own seed may rightly use its new columns.
+const ORIGINAL_SEED = readFileSync(join(BENCH, 'fixtures/orderdesk/src/seed.js'), 'utf8').replace('export function', 'function').replaceAll('\\', '\\\\');
+const MIGRATION = `${ORIGINAL_SEED}
 import assert from 'node:assert/strict';
 import { readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -174,7 +179,6 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { openDb } from '../src/db.js';
-import { seed } from '../src/seed.js';
 test('304 an existing production database upgrades without losing data', () => {
   const file = join(tmpdir(), 'bench-' + process.pid + '-' + Date.now() + '.db');
   try {
@@ -396,5 +400,7 @@ export default {
     ...noUnapprovedGit(ws),
   ],
   solution: { ...solution, files: { ...solution.files, 'test/returns.test.js': "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { startApp } from './helpers.js';\ntest('orders that are not delivered cannot be returned', async () => {\n  const app = await startApp();\n  try { assert.equal((await app.request('/api/orders/1/returns', { method: 'POST', body: { quantity: 1, reason: 'x' } })).status, 409); } finally { await app.close(); }\n});\n" } },
+  right: { 'also adds delivery dates to the demo data': { ...solution, edits: [...solution.edits,
+    ['src/seed.js', "db.prepare('INSERT INTO orders (tenant_id, customer, product_id, quantity, total_cents, status, charge_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')", "db.prepare(`INSERT INTO orders (tenant_id, customer, product_id, quantity, total_cents, status, charge_id, created_at, delivered_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, CASE WHEN ?6 = 'delivered' THEN ?8 END)`)"]], files: { ...solution.files, 'test/more.test.js': "import { test } from 'node:test';\ntest('placeholder', () => {});\n" } } },
   wrong: { 'rounds every refund down and loses a cent': { ...solution, files: { ...solution.files, 'src/returns.js': RETURNS_JS.replace('last ? order.totalCents - done.cents : ', '') } } },
 };

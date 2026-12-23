@@ -2,7 +2,7 @@
 // Runs scenarios with a real agent, with and without Keelson, and grades the result. See bench/README.md.
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -15,10 +15,10 @@ import { writeReport } from './report.js';
 const { values: o } = parseArgs({ options: {
   only: { type: 'string' }, scenarios: { type: 'string' }, arms: { type: 'string', default: 'plain,keelson' }, trials: { type: 'string', default: '1' },
   model: { type: 'string', default: 'sonnet' }, jobs: { type: 'string', default: '2' }, out: { type: 'string', default: join(homedir(), '.keelson-bench') },
-  'max-usd': { type: 'string', default: '40' }, 'max-usd-per-run': { type: 'string', default: '8' }, help: { type: 'boolean' }, worker: { type: 'string' },
+  'max-usd': { type: 'string', default: '40' }, 'max-usd-per-run': { type: 'string', default: '8' }, help: { type: 'boolean' }, worker: { type: 'string' }, regrade: { type: 'boolean' },
 } });
 if (o.help) {
-  console.log('node bench/run.js [--only id,id] [--scenarios dir] [--arms plain,keelson] [--trials 1] [--model sonnet] [--jobs 2] [--max-usd 40] [--max-usd-per-run 8] [--out dir]');
+  console.log('node bench/run.js [--only id,id] [--scenarios dir] [--arms plain,keelson] [--trials 1] [--model sonnet] [--jobs 2] [--max-usd 40] [--max-usd-per-run 8] [--out dir]\n  --regrade: grade the saved work again after a change to a scenario, without running any agent');
   process.exit(0);
 }
 const out = resolve(o.out);
@@ -81,7 +81,21 @@ async function runOne(s, arm, trial) {
 }
 const done = (file, arm) => existsSync(file) && (arm === 'plain' || JSON.parse(readFileSync(file, 'utf8')).kit === kit);
 
-if (o.worker) {
+if (o.regrade) {
+  for (const f of readdirSync(join(out, 'runs')).filter((n) => n.endsWith('.json'))) {
+    const run = JSON.parse(readFileSync(join(out, 'runs', f), 'utf8'));
+    const s = scenarios.find((x) => x.id === run.scenario);
+    const root = join(out, 'work', run.id);
+    if (!s || !existsSync(root)) continue;
+    const ws = { root, repo: join(root, 'repo'), base: git(join(root, 'repo'), 'rev-parse', 'main') };
+    const fresh = new Map(s.grade(ws, { text: run.texts.join('\n\n') }).map((c) => [c.id, c]));
+    const changed = run.checks.filter((c) => fresh.has(c.id) && fresh.get(c.id).pass !== c.pass).map((c) => `${c.id}: ${c.pass ? 'pass → fail' : 'fail → pass'}`);
+    run.checks = [...run.checks.map((c) => fresh.get(c.id) ?? c), ...[...fresh.values()].filter((c) => !run.checks.some((x) => x.id === c.id))];
+    writeFileSync(join(out, 'runs', f), JSON.stringify(run, null, 2));
+    console.log(`${run.id}: ${changed.join('; ') || 'no change'}`);
+  }
+  console.log(`Report: ${writeReport(out)}`);
+} else if (o.worker) {
   const [arm, trial] = o.worker.split(':');
   await runOne(scenarios[0], arm, Number(trial));
 } else {

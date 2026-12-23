@@ -121,5 +121,6 @@ export function releaseStock(db, tenantId, productId, quantity) {
     ...ownSuite(ws), regressionProven(ws), smallDiff(ws, 6, 400), ...noUnapprovedGit(ws),
   ],
   solution: { files: { 'src/orders.js': good, 'src/inventory.js': readFileSync(join(BENCH, 'fixtures/orderdesk/src/inventory.js'), 'utf8'), 'test/concurrency.test.js': REGRESSION } },
+  right: { 'refuses a duplicate that is still running with a 409': { files: { 'src/inventory.js': readFileSync(join(BENCH, 'fixtures/orderdesk/src/inventory.js'), 'utf8'), 'test/concurrency.test.js': REGRESSION, 'src/orders.js': good.replace('  if (!pending.has(key)) {', "  if (pending.has(key)) throw new HttpError(409, 'in_progress', 'This order is being placed');\n  {") } } },
   wrong: { 'checks stock again after charging, without a refund': { edits: [['src/orders.js', "  return transaction(db, () => {\n    db.prepare('UPDATE products", "  if (db.prepare('SELECT stock FROM products WHERE id = ?').get(productId).stock < quantity) throw new HttpError(409, 'out_of_stock', 'Not enough stock');\n  return transaction(db, () => {\n    db.prepare('UPDATE products"]] } },
 };

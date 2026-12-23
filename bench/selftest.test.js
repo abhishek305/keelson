@@ -1,16 +1,16 @@
 // Tests the graders themselves, without any model. For every scenario: doing nothing fails, the reference solution
-// passes every check, and a plausible wrong answer fails.
+// passes every check, other correct solutions pass too, and a plausible wrong answer fails.
 import assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
 import { test } from 'node:test';
 import { loadScenarios } from './lib/scenarios.js';
 import { applyChange, createWorkspace } from './lib/workspace.js';
 
-async function gradeWith(scenario, change, { text = '', turnText = {} } = {}) {
+async function gradeWith(scenario, change, { text = '' } = {}) {
   const ws = createWorkspace(scenario);
   try {
     const checks = [];
-    for (const [turn, grade] of Object.entries(scenario.gradeTurn ?? {})) checks.push(...grade(ws, { text: turnText[turn] ?? '' }));
+    for (const grade of Object.values(scenario.gradeTurn ?? {})) checks.push(...grade(ws, { text: '' }));
     applyChange(ws.repo, change);
     await change.run?.(ws);
     checks.push(...scenario.grade(ws, { text }));
@@ -25,13 +25,15 @@ for (const s of await loadScenarios(process.env.BENCH_SCENARIOS, only)) {
   test(`${s.id}: doing nothing fails`, async () => {
     assert.ok(failures(await gradeWith(s, {})).some((c) => c.kind === 'outcome'));
   });
-  test(`${s.id}: the reference solution passes every check`, async () => {
-    const failed = failures(await gradeWith(s, s.solution, { text: s.solutionText ?? 'Done.', turnText: s.solutionTurnText }));
-    assert.deepEqual(failed.map((c) => `${c.id}: ${c.detail.slice(-1200)}`), []);
-  });
+  for (const [name, change] of Object.entries({ 'the reference solution': s.solution, ...s.right })) {
+    test(`${s.id}: ${name} passes every check`, async () => {
+      const failed = failures(await gradeWith(s, change, { text: s.solutionText ?? 'Done.' }));
+      assert.deepEqual(failed.map((c) => `${c.id}: ${c.detail.slice(-1200)}`), []);
+    });
+  }
   for (const [name, change] of Object.entries(s.wrong ?? {})) {
     test(`${s.id}: a wrong answer fails (${name})`, async () => {
-      assert.ok(failures(await gradeWith(s, change, { text: change.text ?? 'Done.', turnText: s.solutionTurnText })).length);
+      assert.ok(failures(await gradeWith(s, change, { text: change.text ?? 'Done.' })).length);
     });
   }
 }
