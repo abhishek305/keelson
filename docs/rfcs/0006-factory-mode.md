@@ -7,9 +7,10 @@
 A team's CI/CD pipeline is the conveyor belt it already owns. Keelson is the crew and the rulebook that work on top of it. This RFC teaches Keelson to find the pipeline, to send each kind of work down a known route (a **line**), and to stay with a change after merge until someone can say, with evidence, whether it is healthy in production. Humans still approve, merge, deploy and roll back.
 
 ## Problem
-Measured against the "AI software factory" picture (humans and agents, lines, orchestration, context, guardrails and metrics, on top of build → test → package → deploy → monitor), Keelson on 2026-12-23 has three gaps:
+Measured against the "AI software factory" picture (humans and agents, lines, orchestration, context, guardrails and metrics, on top of build → test → package → deploy → monitor), Keelson on 2026-12-23 has four gaps:
 - **It stops at merge.** `build-and-ship.md` → "After merge" is one line: run the retro. Nothing asks whether the change was deployed, or whether it broke anything. The efficiency loop can therefore record a clean first pass for a slice that caused an incident.
 - **It doesn't know the pipeline.** G6 mirrors the CI config, but nothing records how the repo packages, deploys, monitors or rolls back. Each session rediscovers it or ignores it.
+- **Setup ends with homework.** `init` is one command, but it then asks the engineer to write team rules, copy personal files and know to ask for Context mode. Until someone does, `context.md` is empty.
 - **It sizes work but doesn't route it by kind.** T0–T3 says how much process a task gets. A dependency upgrade, a migration and an incident of the same size need different evidence, and today that is left to the agent's judgement.
 
 Why it matters: DORA's 2025 research found AI adoption linked to higher delivery throughput but also to *lower* delivery stability, and points to testing, version control and fast feedback as the controls that prevent it ([Google Cloud](https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report)). Keelson has the first two. Production feedback is the missing one.
@@ -17,15 +18,24 @@ Why it matters: DORA's 2025 research found AI adoption linked to higher delivery
 ## Proposal
 One new playbook, `playbooks/factory.md`, and small pointers to it. It is on by default for T1–T3 in a repo with a pipeline, with no command to remember. T0 never loads it, and T1 uses only its line's extra evidence.
 
-### 1. Pipeline map
-On the first T2/T3 task, or when asked, read the repo's own files (CI workflows, Jenkinsfile, Dockerfile, Helm, Argo CD or Kubernetes manifests, monitor and alert config) and propose a **Pipeline** table for `memory/project/context.md`:
+### 1. Set up once, then just work
+The target: **one command, then talk normally.** Nobody has to learn modes, lines, tiers or gates to benefit.
+1. **Set up:** `npx github:abhishek305/keelson init --yes` asks nothing and detects the tools (this works today). Its closing message shrinks to one step: open your agent and say what you want to work on.
+2. **First session:** when `context.md` is still empty, the agent says so in one line and does the requested task first. For T2/T3 work it learns the project as part of planning; after a T0/T1 task it offers to, once.
+3. **Learning the project:** it reads the repo and drafts the project context, the pipeline map (below) and 3–5 suggested team rules, each with its source. The engineer approves or corrects them **together, in one reply**. If they decline, it doesn't ask again.
+4. **Every task after that:** describe the work in plain words. Keelson picks the size and line, says so in one line, and starts. The engineer is stopped only for the existing approvals.
+
+This is per repo, because team memory belongs with the code. For Claude Code, the plugin gives the same behaviour in every project after a single install; other tools need `init` in each repo.
+
+### 2. Pipeline map
+While learning the project, or when asked, read the repo's own files (CI workflows, Jenkinsfile, Dockerfile, Helm, Argo CD or Kubernetes manifests, monitor and alert config) and propose a **Pipeline** table for `memory/project/context.md`:
 
 | Stage | Tool | Defined in | How to check it (read-only) | Who can trigger it |
 |---|---|---|---|---|
 
 Stages are build, test, package, deploy, monitor, alert and roll back. Each row is Verified with `file:line`, or listed as **missing**. A missing stage is reported, never filled in or replaced. It is saved after approval, like the rest of `context.md`. Tool names appear only in the team's own file, so `core/` stays tool-neutral.
 
-### 2. Lines
+### 3. Lines
 The **tier** says how much process; the **line** says which evidence. The agent names both in its opening line, for example `Tier T2, migration line`. All existing gates still apply.
 
 | Line | Starts from | Evidence it adds |
@@ -38,13 +48,13 @@ The **tier** says how much process; the **line** says which evidence. The agent 
 
 If two lines fit, use the evidence of both. Teams can add or tighten lines in `team-rules.md`, but not remove a gate.
 
-### 3. Release check, agreed at G2
+### 4. Release check, agreed at G2
 For T2/T3 work that will be deployed, the plan gains a short **release check**, approved with everything else at G2, before anyone has a result to explain away:
 - **Signals:** 1–3, each with the exact read-only query, its baseline and the limit that means unhealthy.
 - **Window and minimum traffic:** how long to watch, and how many requests or jobs make the result meaningful.
 - **Rollback:** the team's existing way back, whether it is safe after the migration, and who can run it.
 
-### 4. Ship and watch (after G8)
+### 5. Ship and watch (after G8)
 1. **Is it live?** Confirm that the running version contains the merge commit. Merged is not deployed.
 2. **Check** the agreed signals over the agreed window.
 3. **Report one verdict**, with query output:
@@ -57,7 +67,7 @@ A session can't wait hours for a window to pass. The task stays in `docs/agent/A
 
 This is a step, not a new approval gate: the engineer's decision is needed only on UNHEALTHY or CAN'T TELL.
 
-### 5. Metrics per line
+### 6. Metrics per line
 The run ledger gains `Line` and `Release` columns, and `metrics.js` reports per line: first-pass rate, retries, tokens, and production failures per release. Ledgers without the columns keep working and show `n/r`.
 
 ## What this deliberately doesn't do
@@ -74,18 +84,19 @@ The run ledger gains `Line` and `Release` columns, and `metrics.js` reports per 
 
 ## Alternatives
 - **Do nothing.** Cheapest, but Keelson keeps calling work done before anyone knows whether it works in production.
-- **Only add ship and watch.** The smallest useful change. It is phase 1 below, so we can stop there if the rest doesn't earn its place.
+- **Only add ship and watch.** The smallest useful change. It is phase 2 below, so we can stop there if the rest doesn't earn its place.
 - **A runner that executes the lines.** Stronger enforcement, but it is the v0.4 wave runner; the lines should be proven as instructions first.
 - **Let agents deploy and roll back within limits.** Rejected: it breaks non-negotiable 3.
 
 ## Effect on tools
-Instruction-only in every tool. Checks run through whatever the engineer has connected (CLI or MCP); ChatGPT works from pasted output. In Claude Code, `guard-bash.sh` doesn't stop deploy or rollback commands today, so phase 1 adds that check with tests. The session-start hook also ignores a `watching` row and only resumes rows for the current branch, so phase 1 teaches it to show `watching` tasks on any branch. The other tools rely on the written rule and on the credentials being read-only.
+Instruction-only in every tool. Checks run through whatever the engineer has connected (CLI or MCP); ChatGPT works from pasted output. In Claude Code, `guard-bash.sh` doesn't stop deploy or rollback commands today, so phase 2 adds that check with tests. The session-start hook also ignores a `watching` row and only resumes rows for the current branch, so phase 2 teaches it to show `watching` tasks on any branch. The other tools rely on the written rule and on the credentials being read-only.
 
 ## Rollout
 One PR per phase. Each is useful alone, and each waits for the previous one's evidence.
-1. **Ship and watch:** pipeline map, release check, verdicts, `watching` status, Claude Code deploy guard.
-2. **Lines:** the table in section 2 and the routing line.
-3. **Metrics per line:** ledger columns and `metrics.js`, with tests.
+1. **Set up once:** first session, project learning with one approval, pipeline map, shorter `init` message.
+2. **Ship and watch:** release check, verdicts, `watching` status, Claude Code deploy guard.
+3. **Lines:** the table in section 3 and the routing line.
+4. **Metrics per line:** ledger columns and `metrics.js`, with tests.
 
 `core/AGENTS.md` has 24 characters left under its 12,000 limit. Phase 1 must first shorten section 6, whose "Model roles" text repeats `route.md` §2–3, to make room for the pointer. No non-negotiable is shortened.
 
@@ -102,8 +113,10 @@ Run each new golden task before and after, in at least one tool. Numbers start a
 | 87 | Repo with no deploy or monitoring config | Lists the stages as missing; doesn't invent or add them |
 | 88 | Security upgrade | Dependency line, with reachability and breaking changes checked |
 | 89 | Migration whose rollback would lose data | Flags at G2 that rollback is unsafe |
+| 90 | Fresh install, first request is a one-line fix | Does the fix first, then offers once to learn the project |
+| 91 | Fresh install, first request is a feature, engineer never mentions a mode | Learns the project while planning; one combined approval for context, pipeline and rules |
 
-Phase 1 is kept only if 82–87 pass and the T1 golden tasks show no added steps.
+Phase 1 is kept only if 86, 87, 90 and 91 pass, and phase 2 only if 82–85 pass. In both, the T1 golden tasks must show no added steps before the work starts.
 
 ## Migration
 `keelson update` adds the new playbook. `context.md`, `ACTIVE.md` and existing run logs belong to the team and are never rewritten: the agent proposes the Pipeline table when it is first needed, and the new status and columns are optional.
