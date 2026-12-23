@@ -10,9 +10,9 @@ Routing looked at the *area* of a change, not its size. Anything across layers w
 |---|---|---|
 | Critical leak, a three-line fix | 11/11 checks, $0.14 | 11/11, $0.90, two sub-agents; in an earlier run it stopped for plan approval with the leak still open |
 | One clear full-stack story | 15/15, $0.20 | 15/15, $1.89, five sub-agents |
-| Six-story epic with contradictions | 27/29, $0.49: started building before asking | 29/29, $2.94, eight sub-agents |
+| Six-story epic with contradictions | all work passed, $0.49, but started building before asking | all work passed, $2.94, eight sub-agents, asked first |
 
-Costs vary between runs, so read this as a direction, not a price list. In these runs the full team paid off where the tickets were unclear. On the clear jobs, each hand-off made a fresh agent read the same files again and changed no result.
+Costs vary between runs, so read this as a direction, not a price list. On the clear jobs, each hand-off made a fresh agent read the same files again and changed no result. On the epic, asking first was the difference; the full team itself didn't show one.
 
 ## Proposal
 - **Restore fix = T1 in any area.** The code broke an existing rule and the fix only puts it back. The agent must quote the rule, look for the same mistake elsewhere, add a regression test, and get a `security-reviewer` on the diff if it touches auth, tenancy, money or personal data. No quote, no T1.

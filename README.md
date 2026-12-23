@@ -136,6 +136,16 @@ Everything is plain Markdown, so every tool gets the persona, modes, gates and p
 - **Team memory:** add 3–5 real facts to `.keelson/memory/team-rules.md` on day one (test command, data access pattern, error type). Corrections add more over time, through PRs.
 - **Personal rules:** copy `.keelson/memory/local/*.example.md` (gitignored).
 
+## Does it help?
+
+We measure it against the same agent without Keelson, and publish the results even when they aren't flattering: [bench/RESULTS.md](bench/RESULTS.md). First round (December 2026, a small mock project):
+
+- **Strong model, clear tasks:** no difference in the work, and Keelson cost about four times as much. For small, clear tasks a plain agent is fine.
+- **Contradictory requirements:** Keelson asked first and waited every time. The plain agent built on its guesses every time.
+- **Small model, a bug present in three places:** fully fixed in 5 of 6 runs with Keelson, 0 of 6 without.
+
+Run it on your own repo and tickets: [bench/README.md](bench/README.md).
+
 ## What's new
 
 See [CHANGELOG.md](CHANGELOG.md). Design changes are written up first as RFCs in [docs/rfcs/](docs/rfcs/), and [docs/radar.md](docs/radar.md) logs the agent-tooling advances reviewed each week.
