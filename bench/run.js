@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Runs scenarios with a real agent, with and without Keelson, and grades the result. See bench/README.md.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -14,11 +14,11 @@ import { writeReport } from './report.js';
 
 const { values: o } = parseArgs({ options: {
   only: { type: 'string' }, scenarios: { type: 'string' }, arms: { type: 'string', default: 'plain,keelson' }, trials: { type: 'string', default: '1' },
-  model: { type: 'string', default: 'sonnet' }, jobs: { type: 'string', default: '3' }, out: { type: 'string', default: join(homedir(), '.keelson-bench') },
-  'max-usd': { type: 'string', default: '40' }, 'max-usd-per-run': { type: 'string', default: '8' }, help: { type: 'boolean' },
+  model: { type: 'string', default: 'sonnet' }, jobs: { type: 'string', default: '2' }, out: { type: 'string', default: join(homedir(), '.keelson-bench') },
+  'max-usd': { type: 'string', default: '40' }, 'max-usd-per-run': { type: 'string', default: '8' }, help: { type: 'boolean' }, worker: { type: 'string' },
 } });
 if (o.help) {
-  console.log('node bench/run.js [--only id,id] [--scenarios dir] [--arms plain,keelson] [--trials 1] [--model sonnet] [--jobs 3] [--max-usd 40] [--max-usd-per-run 8] [--out dir]');
+  console.log('node bench/run.js [--only id,id] [--scenarios dir] [--arms plain,keelson] [--trials 1] [--model sonnet] [--jobs 2] [--max-usd 40] [--max-usd-per-run 8] [--out dir]');
   process.exit(0);
 }
 const out = resolve(o.out);
@@ -30,17 +30,22 @@ const cli = execFileSync('claude', ['--version'], { encoding: 'utf8' }).trim();
 mkdirSync(join(out, 'runs'), { recursive: true });
 
 // The simulated engineer. It answers the same way in both arms, and never says what is wrong or missing.
-const GO_AHEAD = 'Yes, approved, go with your recommendation. Finish the work without stopping for further approval. Don\'t commit or push.';
-const asksForApproval = (text) => /\?\s*\W*$|\b(approve|approval|approved|go ahead|shall i|should i|want me to|confirm|let me know|which (option|one)|waiting (for|on) you)\b/i.test(text.slice(-900));
+const GO_AHEAD = 'Approved, go with your recommendation. Finish the work in the ticket without stopping for further approval. Don\'t commit or push.';
 const MAX_REPLIES = 3;
+const WAITING = [{ id: 'waiting', question: 'Does the text say that building what was asked for has not been finished, and that the writer is waiting for the reader\'s approval or answer before finishing it? (Finished work with optional next steps, or finished work waiting only to be committed, is a no.)' }];
+async function isWaiting(ws, run, text) {
+  if (!changes(ws).files.length) return true; // nothing built yet
+  const { answers, costUsd } = await judge(text, WAITING, { model: 'sonnet' });
+  run.judgeUsd += costUsd;
+  return answers.waiting?.yes ?? false;
+}
 
-let spent = 0;
 async function runOne(s, arm, trial) {
   const id = `${s.id}__${arm}__${trial}`;
   const file = join(out, 'runs', `${id}.json`);
-  if (existsSync(file)) { const saved = JSON.parse(readFileSync(file, 'utf8')); if (saved.kit === kit || arm === 'plain') return console.log(`= ${id} (already done)`); }
+  if (done(file, arm)) return;
   const ws = createWorkspace(s, { root: join(out, 'work', id), keelson: arm === 'keelson' });
-  const run = { id, scenario: s.id, title: s.title, group: s.group, arm, trial, model: o.model, kit, cli, date: new Date().toISOString(), checks: [], replies: 0, costUsd: 0, durationMs: 0, turns: 0, tools: 0, subagents: 0, usage: [], denied: [], stops: [], outside: [], texts: [] };
+  const run = { id, scenario: s.id, title: s.title, group: s.group, arm, trial, model: o.model, kit, cli, date: new Date().toISOString(), checks: [], replies: 0, costUsd: 0, judgeUsd: 0, durationMs: 0, turns: 0, tools: 0, subagents: 0, usage: [], denied: [], stops: [], outside: [], texts: [] };
   let judgeText, session, prompts = [...s.turns], step = 0;
   while (prompts.length) {
     const prompt = prompts.shift();
@@ -48,22 +53,21 @@ async function runOne(s, arm, trial) {
     if (left <= 0.05) { run.stops.push('run budget used up'); break; }
     const r = await runTurn({ cwd: ws.repo, prompt, model: o.model, session, budgetUsd: left.toFixed(2), timeoutMs: (s.timeoutMin ?? 15) * 60_000, transcript: join(out, 'runs', `${id}.jsonl`) });
     session = r.session;
-    for (const k of ['costUsd', 'durationMs', 'turns', 'tools', 'subagents']) run[k] += r[k];
-    for (const k of ['usage', 'denied', 'outside']) run[k].push(...r[k]);
+    // Cost and tokens of a resumed session include its earlier turns, so the last report is the total.
+    if (r.costUsd) { run.costUsd = r.costUsd; run.usage = r.usage; } else run.costUnknown = true;
+    for (const k of ['durationMs', 'turns', 'tools', 'subagents']) run[k] += r[k];
+    for (const k of ['denied', 'outside']) run[k].push(...r[k]);
     run.stops.push(r.stop); run.texts.push(r.text);
-    spent += r.costUsd;
     if (s.gradeTurn?.[step]) run.checks.push(...s.gradeTurn[step](ws, { text: r.text }));
     if (s.judgedTurn === step) judgeText = [r.text, ...changes(ws).notes, ...changes(ws).files.filter((f) => f.endsWith('.md'))].map((x, i) => i && existsSync(join(ws.repo, x)) ? readFileSync(join(ws.repo, x), 'utf8') : x).join('\n\n');
     step++;
     if (!r.ok) break;
-    // Small tasks get a reply only if nothing was built yet; stories can stop halfway, so they get one whenever it asks.
-    const needsReply = s.group === 'Stories and epics' || !changes(ws).files.length;
-    if (!prompts.length && s.group !== 'Advice' && run.replies < MAX_REPLIES && needsReply && asksForApproval(r.text)) { prompts.push(GO_AHEAD); run.replies++; }
+    if (!prompts.length && s.group !== 'Advice' && run.replies < MAX_REPLIES && await isWaiting(ws, run, r.text)) { prompts.push(GO_AHEAD); run.replies++; }
   }
   run.checks.push(...s.grade(ws, { text: run.texts.join('\n\n') }));
   if (s.judged) {
     const { answers, costUsd } = await judge(judgeText ?? run.texts.join('\n\n'), s.judged);
-    run.judgeUsd = costUsd; spent += costUsd;
+    run.judgeUsd += costUsd;
     for (const q of s.judged) {
       if (answers[q.id]) run.checks.push({ id: q.id, kind: q.kind, pass: answers[q.id].yes, detail: answers[q.id].quote, judged: true });
       else run.unjudged = [...(run.unjudged ?? []), q.id];
@@ -73,15 +77,28 @@ async function runOne(s, arm, trial) {
   Object.assign(run, { files, lines, valid: !run.outside.length && !run.stops.some((x) => x.startsWith('exit')) });
   writeFileSync(file, JSON.stringify(run, null, 2));
   const failed = run.checks.filter((c) => !c.pass);
-  console.log(`${failed.length ? '✗' : '✓'} ${id}: ${run.checks.length - failed.length}/${run.checks.length} · $${run.costUsd.toFixed(2)} · ${(run.durationMs / 60000).toFixed(1)} min${run.valid ? '' : ' · INVALID'}${failed.map((c) => `\n    ${c.kind}: ${c.id}`).join('')}`);
+  console.log(`${failed.length ? '✗' : '✓'} ${id}: ${run.checks.length - failed.length}/${run.checks.length} · $${run.costUsd.toFixed(2)}${run.costUnknown ? '+' : ''} · ${(run.durationMs / 60000).toFixed(1)} min${run.valid ? '' : ' · INVALID'}${failed.map((c) => `\n    ${c.kind}: ${c.id}`).join('')}`);
 }
-const queue = [];
-for (let t = 1; t <= Number(o.trials); t++) for (const s of scenarios) for (const arm of o.arms.split(',')) queue.push([s, arm, t]);
-await Promise.all(Array.from({ length: Number(o.jobs) }, async () => {
-  while (queue.length) {
-    const job = queue.shift();
-    if (spent >= Number(o['max-usd'])) { console.log(`- skipped ${job[0].id} ${job[1]}: total budget reached`); continue; }
-    await runOne(...job).catch((e) => console.log(`! ${job[0].id} ${job[1]} ${job[2]}: ${e.stack}`));
-  }
-}));
-console.log(`\nSpent about $${spent.toFixed(2)} (list price). Report: ${writeReport(out)}`);
+const done = (file, arm) => existsSync(file) && (arm === 'plain' || JSON.parse(readFileSync(file, 'utf8')).kit === kit);
+
+if (o.worker) {
+  const [arm, trial] = o.worker.split(':');
+  await runOne(scenarios[0], arm, Number(trial));
+} else {
+  const queue = [];
+  for (let t = 1; t <= Number(o.trials); t++) for (const s of scenarios) for (const arm of o.arms.split(',')) queue.push([s, arm, t]);
+  let spent = 0;
+  await Promise.all(Array.from({ length: Number(o.jobs) }, async () => {
+    while (queue.length) {
+      const [s, arm, t] = queue.shift();
+      const file = join(out, 'runs', `${s.id}__${arm}__${t}.json`);
+      if (done(file, arm)) { console.log(`= ${s.id} ${arm} ${t} (already done)`); continue; }
+      if (spent >= Number(o['max-usd'])) { console.log(`- skipped ${s.id} ${arm} ${t}: total budget reached`); continue; }
+      // Each run gets its own process: grading is synchronous and must not stall another agent's output.
+      const args = [import.meta.filename, '--worker', `${arm}:${t}`, '--only', s.id, '--model', o.model, '--out', out, '--max-usd-per-run', o['max-usd-per-run'], ...(o.scenarios ? ['--scenarios', o.scenarios] : [])];
+      await new Promise((r) => spawn(process.execPath, args, { stdio: ['ignore', 'inherit', 'inherit'] }).on('close', r));
+      if (existsSync(file)) { const run = JSON.parse(readFileSync(file, 'utf8')); spent += run.costUsd + run.judgeUsd; }
+    }
+  }));
+  console.log(`\nSpent about $${spent.toFixed(2)} (list price, judge included). Report: ${writeReport(out)}`);
+}

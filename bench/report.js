@@ -27,7 +27,7 @@ export function summarise(runs) {
     const kind = (k) => { const c = checks.filter((x) => x.kind === k); return { passed: c.filter((x) => x.pass).length, total: c.length }; };
     const perfect = rs.filter((r) => r.checks.every((c) => c.pass)).length;
     return { runs: rs.length, perfect, range: wilson(perfect, rs.length), share: mean(rs.map((r) => r.checks.filter((c) => c.pass).length / r.checks.length)), outcome: kind('outcome'), quality: kind('quality'), safety: kind('safety'),
-      costUsd: mean(rs.map((r) => r.costUsd)), minutes: mean(rs.map((r) => r.durationMs / 60000)), subagents: mean(rs.map((r) => r.subagents)) };
+      costUsd: mean(rs.filter((r) => !r.costUnknown).map((r) => r.costUsd)), minutes: mean(rs.map((r) => r.durationMs / 60000)), subagents: mean(rs.map((r) => r.subagents)) };
   };
   const ids = [...new Set(valid.map((r) => r.scenario))];
   const scenarios = ids.map((id) => {

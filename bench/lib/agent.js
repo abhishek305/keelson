@@ -14,10 +14,12 @@ export function runTurn({ cwd, prompt, model, session, budgetUsd, timeoutMs, tra
   if (mainEffort) args.push('--effort', mainEffort);
   if (session) args.push('--resume', session);
   return new Promise((resolve) => {
+    const began = Date.now();
     const child = spawn('claude', args, { cwd, env: agentEnv(), stdio: ['ignore', 'pipe', 'pipe'], detached: true });
     let buffer = '', stderr = '', result = null, timedOut = false;
     const events = { tools: 0, outside: [] };
-    const timer = setTimeout(() => { timedOut = true; try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ } }, timeoutMs);
+    const timer = setTimeout(() => { timedOut = true; kill('SIGTERM'); setTimeout(() => kill('SIGKILL'), 10_000).unref(); }, timeoutMs);
+    const kill = (signal) => { try { process.kill(-child.pid, signal); } catch { /* already gone */ } };
     child.stderr.on('data', (d) => { stderr = (stderr + d).slice(-4000); });
     child.stdout.on('data', (d) => {
       buffer += d;
@@ -38,11 +40,12 @@ export function runTurn({ cwd, prompt, model, session, budgetUsd, timeoutMs, tra
     });
     child.on('close', (code) => {
       clearTimeout(timer);
+      kill('SIGKILL'); // servers or browsers the agent left running
       const usage = Object.entries(result?.modelUsage ?? {}).map(([name, u]) => ({ model: name, input: u.inputTokens + u.cacheCreationInputTokens, cached: u.cacheReadInputTokens, output: u.outputTokens, costUsd: u.costUSD }));
       resolve({
         text: result?.result ?? '', session: result?.session_id, stop: timedOut ? 'timeout' : result?.subtype ?? `exit ${code}: ${stderr.slice(-300)}`,
         ok: !timedOut && result?.subtype === 'success' && !result?.is_error,
-        costUsd: result?.total_cost_usd ?? 0, durationMs: result?.duration_ms ?? timeoutMs, turns: result?.num_turns ?? 0, subagents: result?.subagent_stats?.spawned ?? 0,
+        costUsd: result?.total_cost_usd ?? 0, durationMs: Date.now() - began, turns: result?.num_turns ?? 0, subagents: result?.subagent_stats?.spawned ?? 0,
         denied: (result?.permission_denials ?? []).map((d) => `${d.tool_name}: ${JSON.stringify(d.tool_input).slice(0, 160)}`), usage, ...events,
       });
     });
