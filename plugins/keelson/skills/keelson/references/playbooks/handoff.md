@@ -42,7 +42,8 @@ The new session picks up by itself; the engineer doesn't need to explain anythin
    > Resuming <task> from session <n>. Done: <last completed>. Now: <next action>.
    If **Next step approved? = yes**, start the next action immediately. If **no**, present what's needed for that gate and wait.
 5. **Update the registry:** status `resumed (session n+1)`; add a Session log row in the handoff. Keep the RESUME POINT updated as you go (at every gate and step), so the next handoff is always ready.
-6. **When the task is done** (merged and retro done): status `done` in ACTIVE.md.
+6. **When the task is done** (merged, any release check closed, and retro done): status `done` in ACTIVE.md.
+7. **`watching` rows** (merged, being checked in production) apply on any branch. If the `check after` time has passed, say so in one line and run the check (`factory.md` §4), after the engineer's current request if they have one.
 Non-negotiables still apply: resuming never skips an approval the handoff doesn't record.
 
 ## 4a. Summaries are not the engineer's voice

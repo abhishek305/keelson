@@ -40,6 +40,20 @@ for c in 'git remote -v' 'git remote get-url origin' 'git push -u origin feat/a'
   check "allows: $c" $([ "$(gb "$c")" = 0 ]; echo $?)
 done
 
+# guard-bash: deploys and rollbacks are the engineer's
+for c in 'kubectl apply -f k8s/' 'kubectl -n prod rollout undo deployment/api' 'kubectl --context prod delete pod x' 'helm upgrade api ./chart' \
+  'helm rollback api 3' 'argocd app sync api' 'terraform apply -auto-approve' 'terraform -chdir=infra destroy' 'npm test && npm publish' \
+  'KUBECONFIG=x kubectl apply -f a.yml' 'sudo docker push x/y:1' 'vercel --prod' 'vercel deploy --prod' 'vercel rollback' 'gh workflow run deploy.yml' \
+  'cd infra; pulumi up' $'set -e\nkubectl scale deploy/api --replicas=0' 'fly deploy' 'gh release create v1'; do
+  check "blocks: $c" $([ "$(gb "$c")" = 2 ]; echo $?)
+done
+for c in 'kubectl get pods -n prod' 'kubectl rollout status deployment/api' 'kubectl logs deploy/api | grep apply' 'helm list' 'helm history api' \
+  'argocd app get api' 'terraform plan' 'kubectl apply --dry-run=server -f k8s/' 'npm publish --dry-run' 'kubectl --context kind-dev apply -f k8s/' \
+  'grep -rn "kubectl apply" docs' 'git commit -m "docs: how to helm upgrade"' 'docker build -t x .' 'docker compose up -d' 'vercel ls' 'gh run list' \
+  'npm run build' 'pnpm install' 'kubectl describe deploy/set'; do
+  check "allows: $c" $([ "$(gb "$c")" = 0 ]; echo $?)
+done
+
 # guard-secrets
 echo '{"tool_input":{"content":"key=AKIAABCDEFGHIJKLMNOP"}}' | "$H/hooks/guard-secrets.sh" 2>/dev/null; check "blocks AWS key" $([ $? = 2 ]; echo $?)
 echo '{"tool_input":{"content":"const x = 1"}}' | "$H/hooks/guard-secrets.sh"; check "allows code" $?
@@ -123,6 +137,14 @@ check "first run: silent once declined" $(! start | grep -q 'FIRST RUN'; echo $?
 rm "$F/.keelson/memory/local/my-rules.md"; echo '**Summary:** a shop' > "$F/.keelson/memory/project/context.md"
 check "first run: silent once built" $(! start | grep -q 'FIRST RUN'; echo $?)
 check "first run: silent without .keelson" $(! (echo '{"source":"startup"}' | CLAUDE_PROJECT_DIR="$E" "$H/hooks/session-start.sh" | ctx | grep -q 'FIRST RUN'); echo $?)
+
+# session-start: merged work being watched shows on any branch
+W="$TMPDIR/watch"; mkdir -p "$W/docs/agent"; git -C "$W" init -q -b main
+printf '%s\n' '| Task | Branch | Status | Handoff | Next action | Next step approved? | Updated |' '|---|---|---|---|---|---|---|' \
+  '| pay-retry | feat/pay | watching | `docs/agent/pay/handoff.md` | check after 2026-12-23 15:00 | yes | 2026-12-23 |' > "$W/docs/agent/ACTIVE.md"
+out=$(echo '{"source":"startup"}' | CLAUDE_PROJECT_DIR="$W" "$H/hooks/session-start.sh" | ctx)
+check "watching row shown on another branch" $(echo "$out" | grep -q 'pay-retry: check after 2026-12-23 15:00'; echo $?)
+check "watching row is not resumed as unfinished work" $(! echo "$out" | grep -qi 'unfinished work'; echo $?)
 
 echo "hooks: $pass passed, $fail failed"
 [ "$fail" = 0 ]

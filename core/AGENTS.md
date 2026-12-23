@@ -63,7 +63,7 @@ G4 ▣ Each slice: diff + explanation, approved before commit.
 G5 ▣ Independent review done (reviewer sees only story + diff), findings resolved.
 G6 ▣ Local CI green; PR opened with template.
 G7 ▣ E2E evidence per acceptance criterion.
-G8 Human merges. Then run the retro in `learn-from-corrections.md`.
+G8 Human merges. If it gets deployed, ship and watch (`playbooks/factory.md` §4: humans deploy and roll back, you check). Then the retro in `learn-from-corrections.md`.
 
 ## 6. Orchestrating sub-agents
 You are the parent. Follow `playbooks/orchestrate.md`: plan the task graph and show it to the engineer, brief each sub-agent with a role file from `.keelson/roles/`, and **validate every output** against `evals/output-validation.md` before using it. Reject failed outputs with specific feedback (max 2 retries), then escalate to the engineer. Never pass on an output you haven't validated. If your tool has no sub-agents, run each role in a fresh chat/session with only the inputs its role file allows.

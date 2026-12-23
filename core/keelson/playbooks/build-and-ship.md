@@ -44,4 +44,4 @@ Then, with approval: push the branch and open the PR using the PR template.
 Use the qa-playwright role: every AC → at least one Playwright test, run headless, report attached to the PR (and sent to Slack/email by CI if configured — see `.github/workflows/e2e.yml`).
 
 ## After merge (G8 is human-only)
-Run the retro in `learn-from-corrections.md`.
+The plan has a release check? Ship and watch (`factory.md` §4): is it live, is it healthy, one verdict. Then run the retro in `learn-from-corrections.md`. No release check: run the retro straight away.

@@ -28,6 +28,7 @@ AI coding agents are fast but drift: they assume instead of asking, invent APIs,
 - **Self-improving rules.** Corrections become one-line rules (personal or team) after you approve them, and load next session. Only lessons proven by a check (failed before the fix, passes after) become rules.
 - **Measures and tunes itself.** Every T2/T3 slice is logged in a run ledger (model tier, tokens or tool calls, retries, first-pass or not, tests run and their time). Each slice runs only the tests that prove it, and the full suite runs once per wave. After each wave an efficiency retro proposes at most one change backed by numbers, such as a different tier for a kind of slice. The change is trialled on the next 3 slices, then kept or reverted by measurement in `.keelson/memory/project/efficiency.md`. The arithmetic is done by a zero-dependency script (`node .keelson/scripts/metrics.js`), not by the model, and in Claude Code a hook measures each sub-agent's real tokens, tool calls and time. It never trades tests or reviews for speed.
 - **Set up once, then just talk.** One command, no modes to learn. Keelson drafts its own project notes, pipeline map and starter rules from your repo, for one approval.
+- **Doesn't stop at merge.** For work that gets deployed, Keelson agrees at planning time what "healthy" means, then checks production after you merge. Missing data is reported as "can't tell", never as healthy.
 - **Mentor mode.** Every decision comes with an "explain it simply" note you can repeat to your team.
 
 ## Quick start
@@ -82,7 +83,7 @@ You talk to it normally. It picks a **mode** and says which one:
 | "That's wrong" | **Learn**: fixes it, logs a lesson, proposes one rule |
 | The same failure twice, "make this repo agent-ready", or a cleanup sweep | **Harness**: names what was missing (context, map, legibility, check, tool, spec) and proposes the smallest fix; turns rules that keep breaking into checks whose errors say how to fix them; grades areas and proposes small cleanup PRs. Humans still merge |
 
-Planning and building stop at gates (G1 spec → G2 plan → G3 stories → G4 each slice → G5 independent review → G6 local CI + PR → G7 E2E evidence → G8 you merge). Independent reviewers follow your repo's `REVIEW.md` (what to flag, severity, what to skip), read from the base branch so a change can't rewrite its own review.
+Planning and building stop at gates (G1 spec → G2 plan → G3 stories → G4 each slice → G5 independent review → G6 local CI + PR → G7 E2E evidence → G8 you merge). For deployed work it then checks, read-only, that the change is live and healthy, against limits you agreed in the plan, and says HEALTHY, UNHEALTHY or CAN'T TELL. You deploy and you roll back. Independent reviewers follow your repo's `REVIEW.md` (what to flag, severity, what to skip), read from the base branch so a change can't rewrite its own review.
 
 ### Roles and models
 
@@ -125,7 +126,7 @@ Everything is plain Markdown, so every tool gets the persona, modes, gates and p
 | Persona | `CLAUDE.md` → `AGENTS.md` | `AGENTS.md` | `AGENTS.md` | `AGENTS.md` + rule | `AGENTS.md` + pointer | `GEMINI.md` pointer | instructions |
 | Playbooks | `.keelson/` | `.keelson/` + skill | `.keelson/` | `.keelson/` | `.keelson/` | `.keelson/` | knowledge files |
 | Sub-agents with pinned models | ✓ | fresh session | ✓ (`mode: subagent`) | fresh chat | fresh chat | fresh session | fresh chat |
-| Guard hooks (secrets, force-push, destructive SQL, new git remotes and whole-repo pushes) | ✓ | – | – | – | – | – | – |
+| Guard hooks (secrets, force-push, destructive SQL, new git remotes and whole-repo pushes, deploys and rollbacks) | ✓ | – | – | – | – | – | – |
 | 85% context handoff | automatic | self-detected | self-detected | you watch the meter | self-detected | self-detected | self-detected |
 | Run-ledger numbers (tokens, tool calls, time per sub-agent) | measured by hook | reported by the agent | reported by the agent | reported by the agent | reported by the agent | reported by the agent | pasted by you |
 | Auto-resume after handoff | `SessionStart` hook | `AGENTS.md` rule | rule + `opencode.json` | rule | rule | rule | paste the handoff |

@@ -13,6 +13,9 @@ rows=""
 [ -f "$reg" ] && rows=$(grep -E '^\|' "$reg" | grep -viE '^\|[[:space:]]*Task[[:space:]]*\||^\|[-[:space:]|]+\|$' \
        | grep -iE '\|[[:space:]]*(handed-off|active|resumed[^|]*)[[:space:]]*\|')
 
+watching=""
+[ -f "$reg" ] && watching=$(grep -E '^\|' "$reg" | grep -iE '\|[[:space:]]*watching[^|]*\|')
+
 field() { echo "$1" | awk -F'|' -v n="$2" '{gsub(/^[ \t`]+|[ \t`]+$/, "", $(n+1)); print $(n+1)}'; }
 mine=""; others=""
 [ -n "$rows" ] && while IFS= read -r r; do
@@ -42,6 +45,10 @@ fi
 if [ "$src" != "compact" ]; then
   [ -n "$msg" ] && msg+=$'\n'
   msg+="ROUTE (Keelson): size every new task yourself per .keelson/playbooks/route.md (T0 answer, T1 small, T2 feature, T3 epic or risky), state the tier and model plan in one line, and start. T2/T3 run spec-driven automatically: plan on the planner tier (delegate to the architect sub-agent if this session isn't on it), product-manager for T3 requirements, test-engineer writes failing tests first, implementers on the builder tier. An epic link or key, or an epic with stories, starts Epic mode (.keelson/playbooks/epic.md) automatically. No T2/T3 code before Ready: high (route.md section 5). Models in .keelson/models.yaml."
+fi
+if [ "$src" != "compact" ] && [ -n "$watching" ]; then
+  msg+=$'\n\n'"WATCHING (Keelson): merged work waiting for its production check. If a 'check after' time has passed, say so in one line and run the read-only check per .keelson/playbooks/factory.md section 4, after the engineer's current request. Never deploy or roll back yourself."
+  while IFS= read -r r; do msg+=$'\n'"- $(field "$r" 1): $(field "$r" 5) (handoff: $(field "$r" 4))"; done <<< "$watching"
 fi
 ctxf=".keelson/memory/project/context.md"
 if [ "$src" != "compact" ] && [ -d .keelson ] && { [ ! -f "$ctxf" ] || grep -q 'Not built yet' "$ctxf"; } \
