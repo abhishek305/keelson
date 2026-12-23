@@ -185,3 +185,32 @@ test('when trial slices are tagged, untagged slices of the kind do not count', (
   assert.deepEqual(t.slices, ['t1/S1', 't1/S2', 't1/S3']);
   assert.equal(t.verdict, 'kept');
 });
+
+test('per-line stats: first pass, releases once per task with the worst verdict, unknown never healthy', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'keelson-lines-'));
+  const log = (task, rows) => {
+    fs.mkdirSync(path.join(d, 'docs/agent', task), { recursive: true });
+    fs.writeFileSync(path.join(d, 'docs/agent', task, 'run-log.md'),
+      '| Date | Slice/task | Kind | Tier · effort | Attempt | First pass? | Verdict · reason | Tokens / tool calls | Time | Line (`factory.md` §5) | Release |\n|---|---|---|---|---|---|---|---|---|---|---|\n' + rows.join('\n') + '\n');
+  };
+  log('a', ['| 2026-12-20 | S1 | logic | builder · medium | 1 | yes | ACCEPT | 10k / 5 | 2m | feature | healthy |', '| 2026-12-20 | S2 | ui | builder · medium | 1 | no | ACCEPT | 20k / 5 | 2m | Feature | **UNHEALTHY** |']);
+  log('b', ['| 2026-12-21 | S1 | data | builder · high | 1 | yes | ACCEPT | 30k / 5 | 2m | bugfix + migration | CAN\'T TELL |']);
+  log('c', ['| 2026-12-22 | S1 | logic | builder · medium | 1 | yes | ACCEPT | n/r / 5 | 2m | bugfix line | healthy |', '| 2026-12-22 | S2 | docs | builder · low | 1 | yes | ACCEPT | 1k / 5 | 2m | n/r | — |']);
+  const a = analyse(d);
+  const line = (n) => a.lines.find((l) => l.line === n);
+  assert.deepEqual(a.lines.map((l) => l.line).sort(), ['bugfix', 'feature', 'migration'], 'n/r is not a line');
+  assert.deepEqual(line('feature').firstPass, [1, 2]);
+  assert.deepEqual(line('feature').releases, { healthy: 0, unhealthy: 1, unknown: 0 }, 'one release for task a, worst verdict wins');
+  assert.deepEqual(line('bugfix').releases, { healthy: 1, unhealthy: 0, unknown: 1 });
+  assert.deepEqual(line('migration').releases, { healthy: 0, unhealthy: 0, unknown: 1 });
+  const text = render(a);
+  assert.match(text, /^feature \| 2 \| 1\/2 \| 1 \| 15k \| 1\/1 \| 0$/m);
+  assert.match(text, /^migration \| 1 \| 1\/1 \| 1 \| 30k \| n\/r \| 1$/m, 'unknown health is not a passed release');
+});
+
+test('ledgers without Line and Release columns keep working', () => {
+  const a = analyse(FIX, { all: true });
+  assert.deepEqual(a.lines, []);
+  assert.match(render(a), /Lines: n\/r/);
+  assert.ok(a.stats.length > 0);
+});

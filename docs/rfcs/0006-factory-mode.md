@@ -1,6 +1,6 @@
 # RFC: Factory mode (pipeline map, lines, ship and watch)
 
-- **Status:** accepted (phases 1–3 implemented; phase 4 to follow)
+- **Status:** accepted (implemented, 2026-12-23)
 - **Author:** @abhishek305 (request), drafted by the maintainer agent · **Date:** 2026-12-23
 
 ## In one paragraph

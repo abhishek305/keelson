@@ -84,7 +84,7 @@ const fmtMin = (n) => (n == null ? 'n/r' : n < 1 ? `${Math.round(n * 60)}s` : `$
 const LEDGER_COLS = {
   date: /^date/, slice: /^(slice|task)/, kind: /^kind/, tier: /^tier/, attempt: /^attempt/,
   first: /^first ?pass/, gap: /^gap/, stop: /^stop/, tests: /^tests/, tokens: /^tokens/,
-  time: /^time$/, verdict: /^(verdict|result)/,
+  time: /^time$/, verdict: /^(verdict|result)/, line: /^line/, release: /^release/,
 };
 
 function readLedgers(root) {
@@ -111,12 +111,26 @@ function readLedgers(root) {
           tierCell: get('tier'), attempt: qty(get('attempt')) || 1, first: norm(get('first')),
           gap: norm(get('gap')).split(/[\s/,(]/)[0] || '', stop: get('stop'),
           testMin: minutes(testsCell.split('·').pop()), tokens, calls, min: minutes(get('time')),
-          verdict: get('verdict'),
+          verdict: get('verdict'), lines: lineNames(get('line')), release: releaseOf(get('release')),
         });
       }
     }
   }
   return { rows, files };
+}
+
+/** "bugfix + migration" → ['bugfix', 'migration']; empty or n/r → [] */
+function lineNames(s) {
+  return [...new Set(norm(s).split(/[+,/&]| and /).map((x) => x.replace(/\(.*\)/, '').replace(/ line$/, '').trim()).filter((x) => /^[a-z][a-z -]*$/.test(x) && x !== 'n' && x !== 'r'))];
+}
+
+/** Release cell → healthy | unhealthy | unknown | null (not deployed, not checked yet or not recorded) */
+function releaseOf(s) {
+  const t = norm(s).replace(/’/g, "'");
+  if (/^unhealthy\b/.test(t)) return 'unhealthy';
+  if (/^healthy\b/.test(t)) return 'healthy';
+  if (/^(unknown|can'?t tell|closed, health unknown)/.test(t)) return 'unknown';
+  return null;
 }
 
 const FAIL_RE = /\b(reject(ed)?|revise|fail(ed)?|blocked)\b/i;
@@ -147,6 +161,7 @@ function toSlices(rows) {
       blocked: rs.some((r) => /blocked/i.test(r.stop) || /blocked/i.test(r.verdict)),
       tokens: sum(rs.map((r) => r.tokens)), calls: sum(rs.map((r) => r.calls)), min: sum(rs.map((r) => r.min)),
       testMin: sum(rs.map((r) => r.testMin)),
+      lines: [...new Set(rs.flatMap((r) => r.lines))], releases: rs.map((r) => r.release).filter(Boolean),
     };
   });
 }
@@ -275,6 +290,27 @@ function analyse(root, opts = {}) {
     };
   }).sort((a, b) => b.n - a.n || a.kind.localeCompare(b.kind));
 
+  // per line of work (playbooks/factory.md §5), over every slice that isn't excluded
+  const lineMap = new Map();
+  for (const s of slices) for (const l of s.lines) {
+    if (!lineMap.has(l)) lineMap.set(l, []);
+    lineMap.get(l).push(s);
+  }
+  const lines = [...lineMap.entries()].map(([line, ss]) => {
+    const known = ss.filter((s) => s.firstPass !== null);
+    // one release per task: the worst verdict any of its slices recorded, so a bad release is never hidden
+    const byTask = {};
+    const rank = { healthy: 1, unknown: 2, unhealthy: 3 };
+    for (const s of ss) for (const r of s.releases) if (!byTask[s.task] || rank[r] > rank[byTask[s.task]]) byTask[s.task] = r;
+    const rel = Object.values(byTask);
+    const count = (v) => rel.filter((r) => r === v).length;
+    return {
+      line, n: ss.length, firstPass: [known.filter((s) => s.firstPass).length, known.length],
+      attempts: round(ss.reduce((a, s) => a + s.attempts, 0) / ss.length), medTokens: median(ss.map((s) => s.tokens)),
+      releases: { healthy: count('healthy'), unhealthy: count('unhealthy'), unknown: count('unknown') },
+    };
+  }).sort((a, b) => b.n - a.n || a.line.localeCompare(b.line));
+
   const trials = rules.filter((r) => r.status === 'trial').map((r) => evaluateTrial(r, slices));
 
   const candidates = [];
@@ -302,7 +338,7 @@ function analyse(root, opts = {}) {
     usage = { runs: lines.length, byType };
   }
 
-  return { files, rows: rows.length, slices: all.length, excluded: excluded.map((s) => s.key), undated, since, stats, trials, candidates, usage, minSlices: MIN_SLICES };
+  return { files, rows: rows.length, slices: all.length, excluded: excluded.map((s) => s.key), undated, since, stats, lines, trials, candidates, usage, minSlices: MIN_SLICES };
 }
 
 function render(a) {
@@ -316,6 +352,13 @@ function render(a) {
       out.push(`${s.kind} · ${s.tier} | ${s.n} | ${s.firstPass[0]}/${s.firstPass[1]} | ${s.attempts} | ${fmtQty(s.medTokens)}/${fmtQty(s.medCalls)}/${fmtMin(s.medMin)} | ${s.testShare == null ? 'n/r' : Math.round(s.testShare * 100) + '%'} | ${s.modelGapSlices} | ${s.specGapSlices} | ${s.blocked} | ${s.eligible ? 'yes' : `no (needs ${a.minSlices})`}`);
     }
   }
+  if (a.lines.length) {
+    out.push('line (all dates) | slices | first pass | attempts/slice | median tokens | releases: failed / checked | health unknown');
+    for (const l of a.lines) {
+      const checked = l.releases.healthy + l.releases.unhealthy;
+      out.push(`${l.line} | ${l.n} | ${l.firstPass[0]}/${l.firstPass[1]} | ${l.attempts} | ${fmtQty(l.medTokens)} | ${checked ? `${l.releases.unhealthy}/${checked}` : 'n/r'} | ${l.releases.unknown}`);
+    }
+  } else if (a.slices) out.push('Lines: n/r (no Line column filled in).');
   if (!a.stats.some((s) => s.eligible)) out.push(`No retro: no kind has ${a.minSlices}+ new slices.`);
   for (const t of a.trials) out.push(`Trial ${t.text}`);
   if (a.candidates.length) {

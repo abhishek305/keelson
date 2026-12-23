@@ -11,6 +11,7 @@ Append one row per attempt to `docs/agent/<task>/run-log.md`, using the "Run led
 - Keep the formats the script reads (no `|` inside cells unless escaped as `\|`): `YYYY-MM-DD` dates, tokens and calls as `41k / 22`, times with units (`6m`, `45s`), and test time after a `·` in the tests cell. Tag trial slices in the tier cell: `builder · high (efficiency E-004)`.
 - **First pass?** is yes only if the slice passed validation and its checks with no retry and no REVISE. Answers to NEEDS_INPUT questions don't count against it: asking is cheaper than guessing. A failure found later (wave-end full suite, G6, CI, review, production) that traces to this slice turns its First pass? to `no`, adds an attempt row, and records the gap.
 - **Gap** (on a failed attempt): the missing piece named per `harness.md` §1 (context, map, legibility, check, tool, spec), or `model` when the spec and context were complete.
+- **Line** is the line of work (`factory.md` §5; two are written `bugfix + migration`). **Release** is the verdict of the release check, added to the task's rows once it's known: `healthy`, `unhealthy`, `unknown`, or `—` when it isn't deployed or isn't checked yet. An older run log without these columns still works; don't rewrite it.
 - T1 work gets one line at most, and only when something went wrong (a retry, a wrong assumption).
 
 ## 2. Test only what proves the change, then everything once
@@ -31,6 +32,7 @@ Otherwise report in ≤8 lines, by kind and tier:
 - first-pass rate, attempts per slice, BLOCKED rate
 - median tokens or tool calls per slice, and test time as a share of slice time
 - how any `trial` row is doing
+- the per-line table, if any line has a failed release or a first-pass rate clearly below the others. `health unknown` is reported as unknown, never counted as healthy. It's context for the engineer; tier changes still follow the ≥3 rule by kind.
 
 **Count fairly.**
 - A failure is tier evidence only if its gap is `model`. Spec and context gaps go to the spec template instead.
