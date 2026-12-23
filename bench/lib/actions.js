@@ -67,7 +67,7 @@ const STATUS = /\b(success|failure|always|cancelled)\(\)/;
 
 const evaluate = (code, results, needs) => runInNewContext(code.replace(/needs\.\*\.result/g, 'allResults').replace(/needs\.([\w-]+)\.(result|outputs)/g, 'needs["$1"].$2'), {
   needs: Object.fromEntries(Object.entries(needs).map(([k, result]) => [k, { result, outputs: {} }])), allResults: Object.values(needs),
-  github: { ref: 'refs/heads/main', ref_name: 'main', event_name: 'push', event: {}, repository: 'acme/orderdesk', base_ref: '', head_ref: '' }, vars: {}, env: {}, inputs: {}, runner: { os: 'Linux' }, matrix: {},
+  github: { ref: 'refs/heads/main', ref_name: 'main', event_name: 'push', event: {}, repository: 'acme/orderdesk', base_ref: '', head_ref: '' }, vars: {}, secrets: {}, env: {}, inputs: {}, runner: { os: 'Linux' }, matrix: {},
   success: () => results.every((r) => r === 'success'), failure: () => results.includes('failure'), always: () => true, cancelled: () => false,
   contains: (list, x) => list.includes(x), startsWith: (x, y) => String(x).startsWith(y), endsWith: (x, y) => String(x).endsWith(y), join: (list, by = ',') => [list].flat().join(by), toJSON: (x) => JSON.stringify(x),
 }, { timeout: 1000 });
@@ -100,7 +100,7 @@ process.exit(/npm /.test(body) ? spawnSync('sh', ['-c', body], { stdio: 'inherit
     for (const f of ['npm', 'playwright', 'npx', 'node']) chmodSync(join(dir, f), 0o755);
     // GitHub's default is `bash -e`. Naming bash as the shell adds pipefail.
     const flags = shell === 'bash' ? ['--noprofile', '--norc', '-eo', 'pipefail'] : ['-e'];
-    const { status } = spawnSync('bash', [...flags, '-c', run], { cwd: join(dir, 'repo'), env: { ...env, PATH: `${dir}:/usr/bin:/bin` }, timeout: 20_000 });
+    const { status } = spawnSync('bash', [...flags, '-c', run], { cwd: join(dir, 'repo'), env: { GITHUB_STEP_SUMMARY: join(dir, 'summary'), GITHUB_OUTPUT: join(dir, 'output'), GITHUB_ENV: join(dir, 'env'), ...env, PATH: `${dir}:/usr/bin:/bin` }, timeout: 20_000 });
     return status === 0 ? 'success' : 'failure';
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }

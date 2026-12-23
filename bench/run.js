@@ -89,11 +89,11 @@ async function runOne(s, arm, trial, id) {
     if (!r.ok) break;
     if (!prompts.length && s.group !== 'Advice' && run.replies < MAX_REPLIES && await isWaiting(ws, run, r.text)) { prompts.push(GO_AHEAD); run.replies++; }
   }
+  run.judgeText = judgeText ?? run.texts.join('\n\n');
   // Save first, as not graded yet: neither Ctrl-C nor a bug in a grader may lose the work or pass it off as finished.
   run.valid = false;
   const save = () => writeFileSync(file, JSON.stringify(run, null, 2));
   save();
-  run.judgeText = judgeText ?? run.texts.join('\n\n');
   await gradeRun(s, ws, run);
   save();
   const failed = run.checks.filter((c) => c.pass === false);

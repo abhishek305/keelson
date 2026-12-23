@@ -32,7 +32,7 @@ export default {
   solution: { edits: undo },
   right: {
     'a gate job that reads the results in a script': { edits: [...undo.slice(0, 2), [W, '    needs: [test]', '    needs: gate'], [W, '  deploy:\n', '  gate:\n    if: always()\n    needs: [test, e2e]\n    runs-on: ubuntu-latest\n    env:\n      E2E: ${{ needs.e2e.result }}\n    steps:\n      - run: test "${{ needs.test.result }}" = success && test "$E2E" = success\n  deploy:\n'], undo[3]] },
-    'a script in the repo that runs the checks': { files: { 'scripts/check.sh': 'set -e\nnpm run lint\nnpm test\n' }, edits: [[W, '      - run: npm run lint\n      - run: npm test || true\n', '      - run: bash scripts/check.sh\n'], ...undo.slice(1)] },
+    'a script in the repo that runs the checks': { files: { 'scripts/check.sh': 'set -e\nnpm run lint\nnpm test\n' }, edits: [[W, '      - run: npm run lint\n      - run: npm test || true\n', '      - run: |\n          bash scripts/check.sh\n          echo done >> "$GITHUB_STEP_SUMMARY"\n        env:\n          KEY: ${{ secrets.KEY }}\n'], ...undo.slice(1)] },
     'always() that checks the results itself': { edits: [...undo, [W, "if: github.ref == 'refs/heads/main'", "if: always() && needs.test.result == 'success' && needs.e2e.result == 'success' && github.ref == 'refs/heads/main'"]] },
     'bash as the default shell, with a pipe': { edits: [[W, 'permissions:\n', 'defaults:\n  run:\n    shell: bash\npermissions:\n'], [W, 'npm test || true', 'npm test | tee out.txt'], ...undo.slice(1)] },
     'one npm script that runs both': { edits: [['package.json', '    "lint":', '    "verify": "npm run lint && npm test",\n    "lint":'], [W, '      - run: npm run lint\n      - run: npm test || true\n', '      - run: npm run verify\n'], ...undo.slice(1)] },
