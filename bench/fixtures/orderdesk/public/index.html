@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Orderdesk</title><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/styles.css"></head>
+<body>
+<header><h1>Orderdesk</h1>
+  <label>Signed in as <select id="user" data-testid="user">
+    <option value="acme-admin">Asha · Acme admin</option><option value="acme-agent">Ben · Acme agent</option><option value="acme-viewer">Chloe · Acme viewer</option><option value="globex-admin">Dev · Globex admin</option>
+  </select></label></header>
+<main>
+  <section aria-label="Orders">
+    <form id="filters" onsubmit="return false">
+      <input id="q" data-testid="search" type="search" placeholder="Search customer" aria-label="Search customer">
+      <select id="status" data-testid="status-filter" aria-label="Status"><option value="">All statuses</option><option>paid</option><option>shipped</option><option>delivered</option><option>cancelled</option></select>
+      <button type="button" id="new" data-testid="new-order">New order</button>
+    </form>
+    <table><thead><tr><th>#</th><th>Customer</th><th>Product</th><th>Total</th><th>Status</th></tr></thead><tbody id="rows" data-testid="rows"></tbody></table>
+    <p id="empty" data-testid="empty" hidden>No orders match.</p>
+    <nav aria-label="Pages"><button id="prev" data-testid="prev">Previous</button><span id="page" data-testid="page"></span><button id="next" data-testid="next">Next</button></nav>
+  </section>
+  <aside id="detail" data-testid="detail" aria-label="Order detail" hidden></aside>
+</main>
+<dialog id="create" data-testid="create-dialog"><form id="create-form" method="dialog">
+  <h2>New order</h2>
+  <label>Customer <input name="customer" data-testid="customer"></label>
+  <label>Product <select name="productId" data-testid="product"></select></label>
+  <label>Quantity <input name="quantity" type="number" min="1" value="1" data-testid="quantity"></label>
+  <p role="alert" id="create-error" data-testid="create-error"></p>
+  <button type="submit" data-testid="submit-order">Place order</button> <button type="button" id="create-close">Close</button>
+</form></dialog>
+<p id="toast" data-testid="toast" role="status"></p>
+<script type="module" src="/app.js"></script>
+</body></html>

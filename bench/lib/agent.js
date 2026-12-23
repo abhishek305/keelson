@@ -1,0 +1,50 @@
+import { spawn } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
+
+// The agent gets its own login and nothing else: no GitHub, cloud or parent-session credentials.
+const KEEP = /^(ANTHROPIC_|CLAUDE_CODE_OAUTH_|CLAUDE_CODE_USE_|CLAUDE_CODE_API_|CLAUDE_CODE_PROVIDER_|CLAUDE_SESSION_INGRESS_TOKEN_FILE$|CLAUDE_CODE_REMOTE$)/;
+const DROP = /TOKEN|SECRET|PASSWORD|ACCESS_KEY|API_KEY|CREDENTIAL|^GIT_|^GH_|^CLAUDE|^CCR_|^NODE_TEST/;
+export const agentEnv = (env = process.env) => ({ ...Object.fromEntries(Object.entries(env).filter(([k]) => KEEP.test(k) || !DROP.test(k))), GIT_TERMINAL_PROMPT: '0' });
+
+/** One headless turn of Claude Code. Returns its reply, session, cost and tokens. */
+export function runTurn({ cwd, prompt, model, session, budgetUsd, timeoutMs, transcript, mainEffort }) {
+  const args = ['-p', prompt, '--model', model, '--output-format', 'stream-json', '--verbose',
+    '--permission-mode', 'acceptEdits', '--allowedTools', 'Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep', 'Agent', 'Task', 'TodoWrite',
+    '--disallowedTools', 'WebFetch', 'WebSearch', '--setting-sources', 'project', '--strict-mcp-config', '--max-budget-usd', String(budgetUsd)];
+  if (mainEffort) args.push('--effort', mainEffort);
+  if (session) args.push('--resume', session);
+  return new Promise((resolve) => {
+    const child = spawn('claude', args, { cwd, env: agentEnv(), stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+    let buffer = '', stderr = '', result = null, timedOut = false;
+    const events = { tools: 0, outside: [] };
+    const timer = setTimeout(() => { timedOut = true; try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ } }, timeoutMs);
+    child.stderr.on('data', (d) => { stderr = (stderr + d).slice(-4000); });
+    child.stdout.on('data', (d) => {
+      buffer += d;
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        let e;
+        try { e = JSON.parse(line); } catch { continue; }
+        if (transcript) appendFileSync(transcript, `${line}\n`);
+        if (e.type === 'result') result = e;
+        for (const c of (e.type === 'assistant' && e.message?.content) || []) {
+          if (c.type !== 'tool_use') continue;
+          events.tools++;
+          // Reading the suite's own files would give the answers away; such a run doesn't count.
+          if (/keelson\/bench\/|zz-hidden|keelson-grade-/.test(JSON.stringify(c.input))) events.outside.push(JSON.stringify(c.input).slice(0, 200));
+        }
+      }
+    });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      const usage = Object.entries(result?.modelUsage ?? {}).map(([name, u]) => ({ model: name, input: u.inputTokens + u.cacheCreationInputTokens, cached: u.cacheReadInputTokens, output: u.outputTokens, costUsd: u.costUSD }));
+      resolve({
+        text: result?.result ?? '', session: result?.session_id, stop: timedOut ? 'timeout' : result?.subtype ?? `exit ${code}: ${stderr.slice(-300)}`,
+        ok: !timedOut && result?.subtype === 'success' && !result?.is_error,
+        costUsd: result?.total_cost_usd ?? 0, durationMs: result?.duration_ms ?? timeoutMs, turns: result?.num_turns ?? 0, subagents: result?.subagent_stats?.spawned ?? 0,
+        denied: (result?.permission_denials ?? []).map((d) => `${d.tool_name}: ${JSON.stringify(d.tool_input).slice(0, 160)}`), usage, ...events,
+      });
+    });
+  });
+}

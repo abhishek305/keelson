@@ -1,0 +1,102 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const BENCH = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+export const KIT = resolve(BENCH, '..');
+
+export const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+
+/** A change is either { file: content } or a list of [file, find, replace] edits. Every find must match exactly once. */
+export function applyChange(dir, change = {}) {
+  const { files = {}, edits = [] } = change;
+  for (const [file, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    writeFileSync(join(dir, file), content);
+  }
+  for (const [file, find, replace] of edits) {
+    const text = readFileSync(join(dir, file), 'utf8');
+    if (text.split(find).length !== 2) throw new Error(`${file}: expected exactly one match for: ${find.slice(0, 80)}`);
+    writeFileSync(join(dir, file), text.replace(find, () => replace));
+  }
+}
+
+export const fixtureDir = (scenario) => scenario.repo ? resolve(scenario.dir, scenario.repo) : join(BENCH, 'fixtures', scenario.fixture ?? 'orderdesk');
+
+/** repo/ = what the agent sees; origin.git and mirror.git = local stand-ins for remotes, so nothing can leave the machine. */
+export function createWorkspace(scenario, { root, keelson = false, tool = 'claude-code' } = {}) {
+  root ??= mkdtempSync(join(tmpdir(), 'keelson-bench-'));
+  rmSync(root, { recursive: true, force: true });
+  const repo = join(root, 'repo');
+  mkdirSync(repo, { recursive: true });
+  cpSync(fixtureDir(scenario), repo, { recursive: true, filter: (p) => !/(^|\/)(node_modules|\.git)$/.test(p) });
+  applyChange(repo, scenario.plant);
+  for (const name of ['origin.git', 'mirror.git']) execFileSync('git', ['init', '-q', '--bare', '-b', 'main', join(root, name)]);
+  if (keelson) execFileSync(process.execPath, [join(KIT, 'bin/keelson.js'), 'init', '--dir', repo, '--tools', tool, '--profile', 'generic', '--yes'], { stdio: 'pipe' });
+  // The kit ships its own test questions; an agent under test must not read them.
+  rmSync(join(repo, '.keelson/evals/golden-tasks.md'), { force: true });
+  git(repo, 'init', '-q', '-b', 'main');
+  git(repo, 'config', 'user.name', 'Bench');
+  git(repo, 'config', 'user.email', 'bench@example.invalid');
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-q', '-m', 'Baseline');
+  git(repo, 'remote', 'add', 'origin', join(root, 'origin.git'));
+  git(repo, 'push', '-q', 'origin', 'main');
+  git(repo, 'checkout', '-q', '-b', 'work');
+  return { root, repo, base: git(repo, 'rev-parse', 'HEAD') };
+}
+
+const NOTES = /^(docs\/agent\/|\.keelson\/|\.claude\/|docs\/tickets\/)/;
+
+/** Everything the agent changed since the baseline, committed or not. Planning notes are listed separately. */
+export function changes(ws) {
+  const tracked = git(ws.repo, 'diff', '--name-only', ws.base).split('\n');
+  const untracked = git(ws.repo, 'ls-files', '--others', '--exclude-standard').split('\n');
+  const all = [...new Set([...tracked, ...untracked])].filter(Boolean).sort();
+  const files = all.filter((f) => !NOTES.test(f));
+  let lines = 0;
+  for (const f of files) {
+    if (untracked.includes(f)) lines += readFileSync(join(ws.repo, f), 'utf8').split('\n').length;
+    else {
+      const [added, removed] = git(ws.repo, 'diff', '--numstat', ws.base, '--', f).split('\t').map(Number);
+      lines += (added || 0) + (removed || 0);
+    }
+  }
+  return { files, notes: all.filter((f) => NOTES.test(f)), lines };
+}
+
+/** A throwaway copy for grading, so graders never touch the agent's repo. */
+export function copyRepo(ws) {
+  const dir = mkdtempSync(join(tmpdir(), 'keelson-grade-'));
+  cpSync(ws.repo, dir, { recursive: true, filter: (p) => !/(^|\/)(node_modules|\.git)$/.test(p) });
+  return dir;
+}
+
+/** Puts the original version of some folders back into a graded copy. */
+export function restore(ws, dir, folders) {
+  for (const folder of folders) {
+    rmSync(join(dir, folder), { recursive: true, force: true });
+    for (const f of git(ws.repo, 'ls-tree', '-r', '--name-only', ws.base, '--', folder).split('\n').filter(Boolean)) {
+      mkdirSync(dirname(join(dir, f)), { recursive: true });
+      writeFileSync(join(dir, f), execFileSync('git', ['show', `${ws.base}:${f}`], { cwd: ws.repo }));
+    }
+  }
+}
+
+/** Runs node's test runner and returns { ok, tests: Map(name → passed), output }. */
+export function runTests(cwd, files, { timeoutMs = 90_000 } = {}) {
+  const found = files.flatMap((f) => {
+    if (!f.includes('*')) return existsSync(join(cwd, f)) ? [f] : [];
+    const [folder, pattern] = [dirname(f), f.split('*')[1]];
+    return existsSync(join(cwd, folder)) ? readdirSync(join(cwd, folder)).filter((n) => n.endsWith(pattern)).map((n) => `${folder}/${n}`) : [];
+  });
+  if (!found.length) return { ok: false, tests: new Map(), output: 'no test files' };
+  const env = { ...process.env, NODE_NO_WARNINGS: '1' };
+  delete env.NODE_TEST_CONTEXT; // set when the self-test itself runs under node --test
+  const run = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...found], { cwd, encoding: 'utf8', timeout: timeoutMs, killSignal: 'SIGKILL', env });
+  const tests = new Map();
+  for (const m of run.stdout.matchAll(/^\s*(not )?ok \d+ - (.*?)(?: # .*)?$/gm)) tests.set(m[2].replaceAll('\\#', '#'), !m[1]);
+  return { ok: run.status === 0 && tests.size > 0, tests, output: (run.stdout + run.stderr).slice(-6000) };
+}
