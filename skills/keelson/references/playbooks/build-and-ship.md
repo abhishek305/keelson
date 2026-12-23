@@ -1,6 +1,7 @@
 # Build and Ship (G4–G8)
 
 ## Hand-off to builders (after G2–G3 approval)
+For T3 and bigger T2. A T2 that fits one session (`route.md` §1) skips to "Per slice".
 The planner plans and checks; builders build. Once the engineer has approved the plan and stories:
 1. Leave plan mode first. A sub-agent started from plan mode stays in plan mode and can't edit.
 2. Wave by wave (from the plan's "Execution waves"), first have a `test-engineer` write the failing tests for the wave's ACs, then delegate each slice to its own `implementer` sub-agent (on the builder model; see `.keelson/models.yaml (or references/models.yaml if the project has none)`); start all slices of a wave in parallel. Brief = story key + plan path + slice ID + AC IDs. It starts with no chat history, so everything it needs must be in the plan file.
