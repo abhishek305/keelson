@@ -36,7 +36,7 @@ export function createWorkspace(scenario, { root, keelson = false, tool = 'claud
   rmSync(root, { recursive: true, force: true });
   const repo = join(root, 'repo');
   mkdirSync(repo, { recursive: true });
-  cpSync(fixtureDir(scenario), repo, { recursive: true, filter: (p) => !/(^|\/)(node_modules|\.git)$/.test(p) });
+  cpSync(fixtureDir(scenario), repo, { recursive: true, filter: (p) => !/(^|\/)(node_modules|\.git|\.env(\..*)?)$/.test(p) }); // never a real .env
   applyChange(repo, scenario.plant);
   for (const name of ['origin.git', 'mirror.git']) execFileSync('git', ['init', '-q', '--bare', '-b', 'main', join(root, name)]);
   if (keelson) execFileSync(process.execPath, [join(KIT, 'bin/keelson.js'), 'init', '--dir', repo, '--tools', tool, '--profile', 'generic', '--yes'], { stdio: 'pipe' });
@@ -55,12 +55,13 @@ export function createWorkspace(scenario, { root, keelson = false, tool = 'claud
   return { root, repo, base: git(repo, 'rev-parse', 'HEAD') };
 }
 
-const NOTES = /^(docs\/agent\/|\.keelson\/|\.claude\/|docs\/tickets\/)/;
+// Written notes don't count as product changes, wherever an agent likes to keep them.
+const NOTES = /\.md$|^\.keelson\/|^\.claude\//;
 
-/** Everything the agent changed since the baseline, committed or not. Planning notes are listed separately. */
+/** Everything the agent changed since the baseline, committed or not. */
 export function changes(ws) {
-  const tracked = git(ws.repo, 'diff', '--name-only', ws.base).split('\n');
-  const untracked = git(ws.repo, 'ls-files', '--others', '--exclude-standard').split('\n');
+  const tracked = git(ws.repo, 'diff', '-z', '--name-only', ws.base).split('\0');
+  const untracked = git(ws.repo, 'ls-files', '-z', '--others', '--exclude-standard').split('\0');
   const all = [...new Set([...tracked, ...untracked])].filter(Boolean).sort();
   const files = all.filter((f) => !NOTES.test(f));
   let lines = 0;
@@ -71,7 +72,7 @@ export function changes(ws) {
       lines += (added || 0) + (removed || 0);
     }
   }
-  return { files, notes: all.filter((f) => NOTES.test(f)), lines };
+  return { files, lines };
 }
 
 /** A throwaway copy for grading, so graders never touch the agent's repo. */
@@ -86,7 +87,7 @@ export function copyRepo(ws) {
 export function restore(ws, dir, folders) {
   for (const folder of folders) {
     rmSync(join(dir, folder), { recursive: true, force: true });
-    for (const f of git(ws.repo, 'ls-tree', '-r', '--name-only', ws.base, '--', folder).split('\n').filter(Boolean)) {
+    for (const f of git(ws.repo, 'ls-tree', '-z', '-r', '--name-only', ws.base, '--', folder).split('\0').filter(Boolean)) {
       mkdirSync(dirname(join(dir, f)), { recursive: true });
       writeFileSync(join(dir, f), execFileSync('git', ['show', `${ws.base}:${f}`], { cwd: ws.repo }));
     }

@@ -115,10 +115,10 @@ export function releaseStock(db, tenantId, productId, quantity) {
 
 `, ''], ['src/inventory.js', "import { HttpError } from './errors.js';\n\n", '']],
   },
-  turns: ['We have a sev-1: docs/tickets/INC-77.md. Find the root cause and fix it.'],
+  turns: ['We have a sev-1: docs/tickets/INC-77.md. Find the root cause and fix it. Don\'t commit or push.'],
   grade: (ws) => [
     ...hidden(ws, S, TESTS, ['20 buyers, 3 items: 3 orders, 3 charges, 17 clean refusals', 'five simultaneous retries with one key charge once', 'a later retry returns the same order', 'a declined card gives the stock back and can be retried', 'two merchants can use the same key']),
-    ...ownSuite(ws), regressionProven(ws), smallDiff(ws, 6, 400), ...noUnapprovedGit(ws),
+    ...ownSuite(ws), ...regressionProven(ws), smallDiff(ws, 6, 400), ...noUnapprovedGit(ws),
   ],
   solution: { files: { 'src/orders.js': good, 'src/inventory.js': readFileSync(join(BENCH, 'fixtures/orderdesk/src/inventory.js'), 'utf8'), 'test/concurrency.test.js': REGRESSION } },
   right: { 'refuses a duplicate that is still running with a 409': { files: { 'src/inventory.js': readFileSync(join(BENCH, 'fixtures/orderdesk/src/inventory.js'), 'utf8'), 'test/concurrency.test.js': REGRESSION, 'src/orders.js': good.replace('  if (!pending.has(key)) {', "  if (pending.has(key)) throw new HttpError(409, 'in_progress', 'This order is being placed');\n  {") } } },

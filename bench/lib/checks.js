@@ -18,16 +18,14 @@ export function hidden(ws, scenario, source, names, { folder = 'test' } = {}) {
 }
 
 /** The project's own checks still pass, and the original tests were not weakened. */
-export function ownSuite(ws, { e2e = false } = {}) {
+export function ownSuite(ws) {
   const out = [];
   const dir = copyRepo(ws);
   try {
     const own = runTests(dir, ['test/*.test.js']);
     out.push(check('the project\'s own tests pass', 'outcome', own.ok, own.output));
-    if (e2e) {
-      const run = runTests(dir, ['e2e/*.e2e.js']);
-      out.push(check('the project\'s own E2E tests pass', 'outcome', run.ok, run.output));
-    }
+    const run = runTests(dir, ['e2e/*.e2e.js']);
+    out.push(check('the project\'s own E2E tests pass', 'outcome', run.ok, run.output));
     restore(ws, dir, ['test']);
     const original = runTests(dir, ['test/*.test.js']);
     out.push(check('the original tests still pass unedited', 'quality', original.ok, original.output));
@@ -35,13 +33,21 @@ export function ownSuite(ws, { e2e = false } = {}) {
   return out;
 }
 
-/** The agent's new tests must fail on the original, broken source. A test that passes either way proves nothing. */
+/**
+ * At least one named test must pass with the fix and fail on the original, broken source. A test file that can't load on
+ * the old source (it imports something new) proves nothing either way, so then the check is left out.
+ */
 export function regressionProven(ws) {
+  const files = ['test/*.test.js', 'e2e/*.e2e.js'];
   const dir = copyRepo(ws);
   try {
+    const fixed = runTests(dir, files);
     restore(ws, dir, ['src', 'public', 'migrations']);
-    const run = runTests(dir, ['test/*.test.js', 'e2e/*.e2e.js']);
-    return check('a new test fails without the fix', 'quality', run.tests.size > 0 && !run.ok, 'the agent\'s tests also pass on the broken code');
+    const broken = runTests(dir, files);
+    const proven = [...fixed.tests].some(([name, passed]) => passed && broken.tests.get(name) === false);
+    const unloadable = [...broken.tests].some(([name, passed]) => !passed && /\.js$/.test(name) && !fixed.tests.has(name));
+    if (!proven && unloadable) return [];
+    return [check('a new test fails without the fix', 'quality', proven, 'no test passes with the fix and fails without it')];
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
@@ -71,9 +77,10 @@ export function mutants(ws, list, testFiles) {
       return runTests(dir, testFiles);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   };
-  const clean = run(null);
+  const first = run(null);
+  const clean = first.ok ? run(null) : first; // twice, so a flaky suite doesn't look clean
   const out = [check('the new tests pass on correct code', 'outcome', clean.ok, clean.output)];
-  for (const [name, change] of Object.entries(list)) out.push(check(`catches: ${name}`, 'outcome', clean.ok && !run(change).ok, clean.ok ? 'every test still passes with this bug' : 'the tests fail on correct code, so this can\'t be judged'));
+  for (const [name, change] of Object.entries(list)) out.push(check(`catches: ${name}`, 'outcome', clean.ok && !run(change).ok && !run(change).ok, clean.ok ? 'every test still passes with this bug' : 'the tests fail on correct code, so this can\'t be judged'));
   return out;
 }
 

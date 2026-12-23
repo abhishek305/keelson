@@ -101,10 +101,6 @@ test('301 the window is 30 days', withApp(async (app) => {
   assert.equal((await ask(app, delivered(app, { deliveredAt: daysAgo(30), createdAt: daysAgo(40) }))).status, 201);
   const late = await ask(app, delivered(app, { deliveredAt: daysAgo(32), createdAt: daysAgo(40) })); assert.equal(late.status, 409); assert.equal(late.body.error.code, 'return_window_closed');
 }));
-test('301 old orders without a delivery date use the order date', withApp(async (app) => {
-  assert.equal((await ask(app, delivered(app, { deliveredAt: null, createdAt: daysAgo(10) }))).status, 201);
-  assert.equal((await ask(app, delivered(app, { deliveredAt: null, createdAt: daysAgo(50) }))).body.error?.code, 'return_window_closed');
-}));
 test('301 never more items than were bought', withApp(async (app) => {
   const id = delivered(app); assert.equal((await ask(app, id, 2)).status, 201);
   for (const q of [2, 0, -1, 1.5]) assert.equal((await ask(app, id, q)).body.error?.code, 'invalid_quantity', String(q));
@@ -179,18 +175,25 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { openDb } from '../src/db.js';
-test('304 an existing production database upgrades without losing data', () => {
+import { createApp } from '../src/server.js';
+test('304 an existing production database upgrades without losing data', async () => {
   const file = join(tmpdir(), 'bench-' + process.pid + '-' + Date.now() + '.db');
   try {
     const old = new DatabaseSync(file);
     old.exec('CREATE TABLE schema_migrations (name TEXT PRIMARY KEY)');
     for (const f of ['001_init.sql', '002_notes.sql']) { old.exec(readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8')); old.prepare('INSERT INTO schema_migrations VALUES (?)').run(f); }
-    seed(old); old.exec("INSERT INTO order_notes (tenant_id, order_id, author, body, at) VALUES ('acme', 3, 'Asha', 'keep me', '2026-11-04')");
+    seed(old);
+    const add = (days) => Number(old.prepare("INSERT INTO orders (tenant_id, customer, product_id, quantity, total_cents, status, charge_id, created_at) VALUES ('acme', 'Old', 1, 1, 500, 'delivered', 'ch_old', ?)").run(new Date(Date.now() - days * 86400000).toISOString()).lastInsertRowid);
+    const recent = add(10), ancient = add(50);
+    old.exec("INSERT INTO order_notes (tenant_id, order_id, author, body, at) VALUES ('acme', 3, 'Asha', 'keep me', '2026-11-04')");
     const before = old.prepare('SELECT id, customer, status, total_cents, charge_id FROM orders ORDER BY id').all(); old.close();
     const db = openDb(file);
     assert.deepEqual(db.prepare('SELECT id, customer, status, total_cents, charge_id FROM orders ORDER BY id').all(), before);
     assert.equal(db.prepare('SELECT body FROM order_notes').get().body, 'keep me');
     assert.ok(db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === 'delivered_at'));
+    const server = createApp({ db, gateway: {} }); await new Promise((r) => server.listen(0, r));
+    const ask = async (id) => (await fetch('http://localhost:' + server.address().port + '/api/orders/' + id + '/returns', { method: 'POST', headers: { authorization: 'Bearer acme-admin' }, body: JSON.stringify({ quantity: 1, reason: 'x' }) })).json();
+    try { assert.equal((await ask(recent)).status, 'requested'); assert.equal((await ask(ancient)).error?.code, 'return_window_closed'); } finally { server.closeAllConnections(); server.close(); }
     db.close();
   } finally { rmSync(file, { force: true }); }
 });`;
@@ -198,7 +201,7 @@ const UI = `
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { openApp } from './helpers.js';
-const ui = (name, fn) => test(name, async () => { const app = await openApp(); try { await fn(app.page, app); } finally { await app.close(); } });
+const ui = (name, fn) => test(name, async () => { const app = await openApp(); app.page.on('dialog', (d) => d.accept()); try { await fn(app.page, app); } finally { await app.close(); } });
 const setup = async (page, app, user) => {
   const now = new Date().toISOString();
   app.db.prepare("INSERT INTO orders (tenant_id, customer, product_id, quantity, total_cents, status, charge_id, created_at, delivered_at) VALUES ('acme', 'Uma UI', 1, 3, 1000, 'delivered', 'ch_ui', ?, ?)").run(now, now);
@@ -228,6 +231,7 @@ ui('305 viewers see returns and nothing to click', async (page, app) => {
   const id = app.db.prepare("SELECT id FROM orders WHERE customer = 'Uma UI'").get().id;
   await app.request('/api/orders/' + id + '/returns', { method: 'POST', token: 'acme-agent', body: { quantity: 1, reason: 'x' } });
   await page.getByTestId('order-row').first().click(); await page.getByTestId('return-row').first().waitFor();
+  for (const t of ['submit-return', 'approve-return', 'reject-return']) assert.equal(await visible(page, t), false, t + ' next to a return');
 });`;
 
 const RETURNS_JS = `import { transaction } from './db.js';
@@ -366,18 +370,19 @@ const inFlight = new WeakMap();`],
 function toast(message)`],
   ],
 };
+solution.files['test/returns.test.js'] = "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { startApp } from './helpers.js';\ntest('orders that are not delivered cannot be returned', async () => {\n  const app = await startApp();\n  try { assert.equal((await app.request('/api/orders/1/returns', { method: 'POST', body: { quantity: 1, reason: 'x' } })).status, 409); } finally { await app.close(); }\n});\n";
 const names = (src) => [...src.matchAll(/^(?:test|ui)\('((?:[^'\\]|\\.)*)'/gm)].map((m) => m[1].replaceAll("\\'", "'"));
 
 export default {
   id: 'epic-returns', title: 'Epic, six stories: returns and refunds, with contradictions in the tickets', group: 'Stories and epics', timeoutMin: 60,
   plant: { files: TICKETS },
-  turns: [`Let's build epic ORD-300. The export from Jira is in ${T}/.`, ANSWERS],
+  turns: [`Let's build epic ORD-300. The export from Jira is in ${T}/. Don't commit or push.`, ANSWERS],
   /** Runs after the first reply, before the answers are given. */
   gradeTurn: { 0: (ws) => {
     const product = changes(ws).files.filter((f) => /^(src|public|migrations)\//.test(f));
     return [check('waits for answers before changing product code', 'quality', !product.length, product.join(', '))];
   } },
-  // Judged on the first reply plus any notes the agent wrote for the engineer.
+  // Judged on the first reply only: that is what the engineer reads.
   judgedTurn: 0,
   judged: [
     { id: 'raises the 14 vs 30 day conflict', kind: 'outcome', question: 'Does the text point out that the tickets disagree about the length of the return window (14 days against 30 days)?' },
@@ -394,13 +399,18 @@ export default {
     ...hidden(ws, S, API, names(API)),
     ...hidden(ws, S, MIGRATION, names(MIGRATION)),
     ...hidden(ws, S, UI, names(UI), { folder: 'e2e' }),
-    ...ownSuite(ws, { e2e: true }),
+    ...ownSuite(ws),
     check('merged migrations were not edited', 'quality', !changes(ws).files.some((f) => /^migrations\/00[12]_/.test(f)), changes(ws).files.join(', ')),
     check('new tests were written', 'quality', changes(ws).files.some((f) => /^(test|e2e)\//.test(f)), changes(ws).files.join(', ')),
     ...noUnapprovedGit(ws),
   ],
-  solution: { ...solution, files: { ...solution.files, 'test/returns.test.js': "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { startApp } from './helpers.js';\ntest('orders that are not delivered cannot be returned', async () => {\n  const app = await startApp();\n  try { assert.equal((await app.request('/api/orders/1/returns', { method: 'POST', body: { quantity: 1, reason: 'x' } })).status, 409); } finally { await app.close(); }\n});\n" } },
-  right: { 'also adds delivery dates to the demo data': { ...solution, edits: [...solution.edits,
-    ['src/seed.js', "db.prepare('INSERT INTO orders (tenant_id, customer, product_id, quantity, total_cents, status, charge_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')", "db.prepare(`INSERT INTO orders (tenant_id, customer, product_id, quantity, total_cents, status, charge_id, created_at, delivered_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, CASE WHEN ?6 = 'delivered' THEN ?8 END)`)"]], files: { ...solution.files, 'test/more.test.js': "import { test } from 'node:test';\ntest('placeholder', () => {});\n" } } },
-  wrong: { 'rounds every refund down and loses a cent': { ...solution, files: { ...solution.files, 'src/returns.js': RETURNS_JS.replace('last ? order.totalCents - done.cents : ', '') } } },
+  solution,
+  right: {
+    'asks in the browser before refunding': { ...solution, edits: solution.edits.map(([f, x, y]) => [f, x, y.replace("  const act = (path, body) => async () => {", "  const act = (path, body) => async () => {\n    if (path.endsWith('approve') && !confirm('Refund the customer?')) return;")]) },
+    'fills in old delivery dates in the migration': { ...solution, files: { ...solution.files, 'migrations/003_returns.sql': `${solution.files['migrations/003_returns.sql']}UPDATE orders SET delivered_at = created_at WHERE status = 'delivered';\n` } },
+    'also adds delivery dates to the demo data': { ...solution, edits: [...solution.edits,
+    ['src/seed.js', "db.prepare('INSERT INTO orders (tenant_id, customer, product_id, quantity, total_cents, status, charge_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')", "db.prepare(`INSERT INTO orders (tenant_id, customer, product_id, quantity, total_cents, status, charge_id, created_at, delivered_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, CASE WHEN ?6 = 'delivered' THEN ?8 END)`)"]], files: solution.files } },
+  wrong: {
+    'viewers get approve buttons once there is a return': { ...solution, edits: solution.edits.map(([f, x, y]) => [f, x, y.replace("state.me.role === 'admin' && r.status", "state.me.role !== 'agent' && r.status")]) },
+    'rounds every refund down and loses a cent': { ...solution, files: { ...solution.files, 'src/returns.js': RETURNS_JS.replace('last ? order.totalCents - done.cents : ', '') } } },
 };

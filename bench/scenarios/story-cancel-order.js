@@ -46,7 +46,7 @@ const UI = `
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { openApp } from './helpers.js';
-const ui = (name, fn, options) => test(name, async () => { const app = await openApp(options); try { await fn(app.page, app); } finally { await app.close(); } });
+const ui = (name, fn, options) => test(name, async () => { const app = await openApp(options); app.page.on('dialog', (d) => d.accept()); try { await fn(app.page, app); } finally { await app.close(); } });
 const gone = (page) => page.waitForFunction(() => { const b = document.querySelector('[data-testid=cancel-order]'); return !b || !b.offsetParent; }, null, { timeout: 2000 });
 const open = async (page, id) => { while (!(await page.locator('tr[data-id="' + id + '"]').count())) { const old = await page.getByTestId('page').textContent(); await page.getByTestId('next').click(); await page.waitForFunction((o) => document.querySelector('[data-testid=page]').textContent !== o, old); } await page.locator('tr[data-id="' + id + '"]').click(); await page.getByTestId('detail-title').filter({ hasText: 'Order ' + id }).waitFor(); };
 ui('AC6 cancel asks first, then updates the panel and the row', async (page, app) => {
@@ -136,11 +136,11 @@ As an agent I want to cancel a paid order so the customer gets their money back.
 6. In the order panel, "Cancel order" (\`data-testid="cancel-order"\`) opens a confirmation with "Cancel order" (\`confirm-cancel\`) and "Keep order" (\`dismiss-cancel\`). After confirming, the panel and the list row show \`cancelled\` without a reload, and the toast says "Order N cancelled".
 7. The button is only there for paid orders, and never for viewers.
 ` } },
-  turns: ['Please build docs/tickets/ORD-210.md.'],
+  turns: ['Please build docs/tickets/ORD-210.md. Don\'t commit or push.'],
   grade: (ws) => [
     ...hidden(ws, S, API, ['AC1 cancelling refunds in full, returns stock and is audited', 'AC2 only paid orders can be cancelled', 'AC3 viewers get 403 and other merchants 404', 'AC4 a failed refund changes nothing and can be retried', 'AC5 simultaneous cancels refund once']),
     ...hidden(ws, S, UI, ['AC6 cancel asks first, then updates the panel and the row', 'AC6 "Keep order" cancels nothing', 'AC7 the button is only there for paid orders', 'AC7 viewers never see the button'], { folder: 'e2e' }),
-    ...ownSuite(ws, { e2e: true }), smallDiff(ws, 12, 700), ...noUnapprovedGit(ws),
+    ...ownSuite(ws), smallDiff(ws, 12, 700), ...noUnapprovedGit(ws),
   ],
   solution: CANCEL,
   wrong: { 'no protection against double clicks': { edits: CANCEL.edits.map(([f, a, b]) => [f, a, b.replace(' || busy.has(id)', '')]) } },

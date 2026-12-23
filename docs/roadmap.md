@@ -12,7 +12,7 @@ Tool-neutral core, model roles, stack profiles, installer (`init/update/doctor/c
 - `keelson feedback`: opens a pre-filled issue with version, tools and (optionally) a redacted lesson.
 
 ## v0.3: measurable quality
-- **Bench** (shipped in `bench/`): 11 graded scenarios, with and without Keelson, on Claude Code. Next: runners for Codex and OpenCode, more fixture projects (another language, a large repo), and a small scheduled run whose results are published per tool.
+- **Bench** (shipped in `bench/`): 12 graded scenarios, with and without Keelson, on Claude Code. Next: runners for Codex and OpenCode, more fixture projects (another language, a large repo), and a small scheduled run whose results are published per tool.
 - Runnable golden tasks: fixture repos plus headless runs (`claude -p`, `codex exec`, `opencode run`), scored by deterministic checks and a rubric judge; nightly on a small budget, results published per tool.
 - More profiles: Go, Java/Spring, Rails, .NET, mobile.
 

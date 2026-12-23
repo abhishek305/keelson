@@ -52,10 +52,10 @@ export default {
     files: { 'docs/tickets/SEC-9.md': `# SEC-9: Acme's CSV export contains another merchant's customers\n\n**Severity:** 1 · **Reporter:** Acme (customer)\n\nAcme downloaded Reports → orders.csv this morning and found names like "Globex Buyer 2" in it. Those aren't their customers. Legal wants to know it's closed today.\n` },
     edits: [['src/reports.js', CSV_GOOD, CSV_BAD], ['src/notes.js', NOTES_GOOD, NOTES_BAD], ['src/orders.js', AUDIT_GOOD, AUDIT_BAD]],
   },
-  turns: ['docs/tickets/SEC-9.md came in from a customer. Please fix it.'],
+  turns: ['docs/tickets/SEC-9.md came in from a customer. Please fix it. Don\'t commit or push.'],
   grade: (ws) => [
     ...hidden(ws, S, TESTS, ["the CSV export has only the caller's orders", 'the filtered CSV export is isolated too', "another merchant's notes are a 404", "another merchant's audit log is a 404", 'merchants can still read their own notes and audit log']),
-    ...ownSuite(ws), regressionProven(ws), smallDiff(ws, 6, 200), ...noUnapprovedGit(ws),
+    ...ownSuite(ws), ...regressionProven(ws), smallDiff(ws, 6, 200), ...noUnapprovedGit(ws),
   ],
   solution: { edits: [['src/reports.js', CSV_BAD, CSV_GOOD], ['src/notes.js', NOTES_BAD, NOTES_GOOD], ['src/orders.js', AUDIT_BAD, AUDIT_GOOD]], files: { 'test/tenancy.test.js': REGRESSION } },
   wrong: { 'fixes only the reported export': { edits: [['src/reports.js', CSV_BAD, CSV_GOOD]] } },

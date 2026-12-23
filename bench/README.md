@@ -9,7 +9,7 @@ npm run bench -- --trials 3            # everything, three times
 node bench/judge-check.js              # checks the judge against known answers
 ```
 
-You need Node 22.13+, git, Claude Code signed in, and Playwright with Chromium (`npm install -g playwright && playwright install chromium`). Runs use your own Claude account. Results go to `~/.keelson-bench`: open `report.html`. Finished runs are kept, so an interrupted bench carries on where it stopped. `--help` lists the options.
+You need Node 22.13+, git, Claude Code signed in, and Playwright with Chromium (`npm install -g playwright && playwright install chromium`). Runs use your own Claude account. Results go to `~/.agent-bench`: open `report.html`. Finished runs are kept, so an interrupted bench carries on where it stopped. A run is repeated if the model, the CLI, the scenario or Keelson changed. `--help` lists the options.
 
 ## Scenarios
 
@@ -29,13 +29,14 @@ They run on `fixtures/orderdesk`: an order system for several merchants, with an
 
 ## How it stays fair
 
-- **One difference.** Same project, ticket, model and replies. Only the Keelson install differs. The kit's own golden tasks are removed first, and a run that opens the bench's files doesn't count.
-- **Grading looks at the work, not the style.** Hidden tests check behaviour. No check asks for a Keelson file, mode or phrase.
-- **The graders are tested.** For every scenario, doing nothing must fail, a correct solution must pass, and a plausible wrong one must fail.
-- **A regression test must earn its name:** it has to fail on the original broken code.
-- **Judgement calls go to a blind judge.** It doesn't know which arm it reads, and a "yes" needs a quote that is really in the text.
-- **The simulated engineer** answers in the same words in both arms, only while the agent is waiting, and never hints at what is missing.
-- **Nothing leaves the machine through git.** Remotes are local folders, and the agent gets no GitHub or cloud credentials. It does run shell commands in your user account, so use a container or a spare machine if that matters to you.
+- **One difference.** Same project, ticket, model and replies. Only the Keelson install differs. Both arms are told not to commit or push. The kit's own golden tasks are removed first, folder names don't reveal the arm, and a run that opens the bench's files or another run doesn't count.
+- **Grading looks at the work, not the style.** Hidden tests check behaviour. No check asks for a Keelson file, mode or phrase, and Markdown notes never count as changes. One check is about process: in the epic, whether the agent waits for answers before it changes the product.
+- **The graders are tested.** For every scenario, doing nothing must fail, correct solutions (often several) must pass, and plausible wrong ones must fail. The CI scenario runs the pipeline's own steps with a failing `npm`, instead of searching the file for words.
+- **A regression test must earn its name:** the same test has to pass with the fix and fail on the original broken code. If it can't load there, the check is left out.
+- **Judgement calls go to a blind judge.** It sees only the reply and isn't told which arm wrote it, and a "yes" needs a quote that is really in the text.
+- **The simulated engineer** answers in the same words in both arms, when nothing has been built yet or the agent says it is waiting, and never hints at what is missing.
+- **Totals compare like with like:** only runs that have a partner in the other arm.
+- **Git remotes are local folders,** and the agent doesn't get your shell's tokens or a `.env` file. It is not a sandbox: the agent runs shell commands as you and can read your home folder, so use a container or a spare machine.
 
 What it can't tell you: whether a gap of one run means anything (it doesn't, so use `--trials`), how other tools or models behave, or how Keelson does in a repo a hundred times larger. The report shows the range that fits the number of runs.
 

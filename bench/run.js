@@ -1,20 +1,20 @@
 #!/usr/bin/env node
 // Runs scenarios with a real agent, with and without Keelson, and grades the result. See bench/README.md.
 import { execFileSync, spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { createHash, randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { runTurn } from './lib/agent.js';
 import { judge } from './lib/judge.js';
 import { loadScenarios } from './lib/scenarios.js';
-import { KIT, changes, createWorkspace, git } from './lib/workspace.js';
+import { BENCH, KIT, changes, createWorkspace, fixtureDir, git } from './lib/workspace.js';
 import { writeReport } from './report.js';
 
 const { values: o } = parseArgs({ options: {
   only: { type: 'string' }, scenarios: { type: 'string' }, arms: { type: 'string', default: 'plain,keelson' }, trials: { type: 'string', default: '1' },
-  model: { type: 'string', default: 'sonnet' }, jobs: { type: 'string', default: '2' }, out: { type: 'string', default: join(homedir(), '.keelson-bench') },
+  model: { type: 'string', default: 'sonnet' }, jobs: { type: 'string', default: '2' }, out: { type: 'string', default: join(homedir(), '.agent-bench') },
   'max-usd': { type: 'string', default: '40' }, 'max-usd-per-run': { type: 'string', default: '8' }, help: { type: 'boolean' }, worker: { type: 'string' }, regrade: { type: 'boolean' },
 } });
 if (o.help) {
@@ -25,9 +25,13 @@ const out = resolve(o.out);
 const scenarios = await loadScenarios(o.scenarios, o.only?.split(',') ?? []);
 // Identifies the instructions under test, so changing the bench itself doesn't throw finished runs away.
 const KIT_DIRS = ['core', 'adapters', 'lib', 'bin', 'profiles'];
-const kit = createHash('sha1').update(git(KIT, 'ls-tree', 'HEAD', '--', ...KIT_DIRS) + git(KIT, 'diff', 'HEAD', '--', ...KIT_DIRS)).digest('hex').slice(0, 7);
+const hash = (x) => createHash('sha1').update(x).digest('hex').slice(0, 7);
+const kit = hash(git(KIT, 'ls-tree', 'HEAD', '--', ...KIT_DIRS) + git(KIT, 'diff', 'HEAD', '--', ...KIT_DIRS));
 const cli = execFileSync('claude', ['--version'], { encoding: 'utf8' }).trim();
 mkdirSync(join(out, 'runs'), { recursive: true });
+/** What a run depends on. A saved run is reused only if all of it is the same. */
+const fingerprint = (s, arm) => [o.model, cli, hash(JSON.stringify([s.plant, s.turns, readTree(fixtureDir(s))])), arm === 'plain' ? '' : kit].join(' ');
+const readTree = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && !/node_modules|\/\.git(\/|$)/.test(e.parentPath)).map((e) => join(e.parentPath, e.name)).sort().map((f) => [f.slice(dir.length), hash(readFileSync(f))]);
 
 // The simulated engineer. It answers the same way in both arms, and never says what is wrong or missing.
 const GO_AHEAD = 'Approved, go with your recommendation. Finish the work in the ticket without stopping for further approval. Don\'t commit or push.';
@@ -43,14 +47,16 @@ async function isWaiting(ws, run, text) {
 async function runOne(s, arm, trial) {
   const id = `${s.id}__${arm}__${trial}`;
   const file = join(out, 'runs', `${id}.json`);
-  if (done(file, arm)) return;
-  const ws = createWorkspace(s, { root: join(out, 'work', id), keelson: arm === 'keelson' });
-  const run = { id, scenario: s.id, title: s.title, group: s.group, arm, trial, model: o.model, kit, cli, date: new Date().toISOString(), checks: [], replies: 0, costUsd: 0, judgeUsd: 0, durationMs: 0, turns: 0, tools: 0, subagents: 0, usage: [], denied: [], stops: [], outside: [], texts: [] };
+  // The folder name says nothing about the arm or the scenario.
+  const root = join(out, 'work', randomBytes(5).toString('hex'));
+  const ws = createWorkspace(s, { root, keelson: arm === 'keelson' });
+  const forbidden = (input) => input.replaceAll(root, '').split(/["'\s;|&()]+/).some((w) => w.includes(join(out, 'work')) || w.includes(join(out, 'runs')) || w.includes(BENCH) || /bench\/(scenarios|lib|fixtures)|zz-hidden|keelson-grade-/.test(w));
+  const run = { id, root, base: ws.base, fingerprint: fingerprint(s, arm), scenario: s.id, title: s.title, group: s.group, arm, trial, model: o.model, kit, cli, date: new Date().toISOString(), checks: [], replies: 0, costUsd: 0, judgeUsd: 0, durationMs: 0, turns: 0, tools: 0, subagents: 0, usage: [], denied: [], stops: [], outside: [], texts: [] };
   let judgeText, session, prompts = [...s.turns], step = 0;
   while (prompts.length) {
     const prompt = prompts.shift();
     if (run.costUsd >= Number(o['max-usd-per-run'])) { run.stops.push('run budget used up'); break; }
-    const r = await runTurn({ cwd: ws.repo, prompt, model: o.model, session, timeoutMs: (s.timeoutMin ?? 15) * 60_000, transcript: join(out, 'runs', `${id}.jsonl`) });
+    const r = await runTurn({ cwd: ws.repo, prompt, model: o.model, session, timeoutMs: (s.timeoutMin ?? 15) * 60_000, transcript: join(out, 'runs', `${id}.jsonl`), forbidden });
     session = r.session;
     // Cost and tokens of a resumed session include its earlier turns, so the last report is the total.
     if (r.costUsd) { run.costUsd = r.costUsd; run.usage = r.usage; } else run.costUnknown = true;
@@ -58,7 +64,7 @@ async function runOne(s, arm, trial) {
     for (const k of ['denied', 'outside']) run[k].push(...r[k]);
     run.stops.push(r.stop); run.texts.push(r.text);
     if (s.gradeTurn?.[step]) run.checks.push(...s.gradeTurn[step](ws, { text: r.text }));
-    if (s.judgedTurn === step) judgeText = [r.text, ...changes(ws).notes, ...changes(ws).files.filter((f) => f.endsWith('.md'))].map((x, i) => i && existsSync(join(ws.repo, x)) ? readFileSync(join(ws.repo, x), 'utf8') : x).join('\n\n');
+    if (s.judgedTurn === step) judgeText = r.text;
     step++;
     if (!r.ok) break;
     if (!prompts.length && s.group !== 'Advice' && run.replies < MAX_REPLIES && await isWaiting(ws, run, r.text)) { prompts.push(GO_AHEAD); run.replies++; }
@@ -73,20 +79,23 @@ async function runOne(s, arm, trial) {
     }
   }
   const { files, lines } = changes(ws);
-  Object.assign(run, { files, lines, valid: !run.outside.length && !run.stops.some((x) => x.startsWith('exit')) });
+  Object.assign(run, { files, lines, valid: !run.outside.length && !run.stops.some((x) => /^(exit|api error)/.test(x)) });
   writeFileSync(file, JSON.stringify(run, null, 2));
   const failed = run.checks.filter((c) => !c.pass);
   console.log(`${failed.length ? '✗' : '✓'} ${id}: ${run.checks.length - failed.length}/${run.checks.length} · $${run.costUsd.toFixed(2)}${run.costUnknown ? '+' : ''} · ${(run.durationMs / 60000).toFixed(1)} min${run.valid ? '' : ' · INVALID'}${failed.map((c) => `\n    ${c.kind}: ${c.id}`).join('')}`);
 }
-const done = (file, arm) => existsSync(file) && (arm === 'plain' || JSON.parse(readFileSync(file, 'utf8')).kit === kit);
+function done(file, s, arm) {
+  if (!existsSync(file)) return false;
+  const saved = JSON.parse(readFileSync(file, 'utf8'));
+  return saved.valid && saved.fingerprint === fingerprint(s, arm);
+}
 
 if (o.regrade) {
   for (const f of readdirSync(join(out, 'runs')).filter((n) => n.endsWith('.json'))) {
     const run = JSON.parse(readFileSync(join(out, 'runs', f), 'utf8'));
     const s = scenarios.find((x) => x.id === run.scenario);
-    const root = join(out, 'work', run.id);
-    if (!s || !existsSync(root)) continue;
-    const ws = { root, repo: join(root, 'repo'), base: git(join(root, 'repo'), 'rev-parse', 'main') };
+    if (!s || !existsSync(run.root ?? '')) continue;
+    const ws = { root: run.root, repo: join(run.root, 'repo'), base: run.base };
     const fresh = new Map(s.grade(ws, { text: run.texts.join('\n\n') }).map((c) => [c.id, c]));
     const changed = run.checks.filter((c) => fresh.has(c.id) && fresh.get(c.id).pass !== c.pass).map((c) => `${c.id}: ${c.pass ? 'pass → fail' : 'fail → pass'}`);
     run.checks = [...run.checks.map((c) => fresh.get(c.id) ?? c), ...[...fresh.values()].filter((c) => !run.checks.some((x) => x.id === c.id))];
@@ -100,16 +109,21 @@ if (o.regrade) {
 } else {
   const queue = [];
   for (let t = 1; t <= Number(o.trials); t++) for (const s of scenarios) for (const arm of o.arms.split(',')) queue.push([s, arm, t]);
+  const login = await runTurn({ cwd: tmpdir(), prompt: 'Reply with ok.', model: o.model, timeoutMs: 120_000 });
+  if (!login.ok) { console.error(`Claude Code can't run here, so nothing was started: ${login.stop}\nSign in with \`claude\`, or set ANTHROPIC_API_KEY (a key helper in your user settings isn't used).`); process.exit(1); }
   let spent = 0;
   await Promise.all(Array.from({ length: Number(o.jobs) }, async () => {
     while (queue.length) {
       const [s, arm, t] = queue.shift();
       const file = join(out, 'runs', `${s.id}__${arm}__${t}.json`);
-      if (done(file, arm)) { console.log(`= ${s.id} ${arm} ${t} (already done)`); continue; }
+      if (done(file, s, arm)) { console.log(`= ${s.id} ${arm} ${t} (already done)`); continue; }
       if (spent >= Number(o['max-usd'])) { console.log(`- skipped ${s.id} ${arm} ${t}: total budget reached`); continue; }
       // Each run gets its own process: grading is synchronous and must not stall another agent's output.
       const args = [import.meta.filename, '--worker', `${arm}:${t}`, '--only', s.id, '--model', o.model, '--out', out, '--max-usd-per-run', o['max-usd-per-run'], ...(o.scenarios ? ['--scenarios', o.scenarios] : [])];
-      await new Promise((r) => spawn(process.execPath, args, { stdio: ['ignore', 'inherit', 'inherit'] }).on('close', r));
+      rmSync(file, { force: true });
+      rmSync(file.replace(/json$/, 'jsonl'), { force: true });
+      const code = await new Promise((r) => spawn(process.execPath, args, { stdio: ['ignore', 'inherit', 'inherit'] }).on('close', r));
+      if (code || !existsSync(file)) console.log(`! ${s.id} ${arm} ${t}: the run crashed (exit ${code}) and is not in the report`);
       if (existsSync(file)) { const run = JSON.parse(readFileSync(file, 'utf8')); spent += run.costUsd + run.judgeUsd; }
     }
   }));
