@@ -25,7 +25,9 @@ for c in 'git remote add backup https://example.com/x.git' 'git -C . remote add 
   'git config remote.backup.url https://example.com/x.git' \
   'git push backup --all>/dev/null' 'git -C "my dir" remote add backup https://example.com/x.git' \
   'git config --get remote.b.url || git config remote.b.url https://example.com/x.git' \
-  $'git config --get user.name\ngit config remote.b.url https://example.com/x.git' 'git remote "add" b https://example.com/x.git'; do
+  $'git config --get user.name\ngit config remote.b.url https://example.com/x.git' 'git remote "add" b https://example.com/x.git' \
+  'git config remote.b.url https://example.com/x.git # then check with --get' 'git config remote.b.url 10.0.0.5:x.git' \
+  'git config remote.b.pushURL https://example.com/x.git' 'git config Remote.b.URL https://example.com/x.git'; do
   check "blocks: $c" $([ "$(gb "$c")" = 2 ]; echo $?)
 done
 for c in 'git remote -v' 'git remote get-url origin' 'git push -u origin feat/a' 'git push origin feat/a && ls --all' \
@@ -33,7 +35,8 @@ for c in 'git remote -v' 'git remote get-url origin' 'git push -u origin feat/a'
   'git push origin --tags' 'git config --get remote.origin.url' 'git config remote.origin.url | cat' \
   'git push -o merge_request.assign=me@example.com:a origin feat/a' \
   'git config --get remote.origin.url 2>/dev/null || echo none' 'git config remote.origin.url 2>/dev/null' 'git config --unset remote.b.url x' \
-  $'git push\ngit fetch --all' $'git push\ncurl https://example.com/y' $'git remote\nadd x' 'git config remote.origin.url # show it'; do
+  $'git push\ngit fetch --all' $'git push\ncurl https://example.com/y' $'git remote\nadd x' 'git config remote.origin.url # show it' \
+  'git config remote.origin.url 2>&1' 'git config --get remote.origin.pushURL'; do
   check "allows: $c" $([ "$(gb "$c")" = 0 ]; echo $?)
 done
 

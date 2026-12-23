@@ -17,14 +17,14 @@ flat=${cmd//\\$nl/ } # join lines continued with a backslash
 opts="(${b}+-[^[:space:]]+(${b}+(\"[^\"]*\"|'[^']*'|[^-[:space:]][^[:space:]]*))?)*" # global options, e.g. git -C dir
 end="([[:space:];&|<>)\"']|\$)"
 git_remote="git${opts}${b}+remote(${b}+-[^[:space:]]+)*${b}+${q}(add|set-url)${end}"
-git_config="git${opts}${b}+config${b}([^;&|${nl}]*${b})?${q}remote\.[^[:space:]]+\.(push)?url${q}${b}+[^[:space:]0-9;&|<>)#]"
+git_config="git${opts}${b}+config${b}([^;&|${nl}]*${b})?${q}[Rr]emote\.[^[:space:]]+\.([Pp][Uu][Ss][Hh])?[Uu][Rr][Ll]${q}${b}+([^[:space:]0-9;&|<>)#]|[0-9]+[^[:space:]0-9;&|<>)])"
 git_push="git${opts}${b}+push(${b}[^;&|${nl}]*)?${b}"
 push_all="${git_push}${q}(--all|--branches|--mirror)${end}"
 push_url="${git_push}(--repo=)?${q}([A-Za-z+]+://|[^[:space:]/:@=]+@[^[:space:]/:]+:)"
 [[ "$flat" =~ $git_remote ]] && block "adding or changing a git remote decides where the code can be sent"
-# One command at a time, so a read (--get, --unset) next to a write doesn't excuse the write.
-while IFS= read -r part; do
-  [[ "$part" =~ $git_config && ! "$part" =~ --(get|unset) ]] && block "adding or changing a git remote decides where the code can be sent"
+# One command at a time, and only flags before the key count, so a read (--get, --unset) near a write doesn't excuse it.
+[[ "$flat" == *[Rr]emote.* ]] && while IFS= read -r part; do
+  [[ "$part" =~ $git_config && ! "${part%%[Rr]emote.*}" =~ --(get|unset) ]] && block "adding or changing a git remote decides where the code can be sent"
 done <<< "${flat//[;&|]/$nl}"
 [[ "$flat" =~ $push_all ]] && block "pushing every branch"
 [[ "$flat" =~ $push_url ]] && block "pushing to a URL instead of a known remote"
