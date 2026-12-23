@@ -38,10 +38,10 @@ Present findings to the engineer with your proposed response for each: fix / dis
 | `.github/workflows/*` | `act` for changed jobs (Linux runners only; guard posting/deploy steps with `if: ${{ !env.ACT }}`) |
 | Dependencies | audit + lockfile diff review + secret scan (e.g. gitleaks) |
 Read the repo's actual CI config first and mirror it; don't invent commands. If something can't run locally, say so and run its underlying script directly.
-Then, with approval: push the branch and open the PR using the PR template.
+Then, with approval: push the branch and open the PR using the PR template. The plan has a release check? Include the task's `watching` row for `docs/agent/ACTIVE.md` in the PR (`factory.md` §4).
 
 ## E2E verification (G7)
 Use the qa-playwright role: every AC → at least one Playwright test, run headless, report attached to the PR (and sent to Slack/email by CI if configured — see `.github/workflows/e2e.yml`).
 
 ## After merge (G8 is human-only)
-Run the retro in `learn-from-corrections.md`.
+The plan has a release check? Ship and watch (`factory.md` §4): is it live, is it healthy, one verdict. Then run the retro in `learn-from-corrections.md`. No release check: run the retro straight away.

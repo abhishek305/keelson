@@ -38,7 +38,7 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 **What & why:** <2–3 lines> | **Jira:** <link> | **Slice:** n of m (previous PR: <link>)
 **Changes:** <file → one-line purpose>
 **AC coverage:** | AC | Test | Evidence |
-**How verified:** <commands + results; E2E report link>
+**How verified:** <commands + results; E2E report link> | **Line evidence:** <line: each item of `playbooks/factory.md` §5 with its result, or why it's missing>
 **Risk & rollback:** <flag / revert plan> | **Performance/scale notes** | **Security notes** | **Docs updated**
 **Reviewer focus:** <the 1–3 places that deserve the closest look>
 
@@ -89,6 +89,7 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 **Integrations & constraints:** <compliance, SLOs, cost, dependencies>
 **Decisions:** <ADR links>
 **Agent harness:** | Need (boot / drive UI / logs / metrics / traces / verify) | Command | Source | Missing? |
+**Pipeline:** | Stage (build / test / package / deploy / monitor / alert / roll back) | Tool | Defined in (`file:line`) | How to check it (read-only) | Who can trigger it | (`missing` when not found; `playbooks/factory.md` §2)
 **Doc vs code conflicts:** | Doc says | Code shows (file:line) | Status |
 **Open questions:** | ID | Question | Owner | Status |
 
@@ -119,7 +120,7 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 **Fix exactly:** <numbered list> | **Keep:** <what was good> | **Don't:** <go beyond brief>
 
 ## Run ledger (`docs/agent/<task>/run-log.md`, see `playbooks/efficiency.md`)
-| Date | Slice/task | Kind | Role | Tier · effort | Hop | Attempt | First pass? | Gap if failed (context / map / legibility / check / tool / spec / model) | Stop (BLOCKED / NEEDS_INPUT / PARTIAL / —) | Pre-flight Qs | Verdict · reason | Tests run (scope) · time | Tokens / tool calls (`n/r` if not reported) | Time |
+| Date | Slice/task | Kind | Role | Tier · effort | Hop | Attempt | First pass? | Gap if failed (context / map / legibility / check / tool / spec / model) | Stop (BLOCKED / NEEDS_INPUT / PARTIAL / —) | Pre-flight Qs | Verdict · reason | Tests run (scope) · time | Tokens / tool calls (`n/r` if not reported) | Time | Line (`factory.md` §5) | Release (healthy / unhealthy / unknown / —) |
 
 ## Handoff (`docs/agent/<task>/handoff.md`)
 # Handoff · <task> · <YYYY-MM-DD HH:MM> · session <n>
@@ -171,7 +172,13 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 
 
 ## Active work registry row (`docs/agent/ACTIVE.md`)
-| <task> | <branch> | active / handed-off / resumed (session n) / done | `docs/agent/<task>/handoff.md` | <next action, one line> | yes / no (<gate>) | <YYYY-MM-DD HH:MM> |
+| <task> | <branch> | active / handed-off / resumed (session n) / watching (set in the PR; next action `check after deploy + <window>`) / done / done (health unknown) | `docs/agent/<task>/handoff.md` | <next action, one line> | yes / no (<gate>) | <YYYY-MM-DD HH:MM> |
+
+## Release check (in `plan.md`, agreed at G2; `playbooks/factory.md` §3)
+**Signals:** | Signal | Read-only query | Baseline (measured on <date>) | Unhealthy if |
+**Window:** <e.g. 2 h after deploy> · **Minimum traffic:** <e.g. 500 requests> · **How to see the live version:** <command or URL>
+**Rollback:** <existing way> · **Who can run it:** <name/role> · **Safe after the migration?** yes / no: <why, accepted by>
+**Verdict (after merge):** HEALTHY / UNHEALTHY / CAN'T TELL · <date time> · <query output or link>
 
 ## Plan progress and decision log (end of `plan.md`)
 **Progress:** | Slice | Status (todo / building / review / done / blocked) | Evidence (commit, check output) | Updated |

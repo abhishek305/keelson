@@ -185,3 +185,59 @@ test('when trial slices are tagged, untagged slices of the kind do not count', (
   assert.deepEqual(t.slices, ['t1/S1', 't1/S2', 't1/S3']);
   assert.equal(t.verdict, 'kept');
 });
+
+test('per-line stats: first pass, releases once per task with the worst verdict, unknown never healthy', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'keelson-lines-'));
+  const log = (task, rows) => {
+    fs.mkdirSync(path.join(d, 'docs/agent', task), { recursive: true });
+    fs.writeFileSync(path.join(d, 'docs/agent', task, 'run-log.md'),
+      '| Date | Slice/task | Kind | Tier · effort | Attempt | First pass? | Verdict · reason | Tokens / tool calls | Time | Line (`factory.md` §5) | Release |\n|---|---|---|---|---|---|---|---|---|---|---|\n' + rows.join('\n') + '\n');
+  };
+  log('a', ['| 2026-12-20 | S1 | logic | builder · medium | 1 | yes | ACCEPT | 10k / 5 | 2m | feature | healthy |', '| 2026-12-20 | S2 | ui | builder · medium | 1 | no | ACCEPT | 20k / 5 | 2m | Feature | **UNHEALTHY** |']);
+  log('b', ['| 2026-12-21 | S1 | data | builder · high | 1 | yes | ACCEPT | 30k / 5 | 2m | bugfix + migration | CAN\'T TELL |']);
+  log('c', ['| 2026-12-22 | S1 | logic | builder · medium | 1 | yes | ACCEPT | n/r / 5 | 2m | bugfix line | healthy |', '| 2026-12-22 | S2 | docs | builder · low | 1 | yes | ACCEPT | 1k / 5 | 2m | n/r | — |']);
+  const a = analyse(d);
+  const line = (n) => a.lines.find((l) => l.line === n);
+  assert.deepEqual(a.lines.map((l) => l.line).sort(), ['bugfix', 'feature', 'migration'], 'n/r is not a line');
+  assert.deepEqual(line('feature').firstPass, [1, 2]);
+  assert.deepEqual(line('feature').releases, { healthy: 0, unhealthy: 1, unknown: 0 }, 'one release for task a, worst verdict wins');
+  assert.deepEqual(line('bugfix').releases, { healthy: 1, unhealthy: 0, unknown: 1 });
+  assert.deepEqual(line('migration').releases, { healthy: 0, unhealthy: 0, unknown: 1 });
+  const text = render(a);
+  assert.match(text, /^feature \| 2 \| 1\/2 \| 1 \| 15k \| 1\/1 \| 0$/m);
+  assert.match(text, /^migration \| 1 \| 1\/1 \| 1 \| 30k \| n\/r \| 1$/m, 'unknown health is not a passed release');
+});
+
+test('per-line stats: excluded or unlabelled bad releases still show; odd cells are not guessed', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'keelson-lines2-'));
+  fs.mkdirSync(path.join(d, 'docs/agent/e'), { recursive: true });
+  const row = (id, verdict, line, rel) => `| 2026-12-20 | ${id} | logic | builder · medium | 1 | yes | ${verdict} | 1k / 1 | 1m | ${line} | ${rel} |`;
+  fs.writeFileSync(path.join(d, 'docs/agent/e/run-log.md'), [
+    '| Date | Slice/task | Kind | Tier · effort | Attempt | First pass? | Verdict · reason | Tokens / tool calls | Time | Line | Release |', '|---|---|---|---|---|---|---|---|---|---|---|',
+    row('S1', 'ACCEPT', 'feature line (T2)', 'healthy (r1)'), row('S2', 'ACCEPT', 'feature', '❌ unhealthy (r2)'), row('S3', 'ACCEPT', 'feature', 'healthy (r3)'),
+    row('S4', 'ACCEPT excluded: ACs changed', 'Bug fix', 'rolled back (r4)'), row('S5', 'ACCEPT', 'n/a', 'not healthy (r5)'),
+    row('S6', 'ACCEPT', 'incident → bugfix', 'health unknown (r6)'), row('S7', 'ACCEPT', 'migration (up, down)', 'ok-ish (r7)'),
+  ].join('\n') + '\n');
+  const a = analyse(d);
+  const line = (n) => a.lines.find((l) => l.line === n);
+  assert.deepEqual(a.lines.map((l) => l.line).sort(), ['(no line)', 'bugfix', 'feature', 'incident', 'migration']);
+  assert.deepEqual(line('feature').releases, { healthy: 2, unhealthy: 1, unknown: 0 }, 'release IDs keep releases of one task apart');
+  assert.deepEqual(line('bugfix').releases, { healthy: 0, unhealthy: 1, unknown: 1 }, 'an excluded slice still counts its failed release');
+  assert.equal(line('bugfix').n, 1, 'but not in the pass rate');
+  assert.equal(line('(no line)').releases.unhealthy, 1);
+  assert.equal(line('migration').releases.unknown, 1);
+  const { releaseOf } = require('../core/keelson/scripts/metrics.js');
+  assert.deepEqual(releaseOf('healthy (error rate 0.1%)'), { verdict: 'healthy', id: '' });
+  assert.equal(releaseOf('healthy, not rolled back').verdict, 'healthy');
+  assert.equal(releaseOf('rolled back (r2)').verdict, 'unhealthy');
+  assert.equal(releaseOf('— (not deployed)'), null);
+  assert.equal(releaseOf('not live yet'), null);
+  assert.match(render(a), /Release cell not understood \(counted as unknown\): e\/S7/);
+});
+
+test('ledgers without Line and Release columns keep working', () => {
+  const a = analyse(FIX, { all: true });
+  assert.deepEqual(a.lines, []);
+  assert.match(render(a), /Lines: n\/r/);
+  assert.ok(a.stats.length > 0);
+});
