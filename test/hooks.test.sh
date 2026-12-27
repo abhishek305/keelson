@@ -23,7 +23,7 @@ while IFS=$'\t' read -r want c; do
   case "$want" in '' | \#*) continue ;; esac
   c=$(printf '%b' "${c//\\n/\\012}")
   got=$(verdict "$c"); check "guard: wanted $want, got $got: $c" $([ "$got" = "$want" ]; echo $?)
-done < "$(dirname "$0")/fixtures/guard/commands.txt"
+done < <(cat "$(dirname "$0")"/fixtures/guard/*.txt)
 git init -q -b main "$TMPDIR/on-main"
 for c in 'git push' 'git push origin' 'git push -u origin HEAD'; do check "guard: $c on main is refused" $([ "$(verdict "$c" "$TMPDIR/on-main")" = block ]; echo $?); check "guard: $c on a branch passes" $([ "$(verdict "$c")" = allow ]; echo $?); done
 # Without jq the guard falls back to node, then python3, and refuses when it can't read the command at all.
@@ -37,6 +37,12 @@ done
 # guard-secrets
 echo '{"tool_input":{"content":"key=AKIAABCDEFGHIJKLMNOP"}}' | "$H/hooks/guard-secrets.sh" 2>/dev/null; check "blocks AWS key" $([ $? = 2 ]; echo $?)
 echo '{"tool_input":{"content":"const x = 1"}}' | "$H/hooks/guard-secrets.sh"; check "allows code" $?
+
+for ok in 'import x from "./task-management-service-worker"' 'class="risk-assessment-dashboard-panel-2"' 'aws_key = AKIAIOSFODNN7EXAMPLE' 'process.env.STRIPE_KEY'; do
+  jq -n --arg c "$ok" '{tool_input:{content:$c}}' | "$H/hooks/guard-secrets.sh" 2>/dev/null; check "secrets: allows $ok" $?; done
+f=$(printf 'a%.0s' $(seq 1 36)) # built here, so this file holds nothing that looks like a key
+for bad in "k=sk-""proj-AbCd1234efGh5678IjKl9012" "gho_""$f" "npm_""$f" "sk_""live_abcd1234abcd1234" "-----BEGIN RSA ""PRIVATE KEY-----"; do
+  jq -n --arg c "$bad" '{tool_input:{new_source:$c}}' | "$H/hooks/guard-secrets.sh" 2>/dev/null; check "secrets: refuses ${bad:0:8}" $([ $? = 2 ]; echo $?); done
 
 # statusline + context-guard
 echo '{"session_id":"s1","model":{"display_name":"M"},"context_window":{"used_percentage":62}}' | "$H/statusline.sh" >/dev/null
