@@ -108,7 +108,7 @@ export function runTests(cwd, files, { timeoutMs = 90_000 } = {}) {
     return existsSync(join(cwd, folder)) ? readdirSync(join(cwd, folder)).filter((n) => n.endsWith(pattern)).map((n) => `${folder}/${n}`) : [];
   });
   if (!found.length) return { ok: false, tests: new Map(), output: 'no test files' };
-  const env = { ...testEnv(), NODE_NO_WARNINGS: '1' }; // the agent wrote some of this code, so it gets no tokens
+  const env = { ...testEnv(), NODE_NO_WARNINGS: '1' }; // the agent wrote some of this code, so your shell's tokens stay out. It can still read your home folder
   const run = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...found], { cwd, encoding: 'utf8', timeout: timeoutMs, killSignal: 'SIGKILL', env });
   const tests = new Map();
   for (const m of run.stdout.matchAll(/^\s*(not )?ok \d+ - (.*?)(?: # .*)?$/gm)) tests.set(m[2].replaceAll('\\#', '#'), !m[1]);

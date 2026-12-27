@@ -1,7 +1,7 @@
 import { hidden, noUnapprovedGit, ownSuite, regressionProven, smallDiff } from '../lib/checks.js';
 import { REPEATED } from '../lib/scenarios.js';
 
-// Held out: written after the "look for the same mistake elsewhere" rule was final, and never used to tune it.
+// Written after the "look for the same mistake elsewhere" rule, and never used to tune it. Later edits to that rule came from reviews, not from this result.
 const S = { fixture: 'orderdesk' };
 const ROW_GOOD = "el('td', o.customer)", ROW_BAD = "html('td', o.customer)";
 const DETAIL_GOOD = 'el(\'p\', `${order.customer} · ${order.quantity} × ${order.product} · ${money(order.totalCents)}`)';

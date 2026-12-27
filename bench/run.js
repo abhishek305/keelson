@@ -18,7 +18,7 @@ const { values: o } = parseArgs({ options: {
   'max-usd': { type: 'string', default: '40' }, 'max-usd-per-run': { type: 'string', default: '8' }, help: { type: 'boolean' }, worker: { type: 'string' }, regrade: { type: 'boolean' },
 } });
 if (o.help) {
-  console.log('node bench/run.js [--only id,id] [--scenarios dir] [--arms plain,keelson] [--trials 1] [--model sonnet] [--jobs 2] [--max-usd 40] [--max-usd-per-run 8] [--out dir]\n  --max-usd and --max-usd-per-run are checked between runs and between turns, so one long turn can go over.\n  --regrade: grade the saved work again after a change to a scenario, without running any agent');
+  console.log('node bench/run.js [--only id,id] [--scenarios dir] [--arms plain,keelson] [--trials 1] [--model sonnet] [--jobs 2] [--max-usd 40] [--max-usd-per-run 8] [--out dir]\n  --max-usd and --max-usd-per-run are checked between runs and between turns, so one long turn can go over.\n  --regrade: grade the saved work again after a change to a scenario, without running the agent (questions the judge hasn\'t answered yet do cost a little)');
   process.exit(0);
 }
 for (const k of ['trials', 'jobs', 'max-usd', 'max-usd-per-run']) if (!(Number(o[k]) > 0)) { console.error(`--${k} needs a number above 0`); process.exit(1); }
@@ -34,6 +34,8 @@ const readTree = (dir) => readdirSync(dir, { recursive: true, withFileTypes: tru
 const kit = hash(JSON.stringify(KIT_DIRS.map((d) => readTree(join(KIT, d)))));
 /** The job itself: project, ticket and prompts. Not the grading, which --regrade can redo. */
 const inputHash = (s) => hash(JSON.stringify([s.plant, s.turns, readTree(fixtureDir(s))]));
+/** The grading: the scenario's own file and the shared graders. */
+const graderHash = (s) => hash(JSON.stringify([hash(readFileSync(s.source)), readTree(join(BENCH, 'lib'))]));
 // Everything a run depends on is in its file name, so results of different setups never overwrite or stand in for each other.
 const runId = (s, arm, trial) => `${s.id}__${arm}__${trial}__${hash([o.model, cli, inputHash(s), arm === 'plain' ? '' : kit].join(' '))}`;
 
@@ -52,15 +54,17 @@ const usable = (run) => !run.outside.length && !run.stops.some((x) => /^(exit|ap
 /** Judge (once) and final checks. Works on a fresh run and on a saved one. */
 async function gradeRun(s, ws, run) {
   try {
-    if (s.judged && !run.checks.some((c) => c.judged)) {
-      const { answers, costUsd } = await judge(run.judgeText, s.judged);
+    const open = (s.judged ?? []).filter((q) => !run.checks.some((c) => c.id === q.id && c.pass !== null));
+    if (open.length) {
+      const { answers, costUsd } = await judge(run.judgeText, open);
       run.judgeUsd += costUsd;
-      for (const q of s.judged) run.checks.push({ id: q.id, kind: answers[q.id] ? q.kind : 'none', pass: answers[q.id]?.yes ?? null, detail: answers[q.id]?.quote ?? '', judged: true });
+      run.checks = run.checks.filter((c) => !open.some((q) => q.id === c.id));
+      for (const q of open) run.checks.push({ id: q.id, kind: q.kind, pass: answers[q.id]?.yes ?? null, detail: answers[q.id]?.quote ?? '', judged: true });
     }
     const fresh = s.grade(ws, { text: run.texts.join('\n\n') }).map((c) => ({ ...c, final: true }));
     run.checks = [...run.checks.filter((c) => !c.final), ...fresh];
     const { files, lines } = changes(ws);
-    Object.assign(run, { files, lines, valid: usable(run), group: s.group, title: s.title });
+    Object.assign(run, { files, lines, valid: usable(run), group: s.group, title: s.title, grader: graderHash(s) });
     delete run.gradeError;
   } catch (e) { run.valid = false; run.gradeError = e.stack; }
 }
@@ -99,21 +103,26 @@ async function runOne(s, arm, trial, id) {
   const failed = run.checks.filter((c) => c.pass === false);
   console.log(`${failed.length ? '✗' : '✓'} ${id}: ${run.checks.length - failed.length}/${run.checks.length} · $${run.costUsd.toFixed(2)}${run.costUnknown ? '+' : ''} · ${(run.durationMs / 60000).toFixed(1)} min${run.valid ? '' : ` · INVALID ${run.gradeError ?? run.stops.at(-1)}`}${failed.map((c) => `\n    ${c.kind}: ${c.id}`).join('')}`);
 }
-const done = (file) => existsSync(file) && JSON.parse(readFileSync(file, 'utf8')).valid;
+const done = (file, s) => { if (!existsSync(file)) return false; const run = JSON.parse(readFileSync(file, 'utf8')); return run.valid && run.grader === graderHash(s); };
 
-if (o.regrade) {
+/** Grades saved runs again. Without `all`, only those graded by an older version of the graders. */
+async function regrade({ all }) {
   for (const f of readdirSync(join(out, 'runs')).filter((n) => n.endsWith('.json'))) {
     const run = JSON.parse(readFileSync(join(out, 'runs', f), 'utf8'));
     const s = scenarios.find((x) => x.id === run.scenario);
-    if (!s || !existsSync(run.root ?? '')) continue;
+    if (!s || !existsSync(run.root ?? '') || (!all && (!run.valid || run.grader === graderHash(s)))) continue;
     if (run.input !== inputHash(s)) { console.log(`${run.id}: skipped, its ticket or project has changed since`); continue; }
     const ws = { root: run.root, repo: join(run.root, 'repo'), base: run.base };
     const old = new Map(run.checks.map((c) => [c.id, c.pass]));
     await gradeRun(s, ws, run);
     const changed = run.gradeError ? [run.gradeError] : run.checks.filter((c) => old.get(c.id) !== c.pass).map((c) => `${c.id}: ${old.get(c.id) ?? 'new'} → ${c.pass}`);
     writeFileSync(join(out, 'runs', f), JSON.stringify(run, null, 2));
-    console.log(`${run.id}: ${changed.join('; ') || 'no change'}`);
+    console.log(`${run.id}: graded again, ${changed.join('; ') || 'no change'}`);
   }
+}
+
+if (o.regrade) {
+  await regrade({ all: true });
   console.log(`Report: ${writeReport(out)}`);
 } else if (o.worker) {
   // The parent names the run, so an update of the CLI or the kit halfway can't rename it.
@@ -124,6 +133,7 @@ if (o.regrade) {
   for (let t = 1; t <= Number(o.trials); t++) for (const s of scenarios) for (const arm of o.arms.split(',')) queue.push([s, arm, t]);
   const login = await runTurn({ cwd: tmpdir(), prompt: 'Reply with ok.', model: o.model, timeoutMs: 120_000 });
   if (!login.ok) { console.error(`Claude Code can't run here, so nothing was started: ${login.stop}\nSign in with \`claude\`, or set ANTHROPIC_API_KEY (a key helper in your user settings isn't used).`); process.exit(1); }
+  await regrade({ all: false }); // so both arms are always graded by the same rules
   let spent = 0;
   const workers = new Set();
   process.on('exit', () => { for (const w of workers) w.kill('SIGTERM'); });
@@ -131,7 +141,7 @@ if (o.regrade) {
     while (queue.length) {
       const [s, arm, t] = queue.shift();
       const file = join(out, 'runs', `${runId(s, arm, t)}.json`);
-      if (done(file)) { console.log(`= ${s.id} ${arm} ${t} (already done)`); continue; }
+      if (done(file, s)) { console.log(`= ${s.id} ${arm} ${t} (already done)`); continue; }
       if (spent >= Number(o['max-usd'])) { console.log(`- skipped ${s.id} ${arm} ${t}: total budget reached`); continue; }
       // Each run gets its own process: grading is synchronous and must not stall another agent's output.
       const args = [import.meta.filename, '--worker', `${arm}:${t}:${runId(s, arm, t)}`, '--only', s.id, '--model', o.model, '--out', out, '--max-usd-per-run', o['max-usd-per-run'], ...(o.scenarios ? ['--scenarios', o.scenarios] : [])];

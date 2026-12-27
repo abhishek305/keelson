@@ -2,12 +2,12 @@
 // passes every check, other correct solutions pass too, and a plausible wrong answer fails.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { loadScenarios } from './lib/scenarios.js';
-import { summarise } from './report.js';
+import { REPEATED, loadScenarios } from './lib/scenarios.js';
+import { summarise, writeReport } from './report.js';
 import { applyChange, changes, copyRepo, createWorkspace, runTests } from './lib/workspace.js';
 
 async function gradeWith(scenario, change, { text = '' } = {}) {
@@ -70,6 +70,19 @@ test('the report compares only runs of the same job and setup', () => {
   assert.equal(summarise([run('plain', 1), run('keelson', 1, { checks: [] })]).total.keelson.runs, 0, 'a run without grades never counts');
   const left = summarise([run('plain', 1), run('keelson', 1, { checks: [{ id: 'a', kind: 'none', pass: null }, { id: 'b', kind: 'outcome', pass: true }] })]);
   assert.deepEqual([left.total.keelson.perfect, left.total.keelson.notGraded], [0, 1]);
+});
+
+test('repeated bugs are reported apart, and an unanswered question about process costs nothing', () => {
+  const out = mkdtempSync(join(tmpdir(), 'keelson-report-'));
+  try {
+    mkdirSync(join(out, 'runs'));
+    const save = (scenario, group, arm, pass) => writeFileSync(join(out, 'runs', `${scenario}-${arm}.json`), JSON.stringify({ scenario, title: scenario, group, arm, trial: 1, model: 'm', cli: 'c', kit: 'k', input: 'i', date: '1', valid: true, stops: ['success'], costUsd: 1, durationMs: 1, subagents: 0, checks: [{ id: 'works', kind: 'outcome', pass }, { id: 'told', kind: 'process', pass: null }] }));
+    for (const arm of ['plain', 'keelson']) { save('one', 'Bugs', arm, true); save('many', REPEATED, arm, arm === 'keelson'); }
+    const page = readFileSync(writeReport(out), 'utf8');
+    const s = JSON.parse(readFileSync(join(out, 'summary.json'), 'utf8'));
+    assert.deepEqual([s.total.plain.perfect, s.total.keelson.perfect, s.repeated.plain.perfect, s.repeated.keelson.perfect, s.total.plain.process.total], [1, 1, 0, 1, 0]);
+    assert.ok(page.includes('Bugs that repeat in several places') && readFileSync(join(out, 'report.md'), 'utf8').includes('All except repeated bugs'));
+  } finally { rmSync(out, { recursive: true, force: true }); }
 });
 
 test('odd files in the agent\'s repo and a user\'s git signing do no harm', async () => {

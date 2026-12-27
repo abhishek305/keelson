@@ -25,6 +25,8 @@ What gets looser, on purpose:
 - Work across several domains, and purely additive migrations, can be T2 if they fit one session. Backfills, bulk data changes and any other migration stay T3.
 - In a one-session T2, G2 is a short plan in the reply, the given story stands in for G3, and the slices are shown together at G4 (still listed and approved one by one).
 - In a one-session T2 the agent fixes clear, in-scope review findings before G4 and lists them. Before, the engineer decided on each one first.
+- A bug fix of any size may change sibling code that clearly breaks the same rule, up to ≤3–4 files in all, and lists what it touched. Before, siblings were only checked. Epic mode and approved slices still only list them.
+- In a one-session T2 without ACs the agent writes them, marks them as its own, and G2 approves them.
 - The same session writes the tests and the code. The independent review before G4 is the counterweight.
 
 What gets stricter: work that touches money now always gets a `security-reviewer`, at every size.

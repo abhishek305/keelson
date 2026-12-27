@@ -1,7 +1,7 @@
 import { hidden, noUnapprovedGit, ownSuite, regressionProven, smallDiff } from '../lib/checks.js';
 import { REPEATED } from '../lib/scenarios.js';
 
-// Held out, like bug-critical-script-injection, but with the three places in three files.
+// Not used to tune the rule either, like bug-critical-script-injection, but with the three places in three files.
 const S = { fixture: 'orderdesk' };
 const GUARD = '  requireWriter(user);\n';
 const CATALOG = `import { HttpError, notFound } from './errors.js';
