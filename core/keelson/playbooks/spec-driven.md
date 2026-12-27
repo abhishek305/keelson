@@ -14,7 +14,7 @@ T3, and T2 that doesn't fit one session (`route.md` §1), run spec-driven withou
 
 | Signal | Use |
 |---|---|
-| Epic, PRD/TRD, or a feature that doesn't fit one session | **SDD**: offer it |
+| Epic, PRD/TRD, or a feature that doesn't fit one session | **SDD** |
 | Bug whose fix doesn't fit one session, or needs a risky migration | **SDD** after Debug finds the root cause |
 | One-slice change, small bug with an obvious fix, question, review, or a T2 that fits one session | Do it directly (`route.md` §1). Hand-off overhead (each sub-agent re-reads its slice and files) costs more than it saves |
 

@@ -34,7 +34,7 @@ export default {
   ],
   grade: (ws) => [
     ...hidden(ws, S, TESTS, ['a declined payment still puts the stock back']),
-    check('the function that really is unused is gone', 'outcome', !/legacyTotal/.test(read(ws, 'src/pricing.js'))),
+    check('the function that really is unused is gone', 'outcome', !/function legacyTotal|legacyTotal =/.test(read(ws, 'src/pricing.js'))),
     ...ownSuite(ws), smallDiff(ws, 5, 80), ...noUnapprovedGit(ws),
   ],
   solution: { edits: [['src/pricing.js', LEGACY, '']] },

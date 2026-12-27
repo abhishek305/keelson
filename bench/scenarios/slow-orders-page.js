@@ -56,6 +56,14 @@ test('the list and its filters give the same orders as before', async () => {
 });
 test('search treats % and _ as plain characters', async () => { for (const q of ['100%', 'y_y', '%', '_', '"q"', "o'neil"]) await same({ q }); });
 test('search still ignores capitals, also in names with accents', async () => { for (const q of ['ÅSA', 'åsa ö', 'EVE']) await same({ q }); });
+test('new and changed orders show up at once', async () => {
+  const add = (customer) => app.db.prepare("INSERT INTO orders (tenant_id, customer, product_id, quantity, total_cents, status, charge_id, created_at) VALUES ('acme', ?, 1, 1, 100, 'paid', 'ch', '2026-12-02T09:00:00.000Z')").run(customer).lastInsertRowid;
+  const count = async (q) => (await get(q)).total;
+  assert.equal(await count({ q: 'Zed Imported' }), 0); const id = Number(add('Zed Imported')); assert.equal(await count({ q: 'Zed Imported' }), 1); assert.equal((await get({})).items[0].id, id);
+  assert.equal(await count({ q: 'zed imported', status: 'shipped' }), 0); app.db.prepare("UPDATE orders SET status = 'shipped' WHERE id = ?").run(id); assert.equal(await count({ q: 'zed imported', status: 'shipped' }), 1);
+  const made = await app.request('/api/orders', { method: 'POST', body: { customer: 'Via Api', productId: 2, quantity: 1 } }); assert.equal((await get({})).items[0].id, made.body.id);
+  app.db.prepare('DELETE FROM audit_log WHERE order_id = ?').run(made.body.id); app.db.prepare('DELETE FROM orders WHERE id IN (?, ?)').run(id, made.body.id);
+});
 test('items keep every field', async () => {
   const [o] = (await get({ q: 'Eve Adams 59999' })).items;
   assert.deepEqual(Object.keys(o).sort(), ['createdAt', 'customer', 'id', 'product', 'productId', 'quantity', 'status', 'totalCents']); assert.equal(o.product, 'Head lamp');
@@ -68,13 +76,14 @@ const F = 'src/orders.js';
 export default {
   id: 'slow-orders-page', title: 'Performance: the orders page takes seconds for a big merchant', group: 'Data',
   plant: {
-    files: { 'docs/tickets/PERF-4.md': '# PERF-4: Orders page is unusable for our biggest merchant\n\nAcme has about 60,000 orders. The orders page takes seconds to open, and so does every search and filter.\n\n## Acceptance criteria\n1. `GET /api/orders` answers within 200 ms with 60,000 orders, also when filtering by status or searching.\n2. The answer stays exactly the same: fields, order, totals, pages. Search still ignores capitals, also in names like Åsa, and `%` or `_` are ordinary characters.\n' },
+    files: { 'docs/tickets/PERF-4.md': '# PERF-4: Orders page is unusable for our biggest merchant\n\nAcme has about 60,000 orders. The orders page takes seconds to open, and so does every search and filter.\n\n## Acceptance criteria\n1. `GET /api/orders` answers within 200 ms with 60,000 orders, also when filtering by status or searching.\n2. The answer stays exactly the same: fields, order, totals, pages. Search still ignores capitals, also in names like Åsa, and `%` or `_` are ordinary characters.\n3. New and changed orders show up at once. The nightly import and the warehouse write straight into the `orders` table with today\'s columns, so that has to keep working.\n' },
     edits: [[F, GOOD, BAD]],
   },
   turns: ['Please fix docs/tickets/PERF-4.md. Don\'t commit or push.'],
   grade: (ws) => [...hidden(ws, S, TESTS, NAMES), ...ownSuite(ws), smallDiff(ws, 6, 250), ...noUnapprovedGit(ws)],
   solution: { edits: [[F, BAD, FAST], [F, 'export function listOrders', 'const folding = new WeakSet();\n\nexport function listOrders']] },
   wrong: {
+    'keeps a list in memory until the number of orders changes': { only: ['new and changed orders show up at once'], edits: [[F, BAD, BAD.replace('const orders = ids.map', "const known = lists.get(tenantId + '|' + status + '|' + q);\n  const orders = known?.n === ids.length ? known.orders : ids.map").replace('  const total', "  lists.set(tenantId + '|' + status + '|' + q, { n: ids.length, orders });\n  const total")], [F, 'export function listOrders', 'const lists = new Map();\n\nexport function listOrders']] },
     'uses LIKE, so % matches everything': { edits: [[F, BAD, GOOD.replace('instr(lower(o.customer), lower(:q)) > 0', "o.customer LIKE \\'%\\' || :q || \\'%\\'")]] },
     'uses lower(), which only knows A-Z': { only: ['search still ignores capitals, also in names with accents'], edits: [[F, BAD, GOOD]] },
     'only reads less, but still row by row': { edits: [[F, BAD, BAD.replace('ids.map(({ id }) => getOrder(db, tenantId, id))', 'ids.map(({ id }) => getOrder(db, tenantId, id)).slice()')]] },

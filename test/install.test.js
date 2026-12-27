@@ -29,7 +29,7 @@ test('fresh install writes core, seeds, persona and every adapter', () => {
   assert.match(read(d, '.claude/agents/validator.md'), /^model: opus$/m);
   assert.doesNotMatch(read(d, '.opencode/agents/implementer.md'), /^model:/m, 'opencode inherits by default');
   assert.match(read(d, '.opencode/agents/implementer.md'), /^mode: subagent$/m);
-  assert.match(read(d, '.opencode/agents/validator.md'), /^permission:\n  edit: deny\n  bash: deny$/m, 'read-only roles are read-only in OpenCode too');
+  assert.match(read(d, '.opencode/agents/validator.md'), /^permission:\n  edit: deny\n  bash: deny\n/m, 'read-only roles are read-only in OpenCode too');
   assert.match(read(d, '.opencode/agents/implementer.md'), /"git push\*": deny/);
   assert.doesNotMatch(read(d, '.opencode/agents/implementer.md'), /edit: deny/);
   assert.ok(fs.statSync(path.join(d, '.claude/hooks/guard-bash.sh')).mode & 0o100, 'hooks executable');
@@ -105,6 +105,23 @@ test('doctor notices guards that are off, a broken manifest is explained, and a 
   assert.match(issues(), /doesn't run guard-bash\.sh/);
   fs.writeFileSync(path.join(d, '.claude/settings.json'), JSON.stringify({ ...JSON.parse(good), disableAllHooks: true }));
   assert.match(issues(), /disableAllHooks/);
+  fs.writeFileSync(path.join(d, '.claude/settings.json'), good);
+  assert.doesNotMatch(issues(), /older than/);
+  // What an older Keelson left behind: an old hook it wrote itself, a narrower matcher, and a rule that also hid .env.example.
+  const { sha } = require('../lib/util'), guard = '.claude/hooks/guard-bash.sh';
+  const m = JSON.parse(read(d, '.keelson/manifest.json'));
+  fs.writeFileSync(path.join(d, guard), '# old\n');
+  m.files[guard] = sha('# old\n');
+  fs.writeFileSync(path.join(d, '.keelson/manifest.json'), JSON.stringify(m));
+  fs.writeFileSync(path.join(d, '.claude/settings.json'), good.replace('Edit|Write|NotebookEdit', 'Edit|Write').replace('"Read(./.env)"', '"Read(./.env)", "Read(./.env.*)", "Read(./mine)"'));
+  assert.match(issues(), /older than this Keelson.*guard-bash\.sh/);
+  install(d, { log() {} });
+  assert.doesNotMatch(issues(), /older than/);
+  const after = read(d, '.claude/settings.json');
+  assert.ok(after.includes('Edit|Write|NotebookEdit') && after.includes('Read(./mine)') && !after.includes('Read(./.env.*)'));
+  assert.equal(after.split('guard-secrets.sh').length, 2, 'the hook is not added twice');
+  fs.writeFileSync(path.join(d, '.claude/settings.json'), 'null');
+  assert.ok(install(d, { log() {} }).actions.some((a) => a.op === 'warn' && /not valid JSON/.test(a.note)));
   fs.writeFileSync(path.join(d, '.keelson/manifest.json'), '<<<<<<< HEAD');
   assert.throws(() => doctor(d), /merge conflict/);
   assert.throws(() => install(d, { log() {} }), /merge conflict/);

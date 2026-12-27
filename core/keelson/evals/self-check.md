@@ -10,6 +10,6 @@
 8. **Evidence for "done"?** Command + output shown for any "it works / tests pass" claim.
 9. **Explained simply?** A teammate could repeat the key decision in one sentence.
 10. **Rules applied?** Team and personal rules relevant to this task were followed.
-11. **One clear next step?**
+11. **One clear next step?** For finished work: does it say where to look first, which calls you made, and what you couldn't check?
 12. **Context healthy?** No drift signs (re-asking, re-reading, contradicting decisions, fuzzy recall). If there are, or context is ≥ 85%, follow `playbooks/handoff.md` instead of answering further.
 If a check fails, fix the reply before sending. If you notice you broke one after sending, say so and trigger learn-from-corrections.

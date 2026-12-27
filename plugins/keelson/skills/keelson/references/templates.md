@@ -33,6 +33,11 @@
 **NFRs:** <only those that apply> | **Test notes:** <unit/integration/E2E> | **Dependencies:** <keys> | **Estimate:** <points>
 INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 slices) · Testable.
 
+## Hand-over (end of any finished work; leave nothing out, "none" is fine)
+**Look here first:** <1–3 places that are rough or risky, with `file:line` or a link, and why>
+**Calls I made:** <what was open → what I chose → how hard to change>
+**Not checked:** <what, why, and how you can check it>
+
 ## PR description
 **Title:** <JIRA-KEY>: <outcome>
 **What & why:** <2–3 lines> | **Jira:** <link> | **Slice:** n of m (previous PR: <link>)

@@ -83,7 +83,7 @@ function parse(s, d,   n, i, c, two, q, j, word, waiting, stop, arith) {
     if (c == "#" && !has) { j = index(substr(s, i), "\n"); if (!j) break; i += j - 2; continue }
     if (two == "((") arith = 1
     if (two == "))") arith = 0
-    if (two == "<<" && !arith && substr(s, i, 3) != "<<<") { push(d); waiting = heredocWord(s, i + 2); stop = heredocEnd(s, i, waiting); if (stop) { H[d] = BODY; if (substr(s, i, 40) !~ /^<<-?[ \t]*["\047\\]/) substitutions(BODY, d) } i += 1; skip = 1; continue }
+    if (two == "<<" && !arith && substr(s, i, 3) != "<<<") { push(d); waiting = heredocWord(s, i + 2); stop = heredocEnd(s, i, waiting); if (stop) { H[d] = BODY; if (substr(s, i, 40) !~ /^<<-?[ \t]*["\047\\]/) { j = BODY; substitutions(j, d); backticks(j, d) } } i += 1; skip = 1; continue }
     if (c == "\n") {
       if (waiting != "") { if (stop) i = stop; waiting = "" }
       arith = 0
@@ -101,6 +101,10 @@ function parse(s, d,   n, i, c, two, q, j, word, waiting, stop, arith) {
 function substitutions(t, d,   i, j) {
   while (i = index(t, "$(")) { if (substr(t, i, 3) != "$((") { j = closing(t, i + 2); nested(substr(t, i + 2, j - i - 2), d); t = substr(t, j + 1) } else t = substr(t, i + 3) }
 }
+function backticks(t, d,   i, j) {
+  gsub(/\\`/, "", t)
+  while (i = index(t, "`")) { t = substr(t, i + 1); j = index(t, "`"); if (!j) return; nested(substr(t, 1, j - 1), d); t = substr(t, j + 1) }
+}
 function secretFile(x,   b) {
   if (x ~ /^:(!|\^|\(exclude\))/) return 0
   b = base(x)
@@ -111,16 +115,18 @@ function everything(x) {
   gsub(/\$\{HOME\}|\$HOME/, "~", x); gsub(/\$\{PWD\}|\$PWD/, ".", x)
   while (sub(/^(\.\.?|~)\/\.\.?(\/|$)/, "..", x)); sub(/\/\.\*$|\/\*\*$/, "/*", x)
   if (x ~ /^\/(home|Users)\/[^\/]+\/?\*?$/) return 1
+  if (x ~ /^\/(etc|usr|bin|sbin|lib|lib64|boot|System|Library|var\/lib)(\/|$)/) return 1
   if (x ~ /^\/tmp\/?\*?$/) return 0
   return x ~ /^(~|\.|\.\.|\/)?\/?\*?$/ && x != "" || x ~ /^\/[^\/]+\/?\*?$/ || x ~ /^(\.\/)?\.git\/?$/
 }
+function goesTo(at) { if (BR != "") say("branch", "=" BR); else { say("branch", at); if (MAYBE != "") say("branch", "=" MAYBE) } }
 function isUrl(x) { return x ~ /^[A-Za-z+]+:\/\// || x ~ /^[^\/:@=]+@[^\/:]+:/ }
 function sql(text) {
-  text = tolower(text); gsub(/\047[^\047]*\047/, "\047\047", text); gsub(/truncate on /, "", text); gsub(/ -- [^\n]*/, " ", text); gsub(/\n/, " ", text)
-  if (text ~ /drop[ \t\n]+(table|database|schema)|truncate[ \t\n]+(table[ \t\n]+)?[a-z_"]/) say("block", "destructive SQL")
+  text = tolower(text); gsub(/(^|[ \t\n;])--[ \t][^\n]*/, " ", text); gsub(/\/\*[^*]*\*\//, " ", text); gsub(/\047[^\047]*\047/, "\047\047", text); gsub(/truncate on /, "", text); gsub(/\n/, " ", text)
+  if (text ~ /drop[ \t\n]+(table|database|schema)|truncate[ \t\n]+(table[ \t\n]+)?[a-z_"`]/) say("block", "destructive SQL")
   gsub(/;/, "\n", text)
   n_sql = split(text, lines_sql, "\n")
-  for (i_sql = 1; i_sql <= n_sql; i_sql++) if (lines_sql[i_sql] ~ /delete[ \t]+from[ \t]+[^ \t]+/ && lines_sql[i_sql] !~ /where/) say("block", "deleting every row of a table")
+  for (i_sql = 1; i_sql <= n_sql; i_sql++) if (lines_sql[i_sql] ~ /delete[ \t]+from[ \t]+[^ \t]+/ && lines_sql[i_sql] !~ /[ \t]where([ \t(]|$)/) say("block", "deleting every row of a table")
 }
 function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, dest, remote, at, all, force) {
   k = K[d, c]; for (i = 1; i <= k; i++) w[i] = W[d, c, i]
@@ -134,11 +140,14 @@ function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, 
   }
   if (i > k) return
   for (j = 1; i <= k; i++) w[j++] = w[i]
-  k = j - 1; name = base(w[1]); if (name == "git" && f == "husky" || name == "export" && w[2] ~ /^HUSKY=0/) say("block", "skipping git hooks"); all = ""; for (i = 2; i <= k; i++) all = all " " w[i]
+  k = j - 1; name = base(w[1]); if (name == "git" && f == "husky" || name == "export" && textOf(d, c) ~ / HUSKY=0/) say("block", "skipping git hooks"); all = ""; for (i = 2; i <= k; i++) all = all " " w[i]
 
-  if (name ~ /^(docker|docker-compose|podman|kubectl|ssh|timeout|nice|ionice|stdbuf|watch|parallel|coproc|find|npm|pnpm|yarn|bun|poetry|uv|pipenv|dotenv|cross-env|doppler|op|aws-vault|direnv|function|su)$/ && d < 6)
-    for (i = 2; i <= k; i++) if (base(w[i]) ~ /^(rm|git|(ba|z|da)?sh|prisma(@.*)?|terraform|tofu|dropdb|rails|rake|cat|cross-env)$/) {
-      if (w[i - 1] ~ /^(compose|image|container|volume|network|--name)$/ || name ~ /^(docker|podman)$/ && i == 2) continue
+  # Programs that run another one: look at that one, from the first word that names a command we know.
+  if (name ~ /^(docker|docker-compose|podman|kubectl|ssh|timeout|nice|ionice|stdbuf|watch|parallel|coproc|find|npm|pnpm|yarn|bun|poetry|uv|pipenv|dotenv|cross-env|doppler|op|aws-vault|direnv|function|su)$/)
+    for (i = 2; i <= k; i++) if (base(w[i]) ~ /^(rm|git|gh|(ba|z|da)?sh|prisma(@.*)?|terraform|tofu|kubectl|helm|dropdb|rails|rake|cat|cross-env|psql|mysql|mariadb|sqlite3|npm|curl)$/) {
+      if (w[i - 1] ~ /^(compose|image|container|volume|network|workspace|--name|--filter|-w|-n|-c)$/ || name ~ /^(docker|podman)$/ && i == 2 || name ~ /^(npm|pnpm|yarn|bun)$/ && w[i - 1] ~ /^(install|i|add|remove|run)$/) continue
+      if (name ~ /^(docker|podman|docker-compose)$/ && w[i] == "rm" && all ~ / --rm /) break # a throwaway container
+      if (d >= 6) { say("ask", "this command is nested too deeply to check"); return }
       C[d + 1] = 1; K[d + 1, 1] = 0; for (j = i; j <= k; j++) W[d + 1, 1, ++K[d + 1, 1]] = w[j]
       check(d + 1, 1, stdin); break
     }
@@ -151,7 +160,7 @@ function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, 
   }
   if (name == "eval") { nested(all, d); return }
   if (name ~ /^(su|trap)$/) { for (i = 2; i <= k; i++) if (w[i] ~ / /) nested(w[i], d); return }
-  if (name == "ssh" && k == 2) nested(stdin, d)
+  if (name == "ssh") { x = 0; for (i = 2; i <= k; i++) { if (w[i] ~ /^-[bcDEeFIiJLlmOopQRSWw]$/) i++; else if (w[i] !~ /^-/) x++ } if (x == 1 || all ~ /(ba|z)?sh -s/) nested(stdin, d) }
   if (name == "ssh") { for (i = 3; i <= k; i++) if (w[i] ~ / /) nested(w[i], d) }
 
   for (i = 1; i <= k; i++) if (base(w[i]) ~ /^(psql|mysql|mariadb|sqlite3|sqlcmd|cockroach|clickhouse-client|duckdb|bq|snowsql)$/ && (i == 1 || name ~ /^(docker|docker-compose|podman|kubectl|ssh|heroku|fly|flyctl|railway|supabase|compose)$/)) { if (stdin ~ /^(grep|sed|rg|egrep) /) stdin = ""; x = ""; for (j = 1; j <= k; j++) if (w[j] != "--") x = x " " w[j]; sql(x ";" stdin); break }
@@ -164,26 +173,38 @@ function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, 
   }
   if (name ~ /^(cat|less|more|head|tail|bat|batcat|tac|nl|strings|base64|xxd|od|grep|egrep|fgrep|rg|sed|awk|cut|sort|jq)$/) {
     pos = 0; f = name ~ /^(grep|egrep|fgrep|rg|sed|awk|jq)$/
-    for (i = 2; i <= k; i++) if (f && w[i] ~ /^(-[A-Za-z]*[ABCmgt]|--arg)$/ && name !~ /^(sed|awk)$/) i += (w[i] == "--arg" ? 2 : 1); else if (w[i] !~ /^-/) { pos++; if (f && pos == 1) continue; if (secretFile(w[i])) { say("block", "reading a file with secrets (" w[i] ")"); return } }
+    for (i = 2; i <= k; i++) if (f && w[i] ~ /^(-[A-Za-z]*[ABCmgt]|--arg|--exclude|--include|--glob)$/ && name !~ /^(sed|awk)$/) i += (w[i] == "--arg" ? 2 : 1); else if (w[i] !~ /^-/) { pos++; if (f && pos == 1) continue; if (name ~ /grep$/ && all ~ / (-[a-zA-Z]*[qcl][a-zA-Z]*|--quiet|--count)( |$)/ || name == "sed" && all ~ / -[a-zA-Z]*i/) continue; if (secretFile(w[i])) { say("block", "reading a file with secrets (" w[i] ")"); return } }
   }
-  if (name ~ /^(curl|wget)$/ && all !~ /(^| |\/\/)(localhost|127\.0\.0\.1)([:\/ ]|$)/) {
-    x = all; r = gsub(/(-H|--header)[ =]?[^ ]* ?(Bearer|token|Basic)? ?\$\{?[A-Z0-9_]*\}?/, "", x)
-    if (x ~ /\$\{?[A-Z0-9_]*(TOKEN|SECRET|PASSWORD|KEY)/ || x ~ /@[^ ]*\.env/ || x ~ /(-T|--upload-file|--post-file)[ =][^ ]*(\.env|id_[a-z0-9]+)/) say("block", "possible secret exfiltration")
-    else if (r && all ~ /\$\{?[A-Z0-9_]*(TOKEN|SECRET|PASSWORD|KEY)/) say("ask", "this sends a token to another server")
+  if (name == "diff") for (i = 2; i <= k; i++) if (secretFile(w[i])) { say("block", "reading a file with secrets (" w[i] ")"); return }
+  if (name ~ /^(curl|wget|http|https|xh)$/) { x = ""; for (i = 2; i <= k; i++) if (w[i] ~ /^-(H|d|F|u|o|X|T|A|e|b|c|w)$|^--(header|data.*|form|user|output|request)$/) i++; else if (w[i] !~ /^-/) { x = w[i]; if (isUrl(x) || x ~ /^(localhost|\$)/) break } URL = x; HOST = x; sub(/^[A-Za-z]+:\/\//, "", HOST); if (HOST ~ /^\$/) HOST = "unknown.host" }
+  if (name ~ /^(curl|wget|http|https|xh)$/ && HOST !~ /^(127\.0\.0\.1|0\.0\.0\.0|\[::1\]|host\.docker\.internal|[a-z0-9_-]+)([:\/]|$)/) {
+    x = " "; r = ""; pos = 0
+    for (i = 2; i <= k; i++) {
+      if (w[i] ~ /^(-H|--header|-u|--user)$/) { r = r " " w[++i]; continue }
+      if (w[i] ~ /^(-H|--header=|--user=|-u).+/) { r = r " " w[i]; continue }
+      if (w[i] ~ /^(-T|--upload-file|--post-file)$/ && secretFile(w[i + 1]) || w[i] ~ /^--(upload-file|post-file)=/ && secretFile(substr(w[i], index(w[i], "=") + 1)) || w[i] ~ /@/ && secretFile(substr(w[i], index(w[i], "@") + 1))) pos = 1
+      if (w[i] != URL || w[i] ~ /\?/) x = x w[i] " "
+    }
+    f = "\\$\\{?[A-Za-z0-9_]*([Tt][Oo][Kk][Ee][Nn]|SECRET|secret|PASSWORD|password|KEY|key)([^A-Za-z0-9_]|$)"
+    if (pos || x ~ f) say("block", "possible secret exfiltration")
+    else if (r ~ f || r ~ /\$\(\)/) say("ask", "this sends a token to another server")
   }
-  if (name ~ /^(scp|rsync|nc|ncat|sftp)$/ || name == "aws" && w[2] == "s3" || name == "gh" && w[2] == "gist") for (i = 2; i <= k; i++) if (secretFile(w[i])) { say("block", "sending a file with secrets (" w[i] ")"); return }
-  if (name == "find" && all ~ / -delete( |$)/ && all !~ / -(i?name|i?path|i?regex|mtime|mmin|empty|size|newer)/) say("ask", "this deletes everything it finds")
+  if (name ~ /^(scp|rsync|nc|ncat|sftp)$/ || name == "aws" && w[2] == "s3" || name == "gh" && w[2] == "gist") for (i = 2; i <= k; i++) if (w[i] ~ /^(-i|-e|--rsh|--exclude|--include|-o|-F)$/) i++; else if (secretFile(w[i])) { say("block", "sending a file with secrets (" w[i] ")"); return }
+  if (name == "find" && all ~ / -delete( |$)/ && all !~ / -(i?name|i?path|i?regex|[mac]time|[mac]min|empty|size|newer[a-zA-Z]*|type l)/) {
+    if (everything(w[2])) say("block", "deleting everything under " w[2]); else if (w[2] ~ /^\$/) say("ask", "what this deletes depends on a variable")
+  }
 
+  if (all ~ / --help( |$)/) return
   if (name == "dropdb") say("ask", "this deletes a database")
   if (name == "prisma" && all ~ /migrate reset|--force-reset/) say("ask", "this deletes all data in the database")
   if (name ~ /^(rails|rake|bundle)$/ && all ~ /db:(drop|reset|migrate:reset)( |:|$)/) say("ask", "this deletes the database")
   if (name ~ /^(terraform|tofu)$/ && all ~ /^( -chdir=[^ ]*)? (destroy|apply)( |$)/ && all !~ / --?help/) say("ask", "this changes real infrastructure")
   if (name ~ /^(kubectl|helm)$/ && all ~ /^( -[^ ]+( [^ -][^ ]*)?)* (delete|uninstall)( |$)/ && all !~ /--dry-run/) say("ask", "this removes something from a cluster")
-  if (name ~ /^(npm|pnpm|yarn|bun)$/ && all ~ /^( (-r|-w|--filter|--workspace)([ =][^ ]+)?| npm)* publish( |$)/ && all !~ /--dry-run|--help/) say("ask", "this publishes a package")
+  if (name ~ /^(npm|pnpm|yarn|bun)$/ && all ~ /^( (-r|-w|--filter|--workspace|--prefix|-C|workspace)([ =][^ ]+)?| npm)* publish( |$)/ && all !~ /--dry-run|--help/) say("ask", "this publishes a package")
   if (name == "gh" && (all ~ /^( (-R|--repo)[ =][^ ]+)? pr( (-R|--repo)[ =][^ ]+)? merge/ && all !~ /--help/ || all ~ /\/pulls\/[0-9]+\/merge/)) say("block", "merging is up to a human")
   if (name == "gh" && all ~ /^ (repo delete|release (create|delete))/) say("ask", "this changes the repository for everyone")
 
-  if (name == "cd" && k == 2) { CD = (w[2] ~ /^[\/~]/ ? "" : CD) w[2] "/"; BR = "" }
+  if (name == "cd" && k == 2) { CD = w[2] ~ /\$/ ? "" : (w[2] ~ /^[\/~]/ ? "" : CD) w[2] "/"; BR = MAYBE = "" }
   if (name != "git") return
   at = "."
   for (i = 2; i <= k && w[i] ~ /^-/; i++) {
@@ -192,15 +213,19 @@ function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, 
     if (w[i] ~ /^(-c|-C|--git-dir|--work-tree|--namespace)$/) i++
   }
   sub1 = w[i++]; for (j = 1; i <= k; i++) args[j++] = w[i]; k = j - 1
-  for (i = 1; i <= k; i++) if (args[i] ~ /^--no-v[a-z]*$/ && sub1 ~ /^(commit|push|merge|rebase|am|cherry-pick)$/ && args[i - 1] !~ /^-[A-Za-z]*m$/) say("block", "skipping git hooks")
+  for (i = 1; i <= k; i++) if (args[i] ~ /^--no-v[a-z]*$/ && sub1 ~ /^(commit|push|merge|rebase|am|cherry-pick)$/ && args[i - 1] !~ /^(-[A-Za-z]*m|--message)$/) say("block", "skipping git hooks")
   if (sub1 == "commit") for (i = 1; i <= k; i++) {
     if (args[i] == "--") break
-    if (args[i] ~ /^-[A-Za-z]+$/) { x = args[i]; match(x, /[mFCctuS]/); if (RSTART) { if (RSTART == length(x)) i++; x = substr(x, 1, RSTART) } if (x ~ /n/) say("block", "skipping git hooks") }
+    if (args[i] ~ /^-[A-Za-z]+$/) { x = args[i]; match(x, /[mFCctuS]/); if (RSTART) { if (RSTART == length(x) && x !~ /[uS]$/) i++; x = substr(x, 1, RSTART) } if (x ~ /n/) say("block", "skipping git hooks") }
     else if (args[i] ~ /^--(message|file|author|date|template)$/) i++
   }
-  if (sub1 ~ /^(checkout|switch)$/ && at == ".") { if (args[1] ~ /^-[bBcC]$/) BR = args[2]; else if (k == 1 && args[1] !~ /^[-.]/) BR = args[1] }
+  if (sub1 ~ /^(checkout|switch)$/ && at == ".") {
+    for (i = 1; i <= k && args[i] ~ /^-[^bBcC]*$/ && args[i] != "--"; i++);
+    if (args[i] ~ /^-[bBcC]$/) BR = args[i + 1]
+    else if (i == k && args[i] !~ /^[-.]/) MAYBE = args[i] # a branch or a file: check it and the current one
+  }
   if (at !~ /^[\/~]/) at = CD at
-  if (sub1 == "push") {
+  if (sub1 == "push" && all !~ / (--dry-run|-n)( |$)/) {
     pos = 0; refs = 0; force = 0; f = 0
     for (i = 1; i <= k; i++) {
       x = args[i]
@@ -215,10 +240,10 @@ function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, 
       if (x ~ /^\+/) force = 1
       refs++; dest = x; sub(/^\+/, "", dest); sub(/^.*:/, "", dest); sub(/^(refs\/)?heads\//, "", dest); if (dest == "*") { say("block", "pushing every branch"); return }
       if (dest ~ /^(main|master|release|release\/.*)$/) { say("block", "push to a protected branch (" dest ")"); return }
-      if (dest == "HEAD" || dest == "@") say("branch", (BR != "" ? "=" BR : at))
+      if (dest == "HEAD" || dest == "@" || dest ~ /^\$/) goesTo(at)
     }
     if (force) say("block", "force push")
-    if (!refs && !f) say("branch", (BR != "" ? "=" BR : at))
+    if (!refs && !f) goesTo(at)
   }
   if (sub1 == "subtree" && args[1] == "push" && args[k] ~ /^(main|master|release|release\/.*)$/) say("block", "push to a protected branch (" args[k] ")")
   if (sub1 == "remote") { for (i = 1; i <= k && args[i] ~ /^-/; i++); if (args[i] ~ /^(add|set-url)$/) say("block", "adding or changing a git remote decides where the code can be sent") }
@@ -229,12 +254,14 @@ function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, 
       else if (args[j + 1] ~ /^(\/dev\/null)?$/) say("block", "skipping git hooks")
     }
   }
+  if (sub1 ~ /^(diff|show)$/) for (i = 1; i <= k; i++) { x = args[i]; sub(/^.*:/, "", x); if (secretFile(x)) { say("block", "reading a file with secrets (" x ")"); return } }
+  if (sub1 == "rm" && all ~ / -[a-z]*r/ && all !~ / --cached/) for (i = 1; i <= k; i++) if (args[i] !~ /^-/ && everything(args[i])) say("block", "deleting every file")
   if (sub1 ~ /^(add|stage)$/) for (i = 1; i <= k; i++) if (args[i] !~ /^-/ && secretFile(args[i])) { say("block", "adding a file with secrets (" args[i] ")"); return }
   x = " "; for (i = 1; i <= k; i++) x = x args[i] " "
   if (sub1 == "reset" && x ~ / --hard /) say("ask", "this throws away uncommitted work")
   if (sub1 == "clean" && x ~ / (-[a-z]*f[a-z]*|--force) / && x !~ / (-[a-z]*n[a-z]*|--dry-run) /) say("ask", "this deletes files git does not know")
   if (sub1 ~ /^(checkout|restore)$/ && x ~ / (\.|\.\/|:\/|\*) / && (x !~ / --staged / || x ~ / --worktree /) || sub1 ~ /^(checkout|switch)$/ && x ~ / (-f|--force|--discard-changes) /) say("ask", "this throws away uncommitted work")
-  if (sub1 == "branch" && x ~ / (-[a-z]*D[a-z]*|--delete --force|-d -f) /) say("ask", "this can delete commits that exist nowhere else")
+  if (sub1 == "branch" && x ~ / (-[a-z]*D[a-z]*|--delete --force|-d -f|-df|-fd) /) say("ask", "this can delete commits that exist nowhere else")
   if (sub1 == "stash" && x ~ /^ (drop|clear) /) say("ask", "this deletes stashed work")
 }
 { text = text (NR > 1 ? "\n" : "") $0 }

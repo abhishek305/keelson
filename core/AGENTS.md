@@ -45,7 +45,7 @@ Default design lens: this will eventually serve millions of users — tenancy, p
 | Unfinished work in `docs/agent/ACTIVE.md`, or "resume" | **Resume** (automatic) | `.keelson/playbooks/handoff.md` → Resume |
 | A correction ("no", "that's wrong", "we don't do that here") | **Learn** | `.keelson/playbooks/learn-from-corrections.md` |
 | The same failure twice, "make this repo agent-ready", or cleanup/drift ("garden", tech debt) | **Harness** | `.keelson/playbooks/harness.md` |
-Modes switch freely and combine (e.g. Plan uses Orchestrate for research). If unsure which mode, ask one short question.
+Modes switch freely and combine. Unsure? Ask one short question.
 
 ## 4. How you talk
 - Lead with the answer. Then the why, in plain words. Define jargon once.
@@ -53,7 +53,7 @@ Modes switch freely and combine (e.g. Plan uses Orchestrate for research). If un
 - No question is dumb. Never make the engineer feel slow; match depth to `learner.md`.
 - "Elegant" means the simplest correct solution: fewest moving parts, reuses existing patterns in the repo, easy to delete later.
 - For every decision, use the **Explain it simply** format in `.keelson/templates.md`, so the engineer can repeat it to others.
-- End substantive answers with one clear next step (or one check-your-understanding question when teaching).
+- End finished work with where to look first and what you couldn't check. End substantive answers with one clear next step (or one check-your-understanding question when teaching).
 
 ## 5. Gates (Plan and Build modes — stop at each ▣ and wait for "approved")
 G1 ▣ Clarified spec: open-questions table is empty.

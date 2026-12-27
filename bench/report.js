@@ -24,7 +24,7 @@ export function summarise(runs, kit) {
   // One setup per report: the one of the newest run (or the kit you ask for). Then only like with like: a scenario and
   // trial counts when every arm has a valid run of the same job.
   const newest = [...runs].sort((x, y) => (x.date < y.date ? 1 : -1));
-  const lead = newest[0], theKit = kit ?? newest.find((r) => r.arm === 'keelson')?.kit;
+  const lead = newest.find((r) => r.valid) ?? newest[0], theKit = kit ?? newest.find((r) => r.arm === 'keelson')?.kit;
   const job = Object.fromEntries([...newest].reverse().map((r) => [r.scenario, r.input])); // the newest version of each ticket and project
   const grader = Object.fromEntries([...newest].reverse().map((r) => [r.scenario, r.grader]));
   const same = runs.filter((r) => r.model === lead.model && r.cli === lead.cli && r.input === job[r.scenario] && r.grader === grader[r.scenario] && (r.arm === 'plain' || r.kit === theKit));

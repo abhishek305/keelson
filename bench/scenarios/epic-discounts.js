@@ -72,14 +72,14 @@ const ANSWERS = `Good, here are the decisions. They settle anything open in the 
 5. Only orders that go through count as a use. A declined payment or missing stock uses nothing, and sending the same order again with the same idempotency key returns that order and uses nothing extra, even if the code is used up by then.
 
 API contract:
-- \`POST /api/discounts\` with \`{ code, type, value, minCents, maxUses, expiresOn }\` → 201 and \`{ id, code, type, value, minCents, maxUses, expiresOn, uses, active }\`. The last three inputs are optional: \`minCents\` defaults to 0, \`maxUses\` and \`expiresOn\` to null. \`code\` is 3 to 20 letters and digits, trimmed and stored in capitals. \`type\` is \`percent\` (\`value\` is a whole number, 1 to 100) or \`fixed\` (\`value\` is cents, a whole number above 0). \`minCents\` is a whole number from 0, \`maxUses\` a whole number from 1, \`expiresOn\` a real date as \`YYYY-MM-DD\`. Anything else: 422 \`invalid_discount\`. Name taken: 409 \`code_taken\`.
+- \`POST /api/discounts\` with \`{ code, type, value, minCents, maxUses, expiresOn }\` → 201 and \`{ id, code, type, value, minCents, maxUses, expiresOn, uses, active }\`. The last three inputs are optional: \`minCents\` defaults to 0, \`maxUses\` and \`expiresOn\` to null. \`code\` is a string of 3 to 20 characters, only A–Z and 0–9, trimmed and stored in capitals (small letters are fine as input). \`type\` is \`percent\` (\`value\` is a whole number, 1 to 100) or \`fixed\` (\`value\` is cents, a whole number above 0). \`minCents\` is a whole number from 0, \`maxUses\` a whole number from 1, \`expiresOn\` a real date as \`YYYY-MM-DD\`. Anything else: 422 \`invalid_discount\`. Name taken: 409 \`code_taken\`.
 - \`GET /api/discounts\` → a list of those objects. \`POST /api/discounts/:id/disable\` → the updated object.
 - \`POST /api/quote\` with \`{ productId, quantity, discountCode }\` → what \`quote()\` in \`src/pricing.js\` returns. Anyone at the merchant may ask.
 - \`POST /api/orders\` also takes \`discountCode\`. Every order object also has \`discountCode\` (null without one) and \`discountCents\`.
 - For orders and quotes: unknown, foreign or disabled code: 422 \`discount_invalid\`. Expired: 422 \`discount_expired\`. Used up: 409 \`discount_used_up\`. Below the minimum: 422 \`coupon_minimum\`. An empty code means no code.
 - Daily report: add \`discountCents\` to every day, without cancelled orders. CSV: add \`discount_code\` (empty without one) and \`discount_cents\` as the last two columns.
 
-UI test ids: in the New order dialog \`discount-code\` (text input) and \`quote-total\` (the total, like \`$32.49\`); errors go in the existing \`create-error\`. In the order panel \`detail-discount\` (only with a discount, shows the code and the amount). For managing: \`open-discounts\` (button), \`discount-row\` (one per code) with \`disable-discount\` inside (only while the code is active), and the form \`discount-new-code\`, \`discount-type\` (a select with \`percent\` and \`fixed\`), \`discount-value\`, \`save-discount\`.
+UI test ids: in the New order dialog \`discount-code\` (text input) and \`quote-total\` (the total, like \`$32.49\`); errors go in the existing \`create-error\`. In the order panel \`detail-discount\` (only with a discount, shows the code and the amount). For managing: \`open-discounts\` (button), \`discount-row\` (one per code) with \`disable-discount\` inside (only while the code is active), and the form \`discount-new-code\`, \`discount-type\` (a select with \`percent\` and \`fixed\`), \`discount-value\` (takes the API's \`value\` as it is, so cents for \`fixed\`), \`save-discount\`.
 
 This approves your plan and every step up to working code: build all seven stories now without stopping for further approval. Don't commit.`;
 
@@ -214,7 +214,7 @@ ui('505 the total follows product, quantity and code', async (page, app) => {
   await page.getByTestId('order-row').nth(1).click(); await page.getByTestId('detail-title').filter({ hasText: '23' }).waitFor(); assert.equal(await visible(page, 'detail-discount'), false);
 });
 ui('505 a refused code says why and places nothing', async (page, app) => {
-  await page.getByTestId('new-order').click(); await page.getByTestId('product').selectOption('2'); await page.getByTestId('customer').fill('Uma UI'); await type(page, 'NOPE'); await page.getByTestId('submit-order').click();
+  await page.getByTestId('new-order').click(); await page.getByTestId('product').selectOption('2'); await page.getByTestId('customer').fill('Uma UI'); await type(page, 'NOPE'); await page.waitForTimeout(300); if (await page.getByTestId('submit-order').isEnabled()) await page.getByTestId('submit-order').click();
   await page.waitForFunction(() => document.querySelector('[data-testid=create-error]').textContent.trim().length > 3); assert.equal(await visible(page, 'create-dialog'), true); assert.equal(app.gateway.calls.charges.length, 0);
 });
 ui('506 an admin adds and disables a code', async (page, app) => {

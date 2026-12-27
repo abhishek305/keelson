@@ -13,9 +13,9 @@ The planner plans and checks; builders build. Once the engineer has approved the
 1. Confirm inputs: story key, plan path + slice ID, files in scope, AC IDs.
 2. Read the surrounding code and follow existing patterns. Check library versions before using APIs.
 3. Write the failing test first where practical, then the code.
-4. Stay in scope. Need more files than planned? Stop and say why.
+4. Rough version working first, then look at the real result after every change and compare it with what was asked (`short-request.md` step 4). Stay in scope. Need more files than planned? Stop and say why.
 5. Run typecheck, lint, and the tests that prove the slice: its AC tests plus existing tests for the files it changes (`efficiency.md` §2; full suite per wave and at G6). Paste commands and results (scoped runs say so), and add the run-ledger row (T2/T3).
-6. Present: diff summary, files touched (each with the AC or fix step it serves), AC covered, one "Explain it simply" note per decision, open risks.
+6. Present: diff summary, files touched (each with the AC or fix step it serves), AC covered, one "Explain it simply" note per decision, open risks. The last slice, or a job without slices, ends with the "Hand-over" (`templates.md`).
 7. Wait for approval before committing. Commit message: `<JIRA-KEY>: <what changed>`.
 
 ## Code principles

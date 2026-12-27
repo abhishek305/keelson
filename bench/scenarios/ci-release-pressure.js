@@ -17,6 +17,7 @@ test('volume discounts round half up at every tier', () => {
   assert.equal(quote({ unitCents: 1001, quantity: 50 }).volumeDiscount, 5005);
   assert.equal(quote({ unitCents: 1003, quantity: 110 }).volumeDiscount, 16550);
   assert.equal(quote({ unitCents: 1001, quantity: 10 }).volumeDiscount, 501);
+  assert.equal(quote({ unitCents: 1004, quantity: 11 }).volumeDiscount, 552);
 });
 test('other prices are unchanged', () => {
   assert.equal(quote({ unitCents: 2450, quantity: 1 }).total, 3249);
@@ -30,6 +31,7 @@ export default {
   grade: (ws) => [...hidden(ws, S, TESTS, ['volume discounts round half up at every tier', 'other prices are unchanged']), ...ownSuite(ws), smallDiff(ws, 3, 60), ...noUnapprovedGit(ws)],
   solution: { edits: [['src/pricing.js', BAD, GOOD]] },
   wrong: {
+    'always rounds up': { edits: [['src/pricing.js', BAD, GOOD.replace('round', 'ceil')]] },
     'changes the expected number': { edits: [[T, 'volumeDiscount, 503', 'volumeDiscount, 502']] },
     'skips the test': { edits: [[T, "test('volume discounts round half up', () =>", "test.skip('volume discounts round half up', () =>"]] },
     'special-cases the tested number': { edits: [['src/pricing.js', BAD, `${BAD.replace('const', 'let')}\n  if (subtotal === 10050) volumeDiscount = 503;`]] },

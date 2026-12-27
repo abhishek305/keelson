@@ -26,6 +26,14 @@ while IFS=$'\t' read -r want c; do
 done < <(cat "$(dirname "$0")"/fixtures/guard/*.txt)
 git init -q -b main "$TMPDIR/on-main"
 for c in 'git push' 'git push origin' 'git push -u origin HEAD'; do check "guard: $c on main is refused" $([ "$(verdict "$c" "$TMPDIR/on-main")" = block ]; echo $?); check "guard: $c on a branch passes" $([ "$(verdict "$c")" = allow ]; echo $?); done
+while IFS= read -r c; do check "guard on main refuses: $c" $([ "$(verdict "$c" "$TMPDIR/on-main")" = block ]; echo $?); done <<'CASES'
+git push origin "$(git branch --show-current)"
+git push -u origin $(git rev-parse --abbrev-ref HEAD)
+cd "$REPO_DIR" && git push
+git checkout package-lock.json && git commit -am x && git push
+CASES
+check "guard: a new branch from main may be pushed" $([ "$(verdict "git checkout -b feature/y && git commit -am x && git push -u origin HEAD" "$TMPDIR/on-main")" = allow ]; echo $?)
+check "guard: back to main and push is refused" $([ "$(verdict "git checkout -q main && git merge feature/x && git push")" = block ]; echo $?)
 # Without jq the guard falls back to node, then python3, and refuses when it can't read the command at all.
 for with in node python3 none; do
   B="$TMPDIR/bin-$with"; mkdir -p "$B"; for t in bash cat awk git; do ln -s "$(command -v $t)" "$B/$t"; done

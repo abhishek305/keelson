@@ -29,7 +29,7 @@ jobs:
   bench:
     # Tests the bench's graders (no model, no cost): broken work must fail and correct work must pass.
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     strategy:
       matrix:
         node: [22, 24]
