@@ -144,8 +144,12 @@ test('a team keeps its own rules and matchers, and odd hooks do not crash', () =
   install(d, { log() {} });
   const after = read(d, '.claude/settings.json');
   assert.ok(after.includes('"Read(./.env.*)"') && after.includes('Bash|mcp__shell__exec'));
-  fs.writeFileSync(file, '{"hooks":{"PreToolUse":{}}}');
-  assert.doesNotThrow(() => { install(d, { log() {} }); doctor(d); });
+  for (const odd of ['{"hooks":{"PreToolUse":{}}}', '{"hooks":[]}', '{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":"x"}]}}']) {
+    fs.writeFileSync(file, odd);
+    assert.doesNotThrow(() => install(d, { log() {} }), odd);
+    assert.equal(read(d, '.claude/settings.json'), odd, 'left alone');
+    assert.ok(doctor(d).issues.some((i) => /guard/.test(i)), odd);
+  }
 });
 
 test('an example env file can be read, real ones cannot', () => {

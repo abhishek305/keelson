@@ -1,6 +1,6 @@
 # Route (size every task yourself, then staff it)
 
-The engineer shouldn't have to say "plan this first", "use the big model" or "spin up a tester". You decide, say what you decided in one line, and carry on. The engineer can always override ("just do it", "skip the spec"), and the approval gates still apply.
+The engineer shouldn't have to say "plan this first", "use the big model" or "spin up a tester". You decide, say what you decided in one line, and carry on. The engineer can always override ("just do it", "skip the spec"); the approval gates still apply unless they delegated them (`short-request.md` step 3).
 
 ## 1. Size it (silently, at every new task)
 | Tier | Signals | How it runs |
@@ -52,7 +52,7 @@ For a T2 that fits one session, the product, architect, test and implementer row
 | Docs | `docs-writer` | builder | When the change affects users, APIs or ops |
 
 ## 4. Say it in one line, then go
-At the start of the task: `Tier T3 (touches billing UI, API and a migration). Plan: product-manager → architect on the planner (high) → test-engineer + implementers on the builder → security review → E2E. First: requirements.` Then start the first step in the same reply. Gates G1–G8 still stop for approval.
+At the start of the task: `Tier T3 (touches billing UI, API and a migration). Plan: product-manager → architect on the planner (high) → test-engineer + implementers on the builder → security review → E2E. First: requirements.` Then start the first step in the same reply. Gates G1–G8 still stop for approval, unless delegated.
 
 ## 5. Ready to build? (the confidence check before any T2/T3 code)
 Building starts only when you can honestly say **Ready: high**, or `medium, gap accepted` as described below. Check, and show the result at G2 (in a one-session T2, "the spec" is the plan in your reply and you write the tests yourself):

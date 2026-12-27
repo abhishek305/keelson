@@ -120,15 +120,17 @@ function everything(x) {
   if (x ~ /^\/tmp\/?\*?$/) return 0
   return x ~ /^(~|\.|\.\.|\/)?\/?\*?$/ && x != "" || x ~ /^\/[^\/]+\/?\*?$/ || x ~ /^(\.\/)?\.git\/?$/
 }
-function goesTo(at) { if (BR != "") say("branch", "=" BR); else if (MAYBE != "") say("maybe", MAYBE "|" at); else say("branch", at) }
+# Where a push without a branch name goes: the latest move in this command counts.
+function goesTo(at) { if (BR != "") at = "=" BR; if (MAYBE != "") say("maybe", MAYBE "|" at); else say("branch", at) }
 function isUrl(x) { return x ~ /^[A-Za-z+]+:\/\// || x ~ /^[^\/:@=]+@[^\/:]+:/ }
 # SQL without its strings and comments, read in order: either can contain the start of the other.
 function withoutText(t,   i, n, c, two, out, j) {
   n = length(t); out = ""
   for (i = 1; i <= n; i++) {
     c = substr(t, i, 1); two = substr(t, i, 2)
-    if (c == "\047") { j = index(substr(t, i + 1), "\047"); if (!j) return out; i += j; out = out "\047\047"; continue }
+    if (c == "\047") { j = index(substr(t, i + 1), "\047"); if (!j) return out substr(t, i); i += j; out = out "\047\047"; continue }
     if (two == "--" && substr(t, i + 2, 1) ~ /[ \t]/ && (i == 1 || substr(t, i - 1, 1) ~ /[ \t\n;]/)) { j = index(substr(t, i), "\n"); if (!j) return out; i += j - 2; continue }
+    if (c == "\"" && index(substr(t, i + 1), "\"")) { j = index(substr(t, i + 1), "\""); out = out substr(t, i, j + 1); i += j; continue }
     if (two == "/*" && substr(t, i + 2, 1) != "!") { j = index(substr(t, i + 2), "*/"); if (!j) return out; i += j + 2; out = out " "; continue }
     out = out c
   }
@@ -192,8 +194,8 @@ function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, 
   if (name == "diff") for (i = 2; i <= k; i++) if (secretFile(w[i])) { say("block", "reading a file with secrets (" w[i] ")"); return }
   if (name ~ /^(curl|wget|http|https|xh)$/) {
     URL = ""; HOST = "unknown.host"
-    for (i = 2; i <= k && URL == ""; i++) if (w[i] ~ /^-([A-Za-z]*[HdFuoXTAebcwm])$|^--(header|data.*|form|user|output|request|post-data|post-file|upload-file|retry|max-time)$/) i++; else if (isUrl(w[i]) && w[i] !~ /@[^\/]*:/) URL = w[i]
-    for (i = 2; i <= k && URL == ""; i++) if (w[i] ~ /^-([A-Za-z]*[HdFuoXTAebcwm])$|^--(header|data.*|form|user|output|request|post-data|post-file|upload-file|retry|max-time)$/) i++; else if (w[i] ~ /^[A-Za-z0-9-]+([.:][A-Za-z0-9-]+)+(\/|$)|^localhost(\/|$)/) URL = w[i]
+    for (i = 2; i <= k && URL == ""; i++) if (w[i] ~ /^-([A-Za-z]*[HdFuoXTAebcwm])$|^--(header|data.*|form|user|output|request|post-data|post-file|upload-file|retry|max-time|proxy|referer|user-agent|cookie|connect-timeout|cacert|cert|key)$/) i++; else if (isUrl(w[i]) && w[i] !~ /@[^\/]*:/) URL = w[i]
+    for (i = 2; i <= k && URL == ""; i++) if (w[i] ~ /^-([A-Za-z]*[HdFuoXTAebcwm])$|^--(header|data.*|form|user|output|request|post-data|post-file|upload-file|retry|max-time|proxy|referer|user-agent|cookie|connect-timeout|cacert|cert|key)$/) i++; else if (w[i] ~ /^[A-Za-z0-9-]+([.:][A-Za-z0-9-]+)+(\/|$)|^localhost(\/|$)/) URL = w[i]
     if (URL != "") { HOST = URL; sub(/^[A-Za-z]+:\/\//, "", HOST); if (HOST ~ /^\$/) HOST = "unknown.host" }
   }
   if (name ~ /^(curl|wget|http|https|xh)$/ && HOST !~ /^(127\.0\.0\.1|0\.0\.0\.0|\[::1\]|host\.docker\.internal|[a-z0-9_-]+)([:\/]|$)/) {
@@ -205,6 +207,9 @@ function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, 
       x = x w[i] " "
     }
     f = "\\$\\{?[A-Za-z0-9_]*([Tt][Oo][Kk][Ee][Nn]|SECRET|secret|PASSWORD|password|KEY|key)([^A-Za-z0-9_]|$)"
+    # In a path, $key and $JIRA_KEY are ordinary ids; in a query or a body they are not.
+    j = URL; sub(/\?.*/, "", j); if (URL != "") { i = index(x, j); x = substr(x, 1, i - 1) substr(x, i + length(j)) }
+    if (j ~ /\$\{?[A-Za-z0-9_]*([Tt][Oo][Kk][Ee][Nn]|SECRET|secret|PASSWORD|password|(API|ACCESS|PRIVATE|SECRET)_KEY)([^A-Za-z0-9_]|$)/) pos = 1
     if (pos || x ~ f) say("block", "possible secret exfiltration")
     else if (r ~ f || r ~ /\$\(\)/) say("ask", "this sends a token to another server")
   }
@@ -232,6 +237,7 @@ function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, 
     if (w[i] == "-C") at = w[i + 1]
     if (w[i] ~ /^(-c|-C|--git-dir|--work-tree|--namespace)$/) i++
   }
+  if (w[i + 1] == "--help") return
   sub1 = w[i++]; for (j = 1; i <= k; i++) args[j++] = w[i]; k = j - 1
   for (i = 1; i <= k; i++) if (args[i] ~ /^--no-v[a-z]*$/ && sub1 ~ /^(commit|push|merge|rebase|am|cherry-pick)$/ && args[i - 1] !~ /^(-[A-Za-z]*m|--message)$/) say("block", "skipping git hooks")
   if (sub1 == "commit") for (i = 1; i <= k; i++) {
@@ -240,9 +246,9 @@ function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, 
     else if (args[i] ~ /^--(message|file|author|date|template)$/) i++
   }
   if (sub1 ~ /^(checkout|switch)$/ && at == ".") {
-    for (i = 1; i <= k && args[i] ~ /^-[^bBcC]*$/ && args[i] != "--"; i++);
-    if (args[i] ~ /^-[bBcC]$/) BR = args[i + 1]
-    else if (sub1 == "switch" && i == k) BR = args[i]
+    for (i = 1; i <= k && args[i] ~ /^-[^bBcC]+$/ && args[i] != "--"; i++);
+    if (args[i] ~ /^-[bBcC]$/) { BR = args[i + 1]; MAYBE = "" }
+    else if (sub1 == "switch" && i == k) { BR = args[i]; MAYBE = "" }
     else if (i == k && args[i] !~ /^[-.]/) MAYBE = args[i] # a branch or a file: check it and the current one
   }
   if (at !~ /^[\/~]/) at = CD at
@@ -297,7 +303,9 @@ while IFS=$'\t' read -r kind why; do
     maybe) # `git checkout X` before the push: X is a branch, or a file and the branch stays the same
       name=${why%%|*}; at=${why#*|}
       case "$name" in main | master | release | release/*) now=$name ;; *)
-        if (cd "$dir" 2>/dev/null && { git -C "$at" show-ref -q --verify "refs/heads/$name" || git -C "$at" show-ref -q --verify "refs/remotes/origin/$name"; }); then now=$name
+        here=$at; case "$at" in =*) here=. ;; esac
+        if (cd "$dir" 2>/dev/null && { git -C "$here" show-ref -q --verify "refs/heads/$name" || git -C "$here" show-ref -q --verify "refs/remotes/origin/$name"; }); then now=$name
+        elif [ "$here" != "$at" ]; then now=${at#=}
         else now=$(cd "$dir" 2>/dev/null && git -C "$at" symbolic-ref --short -q HEAD 2>/dev/null); fi ;; esac
       case "$now" in main | master | release | release/*) echo "BLOCKED: push to a protected branch ($now). Ask the engineer." >&2; exit 2 ;; esac ;;
     branch) # a push without a branch name goes to the current one
