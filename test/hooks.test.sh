@@ -15,6 +15,25 @@ echo '{"tool_input":{"command":"git commit --no-verify -m x"}}' | "$H/hooks/guar
 echo '{"tool_input":{"command":"psql -c \"DROP TABLE users\""}}' | "$H/hooks/guard-bash.sh" 2>/dev/null; check "blocks DROP TABLE" $([ $? = 2 ]; echo $?)
 echo '{"tool_input":{"command":"pnpm test"}}' | "$H/hooks/guard-bash.sh"; check "allows tests" $?
 
+# guard-bash against a list of commands: test/fixtures/guard/commands.txt
+G="$TMPDIR/guard-repo"; git init -q -b feature/x "$G"
+guard() { jq -n --arg c "$1" --arg d "${2:-$G}" '{cwd:$d,tool_input:{command:$c}}' | "$H/hooks/guard-bash.sh" 2>/dev/null; local rc=$?; [ $rc = 2 ] && echo block; [ $rc -gt 2 ] && echo "error $rc"; }
+verdict() { local out; out=$(guard "$@"); case "$out" in *'"ask"'*) echo ask ;; '') echo allow ;; *) echo "$out" ;; esac; }
+while IFS=$'\t' read -r want c; do
+  case "$want" in '' | \#*) continue ;; esac
+  c=$(printf '%b' "${c//\\n/\\012}")
+  got=$(verdict "$c"); check "guard: wanted $want, got $got: $c" $([ "$got" = "$want" ]; echo $?)
+done < "$(dirname "$0")/fixtures/guard/commands.txt"
+git init -q -b main "$TMPDIR/on-main"
+for c in 'git push' 'git push origin' 'git push -u origin HEAD'; do check "guard: $c on main is refused" $([ "$(verdict "$c" "$TMPDIR/on-main")" = block ]; echo $?); check "guard: $c on a branch passes" $([ "$(verdict "$c")" = allow ]; echo $?); done
+# Without jq the guard falls back to node, then python3, and refuses when it can't read the command at all.
+for with in node python3 none; do
+  B="$TMPDIR/bin-$with"; mkdir -p "$B"; for t in bash cat awk git; do ln -s "$(command -v $t)" "$B/$t"; done
+  [ $with = none ] || ln -s "$(command -v $with)" "$B/$with"
+  echo '{"cwd":".","tool_input":{"command":"rm -rf ~"}}' | PATH="$B" bash "$H/hooks/guard-bash.sh" 2>/dev/null; check "guard without jq ($with) blocks" $([ $? = 2 ]; echo $?)
+  echo '{"cwd":".","tool_input":{"command":"npm test"}}' | PATH="$B" bash "$H/hooks/guard-bash.sh" 2>/dev/null; rc=$?; check "guard without jq ($with) on a safe command" $([ $rc = $([ $with = none ] && echo 2 || echo 0) ]; echo $?)
+done
+
 # guard-secrets
 echo '{"tool_input":{"content":"key=AKIAABCDEFGHIJKLMNOP"}}' | "$H/hooks/guard-secrets.sh" 2>/dev/null; check "blocks AWS key" $([ $? = 2 ]; echo $?)
 echo '{"tool_input":{"content":"const x = 1"}}' | "$H/hooks/guard-secrets.sh"; check "allows code" $?
