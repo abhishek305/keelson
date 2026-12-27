@@ -31,7 +31,7 @@ Any must-check failing → REJECT.
 | pre-flight | understanding, plan, evals, guardrails, questions all present; plan files ⊆ brief scope; evals are real commands | questions are the ones that would change the code; defaults sensible; nothing extra planned |
 | any report | first line is `STATUS: …`; ≤40 lines; logs referenced by path, not pasted | "Not checked" is honest |
 | lessons entry | `Verified by` names a command and its result, or says `unverified` with why; `Applies to` present | rule proposals cite only verified lessons |
-| tool-scout | each candidate has publisher, source, permissions, pinned version | risk rating justified; simpler option considered |
+| tool-scout | each candidate has publisher, source, permissions, pinned version; skills and plugins list what they ship or run | risk rating justified; simpler option considered; popularity not used as evidence of safety |
 
 ## Scoring
 Rubric score = criteria passed ÷ criteria checked. ACCEPT needs all must-checks + score ≥ 0.8. Otherwise REJECT (max 2 retries) → ESCALATE.

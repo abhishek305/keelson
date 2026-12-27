@@ -82,6 +82,24 @@ for (const f of listFiles(path.join(ROOT, 'adapters')).filter((f) => f.endsWith(
   if (!readText(path.join(ROOT, 'adapters', f)).startsWith('#!/usr/bin/env bash')) fail(`adapters/${f}: missing bash shebang`);
 }
 
+// 6. Headers that other tools read are valid YAML: one unquoted ": " makes a skill or agent disappear without an error.
+const B = require('../lib/build');
+const models = B.loadModels();
+const headers = [
+  ...['skills', 'plugins'].flatMap((dir) => listFiles(path.join(ROOT, dir)).filter((f) => /(SKILL\.md|agents\/[^/]+\.md)$/.test(f)).map((f) => [`${dir}/${f}`, readText(path.join(ROOT, dir, f))])),
+  ...B.agentTemplates().flatMap((t) => [[`${t.name} (claude-code)`, B.renderClaudeAgent(t, models)], [`${t.name} (opencode)`, B.renderOpencodeAgent(t, models)]]),
+  ['adapters/cursor/keelson.mdc', readText(path.join(ROOT, 'adapters/cursor/keelson.mdc'))],
+];
+for (const [name, text] of headers) {
+  const head = text.match(/^---\n([\s\S]*?)\n---\n/);
+  if (!head) { fail(`${name}: no header`); continue; }
+  for (const line of head[1].split('\n')) {
+    const value = line.replace(/^\s*("[^"]*"|[^:\s]+):\s*/, '');
+    const plain = !/^["']/.test(value);
+    if (plain ? /: |:$| #|^[[\]{}&*!|>%@`#,]/.test(value) && !/^\[.*\]$/.test(value) && value : !/^("([^"\\]|\\.)*"|'([^']|'')*')$/.test(value)) fail(`${name}: this header line needs quotes to be valid YAML: ${line.slice(0, 80)}`);
+  }
+}
+
 if (errors.length) {
   console.error(`✗ ${errors.length} problem(s):\n` + errors.map((e) => `  - ${e}`).join('\n'));
   process.exit(1);

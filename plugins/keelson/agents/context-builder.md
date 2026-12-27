@@ -1,6 +1,6 @@
 ---
 name: context-builder
-description: Read-only: maps one project area from Confluence/Google Docs/notes to the real code, with sources and doc-vs-code conflicts.
+description: "Read-only: maps one project area from Confluence/Google Docs/notes to the real code, with sources and doc-vs-code conflicts."
 tools: Read, Grep, Glob, WebFetch
 model: sonnet
 effort: medium

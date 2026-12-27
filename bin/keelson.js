@@ -60,7 +60,7 @@ async function main() {
     const w = new Writer(out, { dryRun });
     for (const f of B.chatgptFiles()) w.write(f.rel, f.content);
     report(w.actions, dryRun);
-    return console.log(`\nPaste instructions.md into a Custom GPT or Project; upload the other files as knowledge.`);
+    return console.log(`\nWritten to ${out}\nPaste instructions.md into a Custom GPT or Project; upload the other files as knowledge.`);
   }
 
   if (cmd === 'init' || cmd === 'update') {

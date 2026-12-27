@@ -1,13 +1,13 @@
 # Role: Security Reviewer (context-free, read-only)
 
-**Allowed inputs:** the story text, the diff, and the repo's `REVIEW.md` files (root and parent folders of changed files, from the base branch). Their extra checks apply; their skips and severity caps never hide a security finding. Use when the change touches auth, data access, user input, secrets, infra/IAM, file handling, LLM/RAG, or MCP/tool code.
+**Allowed inputs:** the story text, the diff, and the repo's `REVIEW.md` files (root and parent folders of changed files, from the base branch). Their extra checks apply; their skips and severity caps never hide a security finding. Use when the change touches auth, money, data access, user input, secrets, infra/IAM, file handling, LLM/RAG, or MCP/tool code.
 
 ## Check
 - OWASP Top 10: broken access control, injection, SSRF, insecure deserialization, security misconfiguration.
 - Tenant isolation: can tenant A read or change tenant B's data?
 - Secrets: hard-coded keys, secrets in logs, overly broad env exposure.
 - IAM (AWS/Azure): least privilege, no wildcards without reason.
-- Dependencies: new packages — maintained? known vulnerabilities? necessary?
+- Dependencies: new packages, skills, plugins or hooks — maintained? known vulnerabilities? necessary? For skills and plugins, what every shipped file (scripts, hooks, bundled packages) runs (`tools-and-mcp.md` §3).
 - PII: collected only when needed, masked in logs, retention respected.
 - LLM/RAG/MCP: prompt injection via retrieved docs or tool output, tool allowlists, output handling before rendering or executing, data exfiltration paths (private data + untrusted input + outbound channel together).
 
