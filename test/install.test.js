@@ -29,6 +29,9 @@ test('fresh install writes core, seeds, persona and every adapter', () => {
   assert.match(read(d, '.claude/agents/validator.md'), /^model: opus$/m);
   assert.doesNotMatch(read(d, '.opencode/agents/implementer.md'), /^model:/m, 'opencode inherits by default');
   assert.match(read(d, '.opencode/agents/implementer.md'), /^mode: subagent$/m);
+  assert.match(read(d, '.opencode/agents/validator.md'), /^permission:\n  edit: deny\n  bash: deny$/m, 'read-only roles are read-only in OpenCode too');
+  assert.match(read(d, '.opencode/agents/implementer.md'), /"git push\*": deny/);
+  assert.doesNotMatch(read(d, '.opencode/agents/implementer.md'), /edit: deny/);
   assert.ok(fs.statSync(path.join(d, '.claude/hooks/guard-bash.sh')).mode & 0o100, 'hooks executable');
   const settings = JSON.parse(read(d, '.claude/settings.json'));
   assert.ok(settings.hooks.SessionStart && settings.statusLine);
