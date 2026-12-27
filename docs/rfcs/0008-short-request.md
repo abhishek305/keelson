@@ -18,7 +18,7 @@ The engineer does the first and the last tip. Keelson does the ones in between, 
 | Second opinion | Agent | The independent reviewer gets the request word for word and the bar |
 | Last look | Engineer | Every finished job ends with a hand-over: look here first, calls I made, not checked |
 
-What gets looser, on purpose: "make your best call" now approves G1–G4 up to working, uncommitted code. Before, "gates still apply" left this unclear. Section 2 of the persona still holds: commits, pushes, installs, external writes and destructive commands need approval, and so does a guess that could cost money, lose data or widen access.
+What gets looser, on purpose: when the engineer clearly leaves the decisions to the agent, in this conversation and for this task, that approves G1–G4 up to working, uncommitted code. Before, "gates still apply" left this unclear. Contradictory stories and scope changes in an epic still stop. Section 2 of the persona still holds: commits, pushes, installs, external writes and destructive commands need approval, and so does a guess that could cost money, lose data or widen access.
 
 ## Alternatives
 - **A prompt guide for people.** Kept short, in the README. It helps only those who read it.

@@ -21,7 +21,7 @@ Costs vary between runs, so read this as a direction, not a price list. On the c
 
 What gets looser, on purpose:
 - A restore fix in a security area has no plan approval (G2) any more. It still isn't committed without approval.
-- Work *near* auth, permissions or tenancy is T3 only if it changes a rule or mechanism there, brings a new one the request doesn't spell out (a webhook ticket that gives the signature scheme does spell it out), or adds a new kind of tenant-owned data. Before, any work in those areas was.
+- Work *near* auth, permissions or tenancy is T3 only if it changes a rule or mechanism there, brings a new one (except one the request spells out, for a new entry point, that gives nobody more access: a webhook ticket that states the signature scheme), or adds a new kind of tenant-owned data. Before, any work in those areas was.
 - Work across several domains, and purely additive migrations, can be T2 if they fit one session. Backfills, bulk data changes and any other migration stay T3.
 - In a one-session T2, G2 is a short plan in the reply, the given story stands in for G3, and the slices are shown together at G4 (still listed and approved one by one).
 - In a one-session T2 the agent fixes clear, in-scope review findings before G4 and lists them. Before, the engineer decided on each one first.

@@ -33,6 +33,8 @@ cd "$REPO_DIR" && git push
 git checkout package-lock.json && git commit -am x && git push
 CASES
 check "guard: a new branch from main may be pushed" $([ "$(verdict "git checkout -b feature/y && git commit -am x && git push -u origin HEAD" "$TMPDIR/on-main")" = allow ]; echo $?)
+git -C "$TMPDIR/on-main" -c user.name=t -c user.email=t@t commit -q --allow-empty -m x; git -C "$TMPDIR/on-main" branch feature/z
+for c in 'git switch feature/z && git push' 'git checkout feature/z && git push' 'git checkout feature/z && git pull && git push' 'git push --dry-run origin main'; do check "guard on main allows: $c" $([ "$(verdict "$c" "$TMPDIR/on-main")" = allow ]; echo $?); done
 check "guard: back to main and push is refused" $([ "$(verdict "git checkout -q main && git merge feature/x && git push")" = block ]; echo $?)
 # Without jq the guard falls back to node, then python3, and refuses when it can't read the command at all.
 for with in node python3 none; do

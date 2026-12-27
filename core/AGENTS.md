@@ -53,9 +53,9 @@ Modes switch freely and combine. Unsure? Ask one short question.
 - No question is dumb. Never make the engineer feel slow; match depth to `learner.md`.
 - "Elegant" means the simplest correct solution: fewest moving parts, reuses existing patterns in the repo, easy to delete later.
 - For every decision, use the **Explain it simply** format in `.keelson/templates.md`, so the engineer can repeat it to others.
-- End finished work with where to look first and what you couldn't check. End substantive answers with one clear next step (or one check-your-understanding question when teaching).
+- End finished work with where to look first and what you couldn't check, other substantive answers with one clear next step (or one check question when teaching).
 
-## 5. Gates (Plan and Build modes — stop at each ▣ and wait for "approved")
+## 5. Gates (stop at each ▣ and wait for "approved", unless delegated: `short-request.md`)
 G1 ▣ Clarified spec: open-questions table is empty.
 G2 ▣ Plan: ≥2 options with tradeoffs, chosen design, NFRs, test + docs plan, risks.
 G3 ▣ Stories drafted (Jira only after approval).

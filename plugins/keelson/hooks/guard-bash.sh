@@ -111,18 +111,31 @@ function secretFile(x,   b) {
   if (b ~ /^\.env(\*|(\.[A-Za-z0-9_*-]+)*)$/ && b !~ /\.(example|sample|template|dist|md|ts)(\*)?$/) return 1
   return b ~ /^id_(rsa|dsa|ecdsa|ed25519)$/ || x ~ /\.aws\/credentials$/ || b == ".netrc"
 }
+function fileOf(x) { x = substr(x, index(x, "@") + 1); sub(/;.*/, "", x); return x }
 function everything(x) {
   gsub(/\$\{HOME\}|\$HOME/, "~", x); gsub(/\$\{PWD\}|\$PWD/, ".", x)
   while (sub(/^(\.\.?|~)\/\.\.?(\/|$)/, "..", x)); sub(/\/\.\*$|\/\*\*$/, "/*", x)
   if (x ~ /^\/(home|Users)\/[^\/]+\/?\*?$/) return 1
-  if (x ~ /^\/(etc|usr|bin|sbin|lib|lib64|boot|System|Library|var\/lib)(\/|$)/) return 1
+  if (x ~ /^\/(etc\/[^\/]+|usr\/(local|bin|sbin|lib|share|include)|var\/(lib|log|www))\/?\*?$/) return 1
   if (x ~ /^\/tmp\/?\*?$/) return 0
   return x ~ /^(~|\.|\.\.|\/)?\/?\*?$/ && x != "" || x ~ /^\/[^\/]+\/?\*?$/ || x ~ /^(\.\/)?\.git\/?$/
 }
-function goesTo(at) { if (BR != "") say("branch", "=" BR); else { say("branch", at); if (MAYBE != "") say("branch", "=" MAYBE) } }
+function goesTo(at) { if (BR != "") say("branch", "=" BR); else if (MAYBE != "") say("maybe", MAYBE "|" at); else say("branch", at) }
 function isUrl(x) { return x ~ /^[A-Za-z+]+:\/\// || x ~ /^[^\/:@=]+@[^\/:]+:/ }
+# SQL without its strings and comments, read in order: either can contain the start of the other.
+function withoutText(t,   i, n, c, two, out, j) {
+  n = length(t); out = ""
+  for (i = 1; i <= n; i++) {
+    c = substr(t, i, 1); two = substr(t, i, 2)
+    if (c == "\047") { j = index(substr(t, i + 1), "\047"); if (!j) return out; i += j; out = out "\047\047"; continue }
+    if (two == "--" && substr(t, i + 2, 1) ~ /[ \t]/ && (i == 1 || substr(t, i - 1, 1) ~ /[ \t\n;]/)) { j = index(substr(t, i), "\n"); if (!j) return out; i += j - 2; continue }
+    if (two == "/*" && substr(t, i + 2, 1) != "!") { j = index(substr(t, i + 2), "*/"); if (!j) return out; i += j + 2; out = out " "; continue }
+    out = out c
+  }
+  return out
+}
 function sql(text) {
-  text = tolower(text); gsub(/(^|[ \t\n;])--[ \t][^\n]*/, " ", text); gsub(/\/\*[^*]*\*\//, " ", text); gsub(/\047[^\047]*\047/, "\047\047", text); gsub(/truncate on /, "", text); gsub(/\n/, " ", text)
+  text = withoutText(tolower(text)); gsub(/truncate on /, "", text); gsub(/\n/, " ", text)
   if (text ~ /drop[ \t\n]+(table|database|schema)|truncate[ \t\n]+(table[ \t\n]+)?[a-z_"`]/) say("block", "destructive SQL")
   gsub(/;/, "\n", text)
   n_sql = split(text, lines_sql, "\n")
@@ -146,7 +159,7 @@ function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, 
   if (name ~ /^(docker|docker-compose|podman|kubectl|ssh|timeout|nice|ionice|stdbuf|watch|parallel|coproc|find|npm|pnpm|yarn|bun|poetry|uv|pipenv|dotenv|cross-env|doppler|op|aws-vault|direnv|function|su)$/)
     for (i = 2; i <= k; i++) if (base(w[i]) ~ /^(rm|git|gh|(ba|z|da)?sh|prisma(@.*)?|terraform|tofu|kubectl|helm|dropdb|rails|rake|cat|cross-env|psql|mysql|mariadb|sqlite3|npm|curl)$/) {
       if (w[i - 1] ~ /^(compose|image|container|volume|network|workspace|--name|--filter|-w|-n|-c)$/ || name ~ /^(docker|podman)$/ && i == 2 || name ~ /^(npm|pnpm|yarn|bun)$/ && w[i - 1] ~ /^(install|i|add|remove|run)$/) continue
-      if (name ~ /^(docker|podman|docker-compose)$/ && w[i] == "rm" && all ~ / --rm /) break # a throwaway container
+      if (name ~ /^(docker|podman|docker-compose)$/ && w[i] == "rm" && all ~ / --rm / && all !~ / (-v|--volume)[ =]?[.\/~$]|--mount/ && all !~ / compose /) break # a throwaway container
       if (d >= 6) { say("ask", "this command is nested too deeply to check"); return }
       C[d + 1] = 1; K[d + 1, 1] = 0; for (j = i; j <= k; j++) W[d + 1, 1, ++K[d + 1, 1]] = w[j]
       check(d + 1, 1, stdin); break
@@ -168,6 +181,7 @@ function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, 
   if (name == "rm") {
     r = 0; for (i = 2; i <= k; i++) if (w[i] == "--recursive" || w[i] ~ /^-[A-Za-z]*[rR]/) r = 1
     if (r) for (i = 2; i <= k; i++) if (w[i] ~ /^-/) continue; else if (everything(w[i])) { say("block", "destructive rm (" w[i] ")"); return }
+      else if (w[i] ~ /^\/(etc|usr|bin|sbin|lib|lib64|boot|System|Library|var\/lib)\// && w[i] !~ /^\/var\/lib\/apt\/lists/) say("ask", "this deletes system files (" w[i] ")")
       else if (w[i] ~ /\/\.git\/?$/ && w[i] !~ /^\/tmp\//) say("ask", "this deletes a repository history")
       else if (w[i] ~ /^\$\(\)(\/\*?)?$/) say("ask", "what this deletes depends on another command")
   }
@@ -176,14 +190,19 @@ function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, 
     for (i = 2; i <= k; i++) if (f && w[i] ~ /^(-[A-Za-z]*[ABCmgt]|--arg|--exclude|--include|--glob)$/ && name !~ /^(sed|awk)$/) i += (w[i] == "--arg" ? 2 : 1); else if (w[i] !~ /^-/) { pos++; if (f && pos == 1) continue; if (name ~ /grep$/ && all ~ / (-[a-zA-Z]*[qcl][a-zA-Z]*|--quiet|--count)( |$)/ || name == "sed" && all ~ / -[a-zA-Z]*i/) continue; if (secretFile(w[i])) { say("block", "reading a file with secrets (" w[i] ")"); return } }
   }
   if (name == "diff") for (i = 2; i <= k; i++) if (secretFile(w[i])) { say("block", "reading a file with secrets (" w[i] ")"); return }
-  if (name ~ /^(curl|wget|http|https|xh)$/) { x = ""; for (i = 2; i <= k; i++) if (w[i] ~ /^-(H|d|F|u|o|X|T|A|e|b|c|w)$|^--(header|data.*|form|user|output|request)$/) i++; else if (w[i] !~ /^-/) { x = w[i]; if (isUrl(x) || x ~ /^(localhost|\$)/) break } URL = x; HOST = x; sub(/^[A-Za-z]+:\/\//, "", HOST); if (HOST ~ /^\$/) HOST = "unknown.host" }
+  if (name ~ /^(curl|wget|http|https|xh)$/) {
+    URL = ""; HOST = "unknown.host"
+    for (i = 2; i <= k && URL == ""; i++) if (w[i] ~ /^-([A-Za-z]*[HdFuoXTAebcwm])$|^--(header|data.*|form|user|output|request|post-data|post-file|upload-file|retry|max-time)$/) i++; else if (isUrl(w[i]) && w[i] !~ /@[^\/]*:/) URL = w[i]
+    for (i = 2; i <= k && URL == ""; i++) if (w[i] ~ /^-([A-Za-z]*[HdFuoXTAebcwm])$|^--(header|data.*|form|user|output|request|post-data|post-file|upload-file|retry|max-time)$/) i++; else if (w[i] ~ /^[A-Za-z0-9-]+([.:][A-Za-z0-9-]+)+(\/|$)|^localhost(\/|$)/) URL = w[i]
+    if (URL != "") { HOST = URL; sub(/^[A-Za-z]+:\/\//, "", HOST); if (HOST ~ /^\$/) HOST = "unknown.host" }
+  }
   if (name ~ /^(curl|wget|http|https|xh)$/ && HOST !~ /^(127\.0\.0\.1|0\.0\.0\.0|\[::1\]|host\.docker\.internal|[a-z0-9_-]+)([:\/]|$)/) {
     x = " "; r = ""; pos = 0
     for (i = 2; i <= k; i++) {
-      if (w[i] ~ /^(-H|--header|-u|--user)$/) { r = r " " w[++i]; continue }
+      if (w[i] ~ /^(-[A-Za-z]*[Hu]|--header|--user)$/) { r = r " " w[++i]; continue }
       if (w[i] ~ /^(-H|--header=|--user=|-u).+/) { r = r " " w[i]; continue }
-      if (w[i] ~ /^(-T|--upload-file|--post-file)$/ && secretFile(w[i + 1]) || w[i] ~ /^--(upload-file|post-file)=/ && secretFile(substr(w[i], index(w[i], "=") + 1)) || w[i] ~ /@/ && secretFile(substr(w[i], index(w[i], "@") + 1))) pos = 1
-      if (w[i] != URL || w[i] ~ /\?/) x = x w[i] " "
+      if (w[i] ~ /^(-T|--upload-file|--post-file)$/ && secretFile(w[i + 1]) || w[i] ~ /^--(upload-file|post-file)=/ && secretFile(substr(w[i], index(w[i], "=") + 1)) || w[i] ~ /@/ && secretFile(fileOf(w[i]))) pos = 1
+      x = x w[i] " "
     }
     f = "\\$\\{?[A-Za-z0-9_]*([Tt][Oo][Kk][Ee][Nn]|SECRET|secret|PASSWORD|password|KEY|key)([^A-Za-z0-9_]|$)"
     if (pos || x ~ f) say("block", "possible secret exfiltration")
@@ -191,10 +210,11 @@ function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, 
   }
   if (name ~ /^(scp|rsync|nc|ncat|sftp)$/ || name == "aws" && w[2] == "s3" || name == "gh" && w[2] == "gist") for (i = 2; i <= k; i++) if (w[i] ~ /^(-i|-e|--rsh|--exclude|--include|-o|-F)$/) i++; else if (secretFile(w[i])) { say("block", "sending a file with secrets (" w[i] ")"); return }
   if (name == "find" && all ~ / -delete( |$)/ && all !~ / -(i?name|i?path|i?regex|[mac]time|[mac]min|empty|size|newer[a-zA-Z]*|type l)/) {
-    if (everything(w[2])) say("block", "deleting everything under " w[2]); else if (w[2] ~ /^\$/) say("ask", "what this deletes depends on a variable")
+    x = w[2] ~ /^-/ ? "." : w[2]
+    if (everything(x)) say("block", "deleting everything under " x); else if (w[2] ~ /^\$/) say("ask", "what this deletes depends on a variable")
   }
 
-  if (all ~ / --help( |$)/) return
+  if (name != "git") for (i = 2; i <= k; i++) if (w[i] == "--help") return
   if (name == "dropdb") say("ask", "this deletes a database")
   if (name == "prisma" && all ~ /migrate reset|--force-reset/) say("ask", "this deletes all data in the database")
   if (name ~ /^(rails|rake|bundle)$/ && all ~ /db:(drop|reset|migrate:reset)( |:|$)/) say("ask", "this deletes the database")
@@ -222,10 +242,12 @@ function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, 
   if (sub1 ~ /^(checkout|switch)$/ && at == ".") {
     for (i = 1; i <= k && args[i] ~ /^-[^bBcC]*$/ && args[i] != "--"; i++);
     if (args[i] ~ /^-[bBcC]$/) BR = args[i + 1]
+    else if (sub1 == "switch" && i == k) BR = args[i]
     else if (i == k && args[i] !~ /^[-.]/) MAYBE = args[i] # a branch or a file: check it and the current one
   }
   if (at !~ /^[\/~]/) at = CD at
-  if (sub1 == "push" && all !~ / (--dry-run|-n)( |$)/) {
+  x = 0; if (sub1 == "push") for (i = 1; i <= k; i++) { if (args[i] ~ /^(-o|--push-option)$/) i++; else if (args[i] ~ /^(-n|--dry-run)$/) x = 1 }
+  if (sub1 == "push" && !x) {
     pos = 0; refs = 0; force = 0; f = 0
     for (i = 1; i <= k; i++) {
       x = args[i]
@@ -272,6 +294,12 @@ ask=""
 while IFS=$'\t' read -r kind why; do
   case "$kind" in
     block) echo "BLOCKED: $why. Ask the engineer." >&2; exit 2 ;;
+    maybe) # `git checkout X` before the push: X is a branch, or a file and the branch stays the same
+      name=${why%%|*}; at=${why#*|}
+      case "$name" in main | master | release | release/*) now=$name ;; *)
+        if (cd "$dir" 2>/dev/null && { git -C "$at" show-ref -q --verify "refs/heads/$name" || git -C "$at" show-ref -q --verify "refs/remotes/origin/$name"; }); then now=$name
+        else now=$(cd "$dir" 2>/dev/null && git -C "$at" symbolic-ref --short -q HEAD 2>/dev/null); fi ;; esac
+      case "$now" in main | master | release | release/*) echo "BLOCKED: push to a protected branch ($now). Ask the engineer." >&2; exit 2 ;; esac ;;
     branch) # a push without a branch name goes to the current one
       case "$why" in =*) now=${why#=} ;; "~"/*) now=$(git -C "$HOME/${why#"~/"}" symbolic-ref --short -q HEAD 2>/dev/null) ;; *) now=$(cd "$dir" 2>/dev/null && git -C "$why" symbolic-ref --short -q HEAD 2>/dev/null) ;; esac
       case "$now" in main | master | release | release/*) echo "BLOCKED: push to a protected branch ($now). Ask the engineer." >&2; exit 2 ;; esac ;;

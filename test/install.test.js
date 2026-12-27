@@ -106,17 +106,18 @@ test('doctor notices guards that are off, a broken manifest is explained, and a 
   fs.writeFileSync(path.join(d, '.claude/settings.json'), JSON.stringify({ ...JSON.parse(good), disableAllHooks: true }));
   assert.match(issues(), /disableAllHooks/);
   fs.writeFileSync(path.join(d, '.claude/settings.json'), good);
-  assert.doesNotMatch(issues(), /older than/);
+  assert.doesNotMatch(issues(), /Older guards/);
   // What an older Keelson left behind: an old hook it wrote itself, a narrower matcher, and a rule that also hid .env.example.
   const { sha } = require('../lib/util'), guard = '.claude/hooks/guard-bash.sh';
   const m = JSON.parse(read(d, '.keelson/manifest.json'));
   fs.writeFileSync(path.join(d, guard), '# old\n');
   m.files[guard] = sha('# old\n');
+  delete m.envRules;
   fs.writeFileSync(path.join(d, '.keelson/manifest.json'), JSON.stringify(m));
   fs.writeFileSync(path.join(d, '.claude/settings.json'), good.replace('Edit|Write|NotebookEdit', 'Edit|Write').replace('"Read(./.env)"', '"Read(./.env)", "Read(./.env.*)", "Read(./mine)"'));
-  assert.match(issues(), /older than this Keelson.*guard-bash\.sh/);
+  assert.match(issues(), /Older guards than this Keelson has: .*guard-bash\.sh/);
   install(d, { log() {} });
-  assert.doesNotMatch(issues(), /older than/);
+  assert.doesNotMatch(issues(), /Older guards/);
   const after = read(d, '.claude/settings.json');
   assert.ok(after.includes('Edit|Write|NotebookEdit') && after.includes('Read(./mine)') && !after.includes('Read(./.env.*)'));
   assert.equal(after.split('guard-secrets.sh').length, 2, 'the hook is not added twice');
@@ -131,6 +132,20 @@ test('doctor notices guards that are off, a broken manifest is explained, and a 
   fs.mkdirSync(sub, { recursive: true });
   assert.ok(install(sub, { tools: ['codex'], log() {} }).actions.some((a) => a.op === 'warn' && /inside the git repo/.test(a.note)));
   assert.ok(!install(top, { tools: ['codex'], log() {} }).actions.some((a) => /inside the git repo/.test(a.note ?? '')));
+});
+
+test('a team keeps its own rules and matchers, and odd hooks do not crash', () => {
+  const d = tmp();
+  fs.mkdirSync(path.join(d, '.claude'));
+  const file = path.join(d, '.claude/settings.json');
+  fs.writeFileSync(file, JSON.stringify({ permissions: { deny: ['Read(./.env.*)'] }, hooks: { Stop: [{ hooks: [null] }, null] } }));
+  install(d, { tools: ['claude-code'], log() {} });
+  fs.writeFileSync(file, read(d, '.claude/settings.json').replace('"matcher": "Bash"', '"matcher": "Bash|mcp__shell__exec"'));
+  install(d, { log() {} });
+  const after = read(d, '.claude/settings.json');
+  assert.ok(after.includes('"Read(./.env.*)"') && after.includes('Bash|mcp__shell__exec'));
+  fs.writeFileSync(file, '{"hooks":{"PreToolUse":{}}}');
+  assert.doesNotThrow(() => { install(d, { log() {} }); doctor(d); });
 });
 
 test('an example env file can be read, real ones cannot', () => {
