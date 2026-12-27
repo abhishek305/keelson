@@ -1,6 +1,6 @@
 ---
 name: idea-reviewer
-description: Reviews one idea/feedback item from ideas.md: plain meaning, fit with this repo, options, research, recommendation, concept to teach.
+description: "Reviews one idea/feedback item from ideas.md: plain meaning, fit with this repo, options, research, recommendation, concept to teach."
 tools: Read, Grep, Glob, WebSearch, WebFetch
 model: opus
 effort: medium

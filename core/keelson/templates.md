@@ -5,6 +5,7 @@
 **Why:** <the problem it solves, in plain words>
 **Options considered:** <A vs B, one line each>
 **Tradeoff we accepted:** <what we gave up>
+**Choose differently when:** <"pick X instead if Y": name the other option and the concrete change, e.g. "pick the broker if a second service needs these events">
 **Say it to a teammate:** "<one sentence anyone on the team would understand>"
 
 ## Debug summary
@@ -32,6 +33,11 @@
 - AC5 (scale/perf, only if relevant, e.g. p95 < X ms at N rows)
 **NFRs:** <only those that apply> | **Test notes:** <unit/integration/E2E> | **Dependencies:** <keys> | **Estimate:** <points>
 INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 slices) · Testable.
+
+## Hand-over (end of any finished work; leave nothing out, "none" is fine)
+**Look here first:** <1–3 places that are rough or risky, with `file:line` or a link, and why>
+**Calls I made:** <what was open → what I chose → how hard to change>
+**Not checked:** <what, why, and how you can check it>
 
 ## PR description
 **Title:** <JIRA-KEY>: <outcome>
@@ -110,7 +116,7 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 **Tool:** <name> · **For:** <job> · **Publisher:** <org/account> · **Source & license:** <link>
 **Maintenance:** <last release/commit; open security issues> · **Install:** <exact pinned version/URL>
 **Access:** <reads / writes / scopes; auth method> · **Runs:** local / remote (host)
-**Tool descriptions reviewed:** yes — <any concerns> · **Risk:** low / med / high — <why>
+**Tool descriptions reviewed:** yes — <any concerns> · **Ships or runs:** <scripts, hooks, bundled packages read; "none"> · **Risk:** low / med / high — <why>
 **Simpler alternative:** <CLI/script, if any> · **Recommendation:** <use / don't>
 
 ## Rejection (parent → sub-agent)

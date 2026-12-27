@@ -1,6 +1,6 @@
 ---
 name: validator
-description: Independent judge: scores a sub-agent output against its brief and rubric; returns ACCEPT or REJECT with exact fixes.
+description: "Independent judge: scores a sub-agent output against its brief and rubric; returns ACCEPT or REJECT with exact fixes."
 tools: Read, Grep, Glob, WebFetch
 model: opus
 effort: high
