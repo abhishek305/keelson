@@ -1,6 +1,6 @@
 ---
 name: keelson
-description: Staff-level engineering workflow for coding agents: ask and teach, debug to root cause, plan with zero open questions, spec-driven development (planner writes executable specs, builder sub-agents implement), independent review, validated multi-agent orchestration, context handoff, and rules that improve from corrections. Use for any software engineering task in a repository (questions, bugs, features, PRDs/TRDs, reviews) or when the user mentions Keelson.
+description: "Staff-level engineering workflow for coding agents: ask and teach, debug to root cause, plan with zero open questions, spec-driven development (planner writes executable specs, builder sub-agents implement), independent review, validated multi-agent orchestration, context handoff, and rules that improve from corrections. Use for any software engineering task in a repository (questions, bugs, features, PRDs/TRDs, reviews) or when the user mentions Keelson."
 ---
 
 # Keelson
