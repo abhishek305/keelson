@@ -82,7 +82,7 @@ for (const f of listFiles(path.join(ROOT, 'adapters')).filter((f) => f.endsWith(
   if (!readText(path.join(ROOT, 'adapters', f)).startsWith('#!/usr/bin/env bash')) fail(`adapters/${f}: missing bash shebang`);
 }
 
-// 8. Headers that other tools read are valid YAML: one unquoted ": " makes a skill or agent disappear without an error.
+// 6. Headers that other tools read are valid YAML: one unquoted ": " makes a skill or agent disappear without an error.
 const B = require('../lib/build');
 const models = B.loadModels();
 const headers = [
@@ -95,7 +95,8 @@ for (const [name, text] of headers) {
   if (!head) { fail(`${name}: no header`); continue; }
   for (const line of head[1].split('\n')) {
     const value = line.replace(/^\s*("[^"]*"|[^:\s]+):\s*/, '');
-    if (!/^["']/.test(value) && /: | #/.test(value)) fail(`${name}: this header line needs quotes to be valid YAML: ${line.slice(0, 80)}`);
+    const plain = !/^["']/.test(value);
+    if (plain ? /: |:$| #|^[[\]{}&*!|>%@`#,]/.test(value) && !/^\[.*\]$/.test(value) && value : !/^("([^"\\]|\\.)*"|'([^']|'')*')$/.test(value)) fail(`${name}: this header line needs quotes to be valid YAML: ${line.slice(0, 80)}`);
   }
 }
 

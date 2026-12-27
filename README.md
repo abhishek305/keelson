@@ -2,7 +2,7 @@
 
 # Keelson
 
-**A staff-level engineer for your AI coding agent.** Keelson is a set of portable instructions, sub-agent roles and guardrails that turn Claude Code, Codex, OpenCode, Cursor, Copilot, Gemini CLI or ChatGPT into the senior engineer everyone on the team goes to: it answers "dumb" questions without judgement, debugs to the root cause, plans with zero open questions, builds in small reviewable slices, and teaches you why at every step. You approve every gate.
+**A staff-level engineer for your AI coding agent.** Keelson is a set of portable instructions, sub-agent roles and guardrails that turn Claude Code, Codex, OpenCode, Cursor, Copilot, Gemini CLI or ChatGPT into the senior engineer everyone on the team goes to: it answers "dumb" questions without judgement, debugs to the root cause, plans with zero open questions, builds in small reviewable slices, and teaches you why at every step. You approve every gate, unless you hand the decisions over.
 
 > A *keelson* is the beam bolted along a ship's keel to keep the hull straight under load. That's the job: keep AI-assisted delivery straight as the work gets bigger.
 
@@ -28,13 +28,13 @@ AI coding agents are fast but drift: they assume instead of asking, invent APIs,
 - **Self-improving rules.** Corrections become one-line rules (personal or team) after you approve them, and load next session. Only lessons proven by a check (failed before the fix, passes after) become rules.
 - **Measures and tunes itself.** Every T2/T3 slice is logged in a run ledger (model tier, tokens or tool calls, retries, first-pass or not, tests run and their time). Each slice runs only the tests that prove it, and the full suite runs once per wave. After each wave an efficiency retro proposes at most one change backed by numbers, such as a different tier for a kind of slice. The change is trialled on the next 3 slices, then kept or reverted by measurement in `.keelson/memory/project/efficiency.md`. The arithmetic is done by a zero-dependency script (`node .keelson/scripts/metrics.js`), not by the model, and in Claude Code a hook measures each sub-agent's real tokens, tool calls and time. It never trades tests or reviews for speed.
 - **A short request is enough.** One sentence will do. The agent works out what you'll look at first, checks the real result itself, gets a second opinion, and ends with where to look first, the calls it made and what it couldn't check ([how to ask](#how-to-ask)).
-- **Guards that read commands, not just words** (Claude Code). A hook splits each shell command the way a shell does. It refuses pushes to main, force pushes, skipped git hooks, destructive SQL and deletes, and reading or sending `.env` and keys, and asks before anything that throws work away. A commit message that mentions `rm -rf` is fine. It's a seat belt against accidents, not a sandbox.
+- **Guards that read commands, not just words** (Claude Code). A hook splits each shell command the way a shell does. It refuses pushes to main, force pushes, skipped git hooks, destructive SQL and deletes, and reading or sending `.env` files and SSH keys, and asks before common commands that throw work away (`git reset --hard`, `git clean`, `terraform destroy`). A commit message that mentions `rm -rf` is fine. It's a seat belt against accidents, not a sandbox.
 - **Vets what it installs.** Tools, MCP servers, skills and plugins are installed only after you approve a vetted proposal pinned to a version or reviewed commit. Skills and plugins are read as code, every script they ship included; install counts and rankings don't count as evidence, and a skill that says to run something without asking is rejected, or, if already installed, not run and flagged to you.
 - **Mentor mode.** Every decision comes with an "explain it simply" note you can repeat to your team.
 
 ## Quick start
 
-Everything installs straight from this GitHub repo. You need Node.js 18+ and git; no npm account or global install.
+Everything installs straight from this GitHub repo. You need Node.js 18+ and git; no npm account or global install. Claude Code users also want `jq` (`brew install jq`): the guards work without it, but context handoff, auto-resume and usage numbers don't.
 
 ```bash
 cd your-repo
@@ -54,7 +54,7 @@ Then review the changes (`git diff`), commit them, start your agent and say: *"R
 | Want | Do |
 |---|---|
 | Install or update in a repo | `npx github:abhishek305/keelson init` / `npx github:abhishek305/keelson update` (update never touches team memory) |
-| Pin a version | `npx github:abhishek305/keelson#<tag> init` (tags are listed under Releases) |
+| Pin a version | `npx github:abhishek305/keelson#<commit-sha> init` (release tags follow) |
 | Check the install | `npx github:abhishek305/keelson doctor` |
 | Claude Code plugin | `/plugin marketplace add abhishek305/keelson`, then `/plugin install keelson@keelson` |
 | Just the skill, in any agent that supports Agent Skills | `npx skills add abhishek305/keelson` |
@@ -95,7 +95,7 @@ Keep it short. Say what you want, and add only what the agent can't know:
 | "Make your best call on open points, I'll review at the end." | It doesn't wait at the plan gates, writes down every call, and leaves the work uncommitted for you. It still stops for commits, installs, new costs, and anything that could lose data, move money or give someone more access |
 | "What still feels rough, and what couldn't you check?" | You get this without asking, at the end of every finished job |
 
-This follows [tips for bigger projects](docs/rfcs/0008-short-request.md) by Alex Albert of Anthropic, with the work moved from you to the agent.
+This follows tips for bigger projects by Alex Albert of Anthropic, with the work moved from you to the agent ([how and why](docs/rfcs/0008-short-request.md)).
 
 ### Roles and models
 
@@ -131,7 +131,7 @@ Files marked *yours* are created once and never overwritten. If you edit a kit f
 
 ### Tool support
 
-Everything is plain Markdown, so every tool gets the persona, modes, gates and playbooks. Automation depends on what each tool exposes:
+Everything is plain Markdown, so every tool gets the persona, modes, gates and playbooks (ChatGPT gets a shorter version, with the playbooks as knowledge files). Automation depends on what each tool exposes:
 
 | | Claude Code | Codex | OpenCode | Cursor | Copilot | Gemini CLI | ChatGPT |
 |---|---|---|---|---|---|---|---|

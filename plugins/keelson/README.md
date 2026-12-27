@@ -1,6 +1,6 @@
 # Keelson plugin for Claude Code
 
-Keelson turns Claude Code into a staff-level engineering partner: it answers and teaches, debugs to the root cause, plans with zero open questions, runs spec-driven development (a planner writes executable specs, builder sub-agents implement them), validates every sub-agent's output, hands off long sessions before they degrade, and improves its rules from your corrections. You approve every gate.
+Keelson turns Claude Code into a staff-level engineering partner: it answers and teaches, debugs to the root cause, plans with zero open questions, runs spec-driven development (a planner writes executable specs, builder sub-agents implement them), validates every sub-agent's output, hands off long sessions before they degrade, and improves its rules from your corrections. You approve every gate, unless you hand the decisions over.
 
 Install (Claude Code 2.1.275 or later):
 

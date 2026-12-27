@@ -7,7 +7,7 @@ Tool-neutral core, model roles, stack profiles, installer (`init/update/doctor/c
 
 ## v0.2: reach and feedback
 - Listing: Anthropic plugin directory, skills.sh, awesome lists; a published Custom GPT.
-- Codex sub-agents and hooks once their formats settle; OpenCode permissions for read-only roles.
+- Codex sub-agents and hooks once their formats settle.
 - Docs site with a "first hour with Keelson" walkthrough per tool.
 - `keelson feedback`: opens a pre-filled issue with version, tools and (optionally) a redacted lesson.
 

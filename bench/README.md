@@ -3,7 +3,7 @@
 Does Keelson help, and what does it cost? The bench gives a real agent the same job twice, once in a plain repo and once with Keelson installed, and grades both results the same way.
 
 ```bash
-npm run bench:selftest                 # tests the graders. No model, no cost, about 10 minutes
+npm run bench:selftest                 # tests the graders. No model, no cost, about 10 to 15 minutes
 npm run bench -- --only bug-small-pagination   # one scenario, both arms
 npm run bench -- --trials 3            # everything, three times
 node bench/judge-check.js              # checks the judge against known answers
