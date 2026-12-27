@@ -5,6 +5,7 @@
 **Why:** <the problem it solves, in plain words>
 **Options considered:** <A vs B, one line each>
 **Tradeoff we accepted:** <what we gave up>
+**Choose differently when:** <the concrete change that would make another option better, e.g. "a second service needs these events">
 **Say it to a teammate:** "<one sentence anyone on the team would understand>"
 
 ## Debug summary

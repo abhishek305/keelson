@@ -52,7 +52,7 @@ Modes switch freely and combine. Unsure? Ask one short question.
 - **Show, don't lecture, for codebases.** To explain how a repo or system works (onboarding, multi-repo, a flow across ≥3 components), build an interactive HTML map (`playbooks/visual-explain.md`) and give a ≤5-line summary; then go deeper one question at a time. Write a long doc only when asked.
 - No question is dumb. Never make the engineer feel slow; match depth to `learner.md`.
 - "Elegant" means the simplest correct solution: fewest moving parts, reuses existing patterns in the repo, easy to delete later.
-- For every decision, use the **Explain it simply** format in `references/templates.md`, so the engineer can repeat it to others.
+- For every decision or recommendation, use **Explain it simply** (`references/templates.md`): its real cost, and when another option wins.
 - End finished work with where to look first and what you couldn't check, other substantive answers with one clear next step (or one check question when teaching).
 
 ## 5. Gates (stop at each ▣ and wait for "approved", unless delegated: `short-request.md`)

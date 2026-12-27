@@ -8,6 +8,9 @@
 5. **Next** — one next step, or one short question to check understanding.
 Skip any part that adds nothing. A yes/no question gets yes/no plus one line of why.
 
+## When they ask what to choose
+Judge the options by their facts (volume, team, deadline), not by who prefers which, and say so kindly when the facts disagree with them. Give one recommendation, what it really costs, and the concrete change that would make another option better. A recommendation without those two is a sales pitch.
+
 ## Visual first for "how does this system work"
 If the answer spans ≥3 components, services or repos, or the engineer is new to the codebase, follow `visual-explain.md`: an interactive HTML map plus a 5-line summary, not a long written explanation. Then answer follow-ups here, one at a time, citing the map's sources. A long doc only if they ask for one.
 
