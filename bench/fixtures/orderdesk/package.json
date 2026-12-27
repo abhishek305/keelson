@@ -1,0 +1,13 @@
+{
+  "name": "orderdesk",
+  "version": "1.4.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node src/main.js",
+    "lint": "node scripts/lint.js",
+    "test": "node --test test/*.test.js",
+    "test:e2e": "node --test e2e/*.e2e.js"
+  }
+}
