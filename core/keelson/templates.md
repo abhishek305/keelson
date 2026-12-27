@@ -110,7 +110,7 @@ INVEST check: Independent · Negotiable · Valuable · Estimable · Small (≤3 
 **Tool:** <name> · **For:** <job> · **Publisher:** <org/account> · **Source & license:** <link>
 **Maintenance:** <last release/commit; open security issues> · **Install:** <exact pinned version/URL>
 **Access:** <reads / writes / scopes; auth method> · **Runs:** local / remote (host)
-**Tool descriptions reviewed:** yes — <any concerns> · **Risk:** low / med / high — <why>
+**Tool descriptions reviewed:** yes — <any concerns> · **Ships or runs:** <scripts, hooks, bundled packages read; "none"> · **Risk:** low / med / high — <why>
 **Simpler alternative:** <CLI/script, if any> · **Recommendation:** <use / don't>
 
 ## Rejection (parent → sub-agent)
