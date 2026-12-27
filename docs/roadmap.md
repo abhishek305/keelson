@@ -1,6 +1,6 @@
 # Roadmap
 
-Direction, not promises. Discuss in GitHub Discussions; big items need an RFC. New agent-tooling ideas are reviewed weekly in [radar.md](radar.md).
+Direction, not promises. Discuss in GitHub issues; big items need an RFC. New agent-tooling ideas are reviewed weekly in [radar.md](radar.md).
 
 ## v0.1 (this release)
 Tool-neutral core, model roles, stack profiles, installer (`init/update/doctor/chatgpt`), adapters for Claude Code, Codex, OpenCode, Cursor, Copilot, Gemini CLI, ChatGPT pack, Agent Skill, Claude plugin. Visual code maps; coordinator and builders with pre-flight and lean handoffs (RFC 0001); auto-routing with product-manager, architect and test-first roles and a Ready check (RFC 0002).
@@ -12,7 +12,7 @@ Tool-neutral core, model roles, stack profiles, installer (`init/update/doctor/c
 - `keelson feedback`: opens a pre-filled issue with version, tools and (optionally) a redacted lesson.
 
 ## v0.3: measurable quality
-- **Bench** (shipped in `bench/`): 12 graded scenarios, with and without Keelson, on Claude Code. Next: runners for Codex and OpenCode, more fixture projects (another language, a large repo), and a small scheduled run whose results are published per tool.
+- **Bench** (shipped in `bench/`): 21 graded scenarios, with and without Keelson, on Claude Code. Next: runners for Codex and OpenCode, more fixture projects (another language, a large repo), and a small scheduled run whose results are published per tool.
 - Runnable golden tasks: fixture repos plus headless runs (`claude -p`, `codex exec`, `opencode run`), scored by deterministic checks and a rubric judge; nightly on a small budget, results published per tool.
 - More profiles: Go, Java/Spring, Rails, .NET, mobile.
 

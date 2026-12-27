@@ -3,7 +3,7 @@
 Thanks for helping. Keelson's instructions are read by many agents on many teams, so a small wording change can shift behaviour everywhere. We change them the way Keelson asks agents to change their own rules: **one specific change at a time, with evidence.**
 
 ## Ways to help
-- **Feedback from real use:** what worked, what drifted, where it asked too much or too little. Use Discussions → *Feedback* or an issue.
+- **Feedback from real use:** what worked, what drifted, where it asked too much or too little. Open an issue.
 - **Eval results:** run golden tasks (`core/keelson/evals/golden-tasks.md`) in your tool and post results with the *Eval result* issue form.
 - **Playbook or role improvements:** one playbook/role per PR.
 - **Lessons from your team:** a rule from your `lessons.md` that would help everyone (remove anything about your company or code first).

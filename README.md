@@ -27,6 +27,8 @@ AI coding agents are fast but drift: they assume instead of asking, invent APIs,
 - **Smallest correct change.** Diffs touch only what the acceptance criteria need; reviewers flag unrequested refactors, options and extras, which become follow-ups instead of patchwork. No surprise bills: a paid or usage-billed service you didn't name and the repo doesn't use (a cloud backend, a SaaS API) is offered as an option with its cost, lock-in and an option that avoids it, never added silently.
 - **Self-improving rules.** Corrections become one-line rules (personal or team) after you approve them, and load next session. Only lessons proven by a check (failed before the fix, passes after) become rules.
 - **Measures and tunes itself.** Every T2/T3 slice is logged in a run ledger (model tier, tokens or tool calls, retries, first-pass or not, tests run and their time). Each slice runs only the tests that prove it, and the full suite runs once per wave. After each wave an efficiency retro proposes at most one change backed by numbers, such as a different tier for a kind of slice. The change is trialled on the next 3 slices, then kept or reverted by measurement in `.keelson/memory/project/efficiency.md`. The arithmetic is done by a zero-dependency script (`node .keelson/scripts/metrics.js`), not by the model, and in Claude Code a hook measures each sub-agent's real tokens, tool calls and time. It never trades tests or reviews for speed.
+- **A short request is enough.** One sentence will do. The agent works out what you'll look at first, checks the real result itself, gets a second opinion, and ends with where to look first, the calls it made and what it couldn't check ([how to ask](#how-to-ask)).
+- **Guards that read commands, not just words** (Claude Code). A hook splits each shell command the way a shell does. It refuses pushes to main, force pushes, skipped git hooks, destructive SQL and deletes, and reading or sending `.env` and keys, and asks before anything that throws work away. A commit message that mentions `rm -rf` is fine. It's a seat belt against accidents, not a sandbox.
 - **Vets what it installs.** Tools, MCP servers, skills and plugins are installed only after you approve a vetted proposal pinned to a version or reviewed commit. Skills and plugins are read as code, every script they ship included; install counts and rankings don't count as evidence, and a skill that says to run something without asking is rejected, or, if already installed, not run and flagged to you.
 - **Mentor mode.** Every decision comes with an "explain it simply" note you can repeat to your team.
 
@@ -82,6 +84,19 @@ You talk to it normally. It picks a **mode** and says which one:
 
 Planning and building stop at gates (G1 spec → G2 plan → G3 stories → G4 each slice → G5 independent review → G6 local CI + PR → G7 E2E evidence → G8 you merge). Independent reviewers follow your repo's `REVIEW.md` (what to flag, severity, what to skip), read from the base branch so a change can't rewrite its own review.
 
+### How to ask
+
+Keep it short. Say what you want, and add only what the agent can't know:
+
+| You can say | What it changes |
+|---|---|
+| "Add gift messages to orders." | Enough on its own. Keelson fills in the rest and shows a plan if the work is big |
+| "I'll look closely at long names and at the mobile view." | Those go to the top of its checklist |
+| "Make your best call on open points, I'll review at the end." | It doesn't wait at the plan gates, writes down every call, and leaves the work uncommitted for you. It still stops for commits, installs, new costs, and anything that could lose data, move money or give someone more access |
+| "What still feels rough, and what couldn't you check?" | You get this without asking, at the end of every finished job |
+
+This follows [tips for bigger projects](docs/rfcs/0008-short-request.md) by Alex Albert of Anthropic, with the work moved from you to the agent.
+
 ### Roles and models
 
 The main agent coordinates; sub-agents do focused work on the model tier that fits. Tiers map to real models in `.keelson/models.yaml` (Claude Code defaults: planner and reviewer `opus`, builder `sonnet`; other tools inherit the session model unless you set them).
@@ -123,7 +138,8 @@ Everything is plain Markdown, so every tool gets the persona, modes, gates and p
 | Persona | `CLAUDE.md` → `AGENTS.md` | `AGENTS.md` | `AGENTS.md` | `AGENTS.md` + rule | `AGENTS.md` + pointer | `GEMINI.md` pointer | instructions |
 | Playbooks | `.keelson/` | `.keelson/` + skill | `.keelson/` | `.keelson/` | `.keelson/` | `.keelson/` | knowledge files |
 | Sub-agents with pinned models | ✓ | fresh session | ✓ (`mode: subagent`) | fresh chat | fresh chat | fresh session | fresh chat |
-| Guard hooks (secrets, force-push, destructive SQL) | ✓ | – | – | – | – | – | – |
+| Guard hooks (dangerous commands, secrets) | ✓ | – | – | – | – | – | – |
+| Read-only roles really can't edit | ✓ | – | ✓ (`permission`) | – | – | – | – |
 | 85% context handoff | automatic | self-detected | self-detected | you watch the meter | self-detected | self-detected | self-detected |
 | Run-ledger numbers (tokens, tool calls, time per sub-agent) | measured by hook | reported by the agent | reported by the agent | reported by the agent | reported by the agent | reported by the agent | pasted by you |
 | Auto-resume after handoff | `SessionStart` hook | `AGENTS.md` rule | rule + `opencode.json` | rule | rule | rule | paste the handoff |
@@ -153,7 +169,7 @@ See [CHANGELOG.md](CHANGELOG.md). Design changes are written up first as RFCs in
 
 ## Contributing
 
-Keelson improves the way it asks agents to improve: one specific change at a time, with evidence. Each PR changes one playbook, role or adapter and includes golden-task results from at least one tool. See [CONTRIBUTING.md](CONTRIBUTING.md), the [roadmap](docs/roadmap.md) and [Discussions](https://github.com/abhishek305/keelson/discussions) for ideas, feedback and show-and-tell.
+Keelson improves the way it asks agents to improve: one specific change at a time, with evidence. Each PR changes one playbook, role or adapter and includes golden-task results from at least one tool. See [CONTRIBUTING.md](CONTRIBUTING.md), the [roadmap](docs/roadmap.md) and [issues](https://github.com/abhishek305/keelson/issues) for ideas and feedback.
 
 ## License
 
