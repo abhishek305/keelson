@@ -5,7 +5,7 @@
 **Why:** <the problem it solves, in plain words>
 **Options considered:** <A vs B, one line each>
 **Tradeoff we accepted:** <what we gave up>
-**Choose differently when:** <the concrete change that would make another option better, e.g. "a second service needs these events">
+**Choose differently when:** <"pick X instead if Y": name the other option and the concrete change, e.g. "pick the broker if a second service needs these events">
 **Say it to a teammate:** "<one sentence anyone on the team would understand>"
 
 ## Debug summary
