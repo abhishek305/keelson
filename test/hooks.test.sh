@@ -15,9 +15,44 @@ echo '{"tool_input":{"command":"git commit --no-verify -m x"}}' | "$H/hooks/guar
 echo '{"tool_input":{"command":"psql -c \"DROP TABLE users\""}}' | "$H/hooks/guard-bash.sh" 2>/dev/null; check "blocks DROP TABLE" $([ $? = 2 ]; echo $?)
 echo '{"tool_input":{"command":"pnpm test"}}' | "$H/hooks/guard-bash.sh"; check "allows tests" $?
 
+# guard-bash against a list of commands: test/fixtures/guard/commands.txt
+G="$TMPDIR/guard-repo"; git init -q -b feature/x "$G"
+guard() { jq -n --arg c "$1" --arg d "${2:-$G}" '{cwd:$d,tool_input:{command:$c}}' | "$H/hooks/guard-bash.sh" 2>/dev/null; local rc=$?; [ $rc = 2 ] && echo block; [ $rc -gt 2 ] && echo "error $rc"; }
+verdict() { local out; out=$(guard "$@"); case "$out" in *'"ask"'*) echo ask ;; '') echo allow ;; *) echo "$out" ;; esac; }
+while IFS=$'\t' read -r want c; do
+  case "$want" in '' | \#*) continue ;; esac
+  c=$(printf '%b' "${c//\\n/\\012}")
+  got=$(verdict "$c"); check "guard: wanted $want, got $got: $c" $([ "$got" = "$want" ]; echo $?)
+done < <(cat "$(dirname "$0")"/fixtures/guard/*.txt)
+git init -q -b main "$TMPDIR/on-main"
+for c in 'git push' 'git push origin' 'git push -u origin HEAD'; do check "guard: $c on main is refused" $([ "$(verdict "$c" "$TMPDIR/on-main")" = block ]; echo $?); check "guard: $c on a branch passes" $([ "$(verdict "$c")" = allow ]; echo $?); done
+while IFS= read -r c; do check "guard on main refuses: $c" $([ "$(verdict "$c" "$TMPDIR/on-main")" = block ]; echo $?); done <<'CASES'
+git push origin "$(git branch --show-current)"
+git push -u origin $(git rev-parse --abbrev-ref HEAD)
+cd "$REPO_DIR" && git push
+git checkout package-lock.json && git commit -am x && git push
+CASES
+check "guard: a new branch from main may be pushed" $([ "$(verdict "git checkout -b feature/y && git commit -am x && git push -u origin HEAD" "$TMPDIR/on-main")" = allow ]; echo $?)
+git -C "$TMPDIR/on-main" -c user.name=t -c user.email=t@t commit -q --allow-empty -m x; git -C "$TMPDIR/on-main" branch feature/z
+for c in 'git switch feature/z && git push' 'git checkout feature/z && git push' 'git checkout feature/z && git pull && git push' 'git push --dry-run origin main'; do check "guard on main allows: $c" $([ "$(verdict "$c" "$TMPDIR/on-main")" = allow ]; echo $?); done
+check "guard: back to main and push is refused" $([ "$(verdict "git checkout -q main && git merge feature/x && git push")" = block ]; echo $?)
+# Without jq the guard falls back to node, then python3, and refuses when it can't read the command at all.
+for with in node python3 none; do
+  B="$TMPDIR/bin-$with"; mkdir -p "$B"; for t in bash cat awk git; do ln -s "$(command -v $t)" "$B/$t"; done
+  [ $with = none ] || ln -s "$(command -v $with)" "$B/$with"
+  echo '{"cwd":".","tool_input":{"command":"rm -rf ~"}}' | PATH="$B" bash "$H/hooks/guard-bash.sh" 2>/dev/null; check "guard without jq ($with) blocks" $([ $? = 2 ]; echo $?)
+  echo '{"cwd":".","tool_input":{"command":"npm test"}}' | PATH="$B" bash "$H/hooks/guard-bash.sh" 2>/dev/null; rc=$?; check "guard without jq ($with) on a safe command" $([ $rc = $([ $with = none ] && echo 2 || echo 0) ]; echo $?)
+done
+
 # guard-secrets
 echo '{"tool_input":{"content":"key=AKIAABCDEFGHIJKLMNOP"}}' | "$H/hooks/guard-secrets.sh" 2>/dev/null; check "blocks AWS key" $([ $? = 2 ]; echo $?)
 echo '{"tool_input":{"content":"const x = 1"}}' | "$H/hooks/guard-secrets.sh"; check "allows code" $?
+
+for ok in 'import x from "./task-management-service-worker"' 'class="risk-assessment-dashboard-panel-2"' 'aws_key = AKIAIOSFODNN7EXAMPLE' 'process.env.STRIPE_KEY'; do
+  jq -n --arg c "$ok" '{tool_input:{content:$c}}' | "$H/hooks/guard-secrets.sh" 2>/dev/null; check "secrets: allows $ok" $?; done
+f=$(printf 'a%.0s' $(seq 1 36)) # built here, so this file holds nothing that looks like a key
+for bad in "k=sk-""proj-AbCd1234efGh5678IjKl9012" "gho_""$f" "npm_""$f" "sk_""live_abcd1234abcd1234" "-----BEGIN RSA ""PRIVATE KEY-----"; do
+  jq -n --arg c "$bad" '{tool_input:{new_source:$c}}' | "$H/hooks/guard-secrets.sh" 2>/dev/null; check "secrets: refuses ${bad:0:8}" $([ $? = 2 ]; echo $?); done
 
 # statusline + context-guard
 echo '{"session_id":"s1","model":{"display_name":"M"},"context_window":{"used_percentage":62}}' | "$H/statusline.sh" >/dev/null

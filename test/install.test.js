@@ -29,6 +29,9 @@ test('fresh install writes core, seeds, persona and every adapter', () => {
   assert.match(read(d, '.claude/agents/validator.md'), /^model: opus$/m);
   assert.doesNotMatch(read(d, '.opencode/agents/implementer.md'), /^model:/m, 'opencode inherits by default');
   assert.match(read(d, '.opencode/agents/implementer.md'), /^mode: subagent$/m);
+  assert.match(read(d, '.opencode/agents/validator.md'), /^permission:\n  edit: deny\n  bash: deny\n/m, 'read-only roles are read-only in OpenCode too');
+  assert.match(read(d, '.opencode/agents/implementer.md'), /"git push\*": deny/);
+  assert.doesNotMatch(read(d, '.opencode/agents/implementer.md'), /edit: deny/);
   assert.ok(fs.statSync(path.join(d, '.claude/hooks/guard-bash.sh')).mode & 0o100, 'hooks executable');
   const settings = JSON.parse(read(d, '.claude/settings.json'));
   assert.ok(settings.hooks.SessionStart && settings.statusLine);
@@ -89,6 +92,70 @@ test('team memory is never overwritten; edited kit files are kept', () => {
   assert.ok(res.actions.some((a) => a.op === 'warn' && /debug\.md/.test(a.note)));
   assert.match(read(d, '.claude/agents/implementer.md'), /^model: haiku$/m, 'agents follow the team models.yaml');
   assert.ok(doctor(d).issues.some((i) => /Unmerged update/.test(i)));
+});
+
+test('doctor notices guards that are off, a broken manifest is explained, and a subfolder gets a warning', () => {
+  const d = tmp();
+  install(d, { tools: ['claude-code'], profile: 'generic', log() {} });
+  const issues = () => doctor(d).issues.join('\n');
+  const good = read(d, '.claude/settings.json');
+  fs.writeFileSync(path.join(d, '.claude/settings.json'), '{ // comment');
+  assert.match(issues(), /guards are off/);
+  fs.writeFileSync(path.join(d, '.claude/settings.json'), '{}');
+  assert.match(issues(), /doesn't run guard-bash\.sh/);
+  fs.writeFileSync(path.join(d, '.claude/settings.json'), JSON.stringify({ ...JSON.parse(good), disableAllHooks: true }));
+  assert.match(issues(), /disableAllHooks/);
+  fs.writeFileSync(path.join(d, '.claude/settings.json'), good);
+  assert.doesNotMatch(issues(), /Older guards/);
+  // What an older Keelson left behind: an old hook it wrote itself, a narrower matcher, and a rule that also hid .env.example.
+  const { sha } = require('../lib/util'), guard = '.claude/hooks/guard-bash.sh';
+  const m = JSON.parse(read(d, '.keelson/manifest.json'));
+  fs.writeFileSync(path.join(d, guard), '# old\n');
+  m.files[guard] = sha('# old\n');
+  delete m.envRules;
+  fs.writeFileSync(path.join(d, '.keelson/manifest.json'), JSON.stringify(m));
+  fs.writeFileSync(path.join(d, '.claude/settings.json'), good.replace('Edit|Write|NotebookEdit', 'Edit|Write').replace('"Read(./.env)"', '"Read(./.env)", "Read(./.env.*)", "Read(./mine)"'));
+  assert.match(issues(), /Older guards than this Keelson has: .*guard-bash\.sh/);
+  install(d, { log() {} });
+  assert.doesNotMatch(issues(), /Older guards/);
+  const after = read(d, '.claude/settings.json');
+  assert.ok(after.includes('Edit|Write|NotebookEdit') && after.includes('Read(./mine)') && !after.includes('Read(./.env.*)'));
+  assert.equal(after.split('guard-secrets.sh').length, 2, 'the hook is not added twice');
+  fs.writeFileSync(path.join(d, '.claude/settings.json'), 'null');
+  assert.ok(install(d, { log() {} }).actions.some((a) => a.op === 'warn' && /not valid JSON/.test(a.note)));
+  fs.writeFileSync(path.join(d, '.keelson/manifest.json'), '<<<<<<< HEAD');
+  assert.throws(() => doctor(d), /merge conflict/);
+  assert.throws(() => install(d, { log() {} }), /merge conflict/);
+
+  const top = tmp(), sub = path.join(top, 'packages/api');
+  fs.mkdirSync(path.join(top, '.git'));
+  fs.mkdirSync(sub, { recursive: true });
+  assert.ok(install(sub, { tools: ['codex'], log() {} }).actions.some((a) => a.op === 'warn' && /inside the git repo/.test(a.note)));
+  assert.ok(!install(top, { tools: ['codex'], log() {} }).actions.some((a) => /inside the git repo/.test(a.note ?? '')));
+});
+
+test('a team keeps its own rules and matchers, and odd hooks do not crash', () => {
+  const d = tmp();
+  fs.mkdirSync(path.join(d, '.claude'));
+  const file = path.join(d, '.claude/settings.json');
+  fs.writeFileSync(file, JSON.stringify({ permissions: { deny: ['Read(./.env.*)'] }, hooks: { Stop: [{ hooks: [null] }, null] } }));
+  install(d, { tools: ['claude-code'], log() {} });
+  fs.writeFileSync(file, read(d, '.claude/settings.json').replace('"matcher": "Bash"', '"matcher": "Bash|mcp__shell__exec"'));
+  install(d, { log() {} });
+  const after = read(d, '.claude/settings.json');
+  assert.ok(after.includes('"Read(./.env.*)"') && after.includes('Bash|mcp__shell__exec'));
+  for (const odd of ['{"hooks":{"PreToolUse":{}}}', '{"hooks":[]}', '{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":"x"}]}}']) {
+    fs.writeFileSync(file, odd);
+    assert.doesNotThrow(() => install(d, { log() {} }), odd);
+    assert.equal(read(d, '.claude/settings.json'), odd, 'left alone');
+    assert.ok(doctor(d).issues.some((i) => /guard/.test(i)), odd);
+  }
+});
+
+test('an example env file can be read, real ones cannot', () => {
+  const rules = JSON.parse(fs.readFileSync(path.join(__dirname, '../adapters/claude-code/settings.json'), 'utf8')).permissions.deny;
+  assert.ok(rules.includes('Read(./**/.env)') && rules.includes('Read(./**/.env.production)'));
+  assert.ok(!rules.some((r) => /\.env\.\*\)|example/.test(r)));
 });
 
 test('dry run writes nothing', () => {
