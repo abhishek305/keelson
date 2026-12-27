@@ -10,7 +10,7 @@ const flat = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
  * a quote that is really in the text. Returns null for a question it couldn't settle in two tries.
  */
 export async function judge(text, questions, { model = 'opus' } = {}) {
-  const cwd = mkdtempSync(join(tmpdir(), 'keelson-judge-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'bench-judge-'));
   const answers = Object.fromEntries(questions.map((q) => [q.id, null]));
   let costUsd = 0;
   try {

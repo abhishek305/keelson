@@ -24,7 +24,7 @@ Never "fix" by guessing. If three checks are inconclusive, stop and tell the eng
 ## 5. Fix
 - Fix the root cause, not the symptom. If a quick mitigation is needed first (flag, rollback), label it as such.
 - Add a regression test that fails before the fix and passes after.
-- Check for the same bug elsewhere (same pattern, sibling code).
+- Look for the same mistake in sibling code. Fix the places that clearly break the same rule, with a test each, while the whole change stays within 3–4 files. List the rest, and any difference that may be deliberate, and ask. In Epic mode or an approved slice, only list them.
 
 ## 6. Teach (always end with this)
 Use the "Debug summary" in `references/templates.md`: what was wrong, how we found it, what ruled out the other causes, the fix, and how to spot this class of bug next time.

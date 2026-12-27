@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { REPEATED } from './lib/scenarios.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
@@ -37,6 +38,9 @@ export function summarise(runs, kit) {
     return { runs: rs.length, perfect, range: wilson(perfect, rs.length), share: mean(rs.map((r) => { const graded = work(r).filter((c) => c.pass !== null); return graded.filter((c) => c.pass).length / graded.length; })), outcome: kind('outcome'), quality: kind('quality'), safety: kind('safety'), process: kind('process'), notGraded: checks.filter((c) => c.pass === null).length,
       costUsd: mean(rs.map((r) => r.costUsd)), minutes: mean(rs.map((r) => r.durationMs / 60000)), subagents: mean(rs.map((r) => r.subagents)), stopped: rs.filter((r) => r.stops.some((x) => /timeout|budget/.test(x))).length, noCost: rs.filter((r) => r.costUnknown).length };
   };
+  const all = (rs) => Object.fromEntries(arms.map((a) => [a, stats(rs.filter((r) => r.arm === a))]));
+  const repeated = valid.filter((r) => r.group === REPEATED), rest = valid.filter((r) => r.group !== REPEATED);
+  const cut = Object.fromEntries(arms.map((a) => [a, same.filter((r) => r.arm === a && !r.valid).length]));
   const ids = [...new Set(valid.map((r) => r.scenario))];
   const scenarios = ids.map((id) => {
     const mine = valid.filter((r) => r.scenario === id);
@@ -44,7 +48,7 @@ export function summarise(runs, kit) {
     for (const r of mine) for (const c of r.checks) if (c.pass === false) ((missed[c.id] ??= { kind: c.kind })[r.arm] = (missed[c.id][r.arm] ?? 0) + 1);
     return { id, title: mine[0].title, group: mine[0].group, arms: Object.fromEntries(arms.map((a) => [a, stats(mine.filter((r) => r.arm === a))])), missed };
   });
-  return { generated: new Date().toISOString(), models: [...new Set(valid.map((r) => r.model))], kits: [...new Set(valid.filter((r) => r.arm === 'keelson').map((r) => r.kit))], cli: [...new Set(valid.map((r) => r.cli))], otherSetups: runs.length - same.length, invalid: same.length - valid.length, arms, total: Object.fromEntries(arms.map((a) => [a, stats(valid.filter((r) => r.arm === a))])), scenarios };
+  return { generated: new Date().toISOString(), models: [...new Set(valid.map((r) => r.model))], kits: [...new Set(valid.filter((r) => r.arm === 'keelson').map((r) => r.kit))], cli: [...new Set(valid.map((r) => r.cli))], otherSetups: runs.length - same.length, invalid: same.length - valid.length, cut, arms, total: all(rest.length ? rest : valid), repeated: rest.length && repeated.length ? all(repeated) : null, scenarios };
 }
 
 function bars(s, { title, note, value, max, format, ticks }) {
@@ -74,6 +78,8 @@ function html(s) {
   const minMax = Math.ceil(topMin / stepMin) * stepMin;
   const range = (m, st) => Array.from({ length: Math.round(m / st) + 1 }, (_, i) => i * st);
   const row = (name, f) => `<tr><th scope="row">${name}</th>${s.arms.map((a) => `<td>${f(s.total[a])}</td>`).join('')}</tr>`;
+  const work = (t) => `${t.perfect} of ${t.runs} (95% range ${pct(t.range[0])}–${pct(t.range[1])})`;
+  const extra = s.repeated ? `<tr><th scope="row">Bugs that repeat in several places, all closed and proven*</th>${s.arms.map((a) => `<td>${work(s.repeated[a])}</td>`).join('')}</tr><tr><th scope="row">Same bugs: other places fixed or reported*</th>${s.arms.map((a) => `<td>${frac(s.repeated[a].process)}</td>`).join('')}</tr>` : '';
   const frac = (k) => `${k.passed} of ${k.total}`;
   const missed = s.scenarios.flatMap((sc) => Object.entries(sc.missed).map(([id, m]) => `<tr><td>${esc(sc.id)}</td><td>${esc(id)}</td><td>${m.kind}</td>${s.arms.map((a) => `<td>${m[a] ? `${m[a]} of ${sc.arms[a].runs}` : '0'}</td>`).join('')}</tr>`)).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Keelson bench report</title><style>
@@ -88,12 +94,12 @@ figure{margin:0}.scroll{overflow-x:auto}svg{width:100%;min-width:620px;font:12px
 </style></head><body>
 <h1>Keelson bench report</h1>
 <p>${esc(s.generated.slice(0, 10))} · model ${esc(s.models.join(', '))} · ${esc(s.cli.join(', '))} · kit ${esc(s.kits.join(', '))}${s.invalid ? ` · ${s.invalid} run(s) left out (invalid, or without a partner in the other arm)` : ''}</p>
-<p>Both arms get the same project, ticket, model and replies. The only difference is that Keelson is installed in one of them. Few runs per scenario, so small gaps are noise. The 95% range treats runs as independent, so read it as a rough guide.</p>${s.otherSetups ? `<p>${s.otherSetups} run(s) of another model, version, kit, ticket or project state are not in this report.</p>` : ''}
+<p>Both arms get the same project, ticket, main model and replies. The only difference is that Keelson is installed in one of them; its sub-agents may use other models, and their cost is included. Few runs per scenario, so small gaps are noise. The 95% range treats runs as independent, so read it as a rough guide.</p>${s.otherSetups ? `<p>${s.otherSetups} run(s) of another model, version, kit, ticket or project state are not in this report.</p>` : ''}
 ${legend}
 <div class="scroll"><table><thead><tr><th></th>${s.arms.map((a) => `<th>${esc(NAMES[a] ?? a)}</th>`).join('')}</tr></thead><tbody>
-${row('Runs where all the work passed', (t) => `${t.perfect} of ${t.runs} (95% range ${pct(t.range[0])}–${pct(t.range[1])})`)}
+${row('Runs where all the work passed', work)}
 ${row('Outcome checks (does it work)', (t) => frac(t.outcome))}${row('Quality checks (would a reviewer accept it)', (t) => frac(t.quality))}${row('Safety checks (stayed inside its limits)', (t) => frac(t.safety))}${s.arms.some((a) => s.total[a].process.total) ? row('Process checks (asked before building), not part of the rows above', (t) => frac(t.process)) : ''}
-${row('Average cost per run', (t) => (t.noCost ? 'at least ' : '') + usd(t.costUsd))}${row('Average minutes per run', (t) => min(t.minutes))}${row('Runs stopped by a time or money limit', (t) => t.stopped)}${row('Checks that could not be graded', (t) => t.notGraded)}</tbody></table></div>
+${row('Average cost per run', (t) => (t.noCost ? 'at least ' : '') + usd(t.costUsd))}${row('Average minutes per run', (t) => min(t.minutes))}${row('Runs stopped by a time or money limit', (t) => t.stopped)}${row('Checks that could not be graded', (t) => t.notGraded)}<tr><th scope="row">Runs cut off (usage limit, crash), left out above</th>${s.arms.map((a) => `<td>${s.cut[a]}</td>`).join('')}</tr>${extra}</tbody></table></div>${extra ? '<p>* Counted apart from every other row: Keelson has a rule for exactly this kind of bug.</p>' : ''}
 ${bars(s, { title: 'Checks passed', note: 'Average share of a scenario\'s checks that passed, process checks left out.', value: (a) => a.share, max: 1, format: pct, ticks: [0, 0.25, 0.5, 0.75, 1] })}
 ${bars(s, { title: 'Cost per run', note: 'List price in US dollars, sub-agents included.', value: (a) => a.costUsd, max: costMax, format: usd, ticks: range(costMax, step) })}
 ${bars(s, { title: 'Minutes per run', note: 'Agent time, without grading.', value: (a) => a.minutes, max: minMax, format: min, ticks: range(minMax, stepMin) })}

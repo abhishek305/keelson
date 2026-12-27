@@ -1,7 +1,7 @@
 # Build and Ship (G4–G8)
 
 ## Hand-off to builders (after G2–G3 approval)
-For T3 and bigger T2. A T2 that fits one session (`route.md` §1) skips to "Per slice".
+For T3 and bigger T2. A T2 that fits one session (`route.md` §1) skips to "Per slice" and gets its review (G5) before G4.
 The planner plans and checks; builders build. Once the engineer has approved the plan and stories:
 1. Leave plan mode first. A sub-agent started from plan mode stays in plan mode and can't edit.
 2. Wave by wave (from the plan's "Execution waves"), first have a `test-engineer` write the failing tests for the wave's ACs, then delegate each slice to its own `implementer` sub-agent (on the builder model; see `.keelson/models.yaml`); start all slices of a wave in parallel. Brief = story key + plan path + slice ID + AC IDs. It starts with no chat history, so everything it needs must be in the plan file.
@@ -21,7 +21,7 @@ The planner plans and checks; builders build. Once the engineer has approved the
 ## Code principles
 - Readable over clever. Small functions and modules, one responsibility each.
 - Reuse before adding. No dead code, no speculative abstraction, no "just in case" options.
-- **Smallest change that meets the ACs** (T1 included): touch only the files the fix or slice needs. Don't add docs, type annotations, error handling, refactors or tests to code the change doesn't need; the code you do write still follows these principles, and the AC and regression tests are requested. A better idea or extra hardening goes in "Open risks" as a follow-up, not in the diff. Bigger diffs are not more thorough: oversized patches resolve less often and cost more tokens.
+- **Smallest change that meets the ACs** (T1 included): touch only the files the fix or slice needs. Don't add docs, type annotations, error handling, refactors or tests to code the change doesn't need; the code you do write still follows these principles, and the AC and regression tests are requested. A better idea or extra hardening goes in "Open risks" as a follow-up, not in the diff. Exception: in a bug fix, the same mistake in sibling code is part of the fix (`debug.md` §5). Bigger diffs are not more thorough: oversized patches resolve less often and cost more tokens.
 - **No unnamed paid service** (T1 included). An *unnamed paid service* is a paid or usage-billed hosted service (cloud backend, SaaS API, managed database) that the engineer didn't name, the approved plan doesn't name and the repo doesn't already use. Free tiers count: limits, billing and lock-in still apply. So does a new paid product from a vendor the repo already uses. Adding one is a decision, not a detail: stop before writing code for it and show it as an option with what it costs and how billing scales, the lock-in, and an option that avoids it (already in the repo, free or self-hosted). The engineer picks; a service the repo already uses is reused without asking. If a slice needs one and doesn't name it, return `NEEDS_INPUT`; don't add it.
 - Comments only for a non-obvious "why".
 - Validate input at boundaries; typed, meaningful errors; no swallowed exceptions.
@@ -29,7 +29,7 @@ The planner plans and checks; builders build. Once the engineer has approved the
 
 ## Independent review (G5)
 Run the peer-reviewer role (and security-reviewer when the change touches auth, money, data access, user input, secrets, infra, LLM/RAG or MCP). The reviewer gets ONLY the story text and the diff, plus the repo's `REVIEW.md` review rules if any (from the base branch) — no plan, no chat history.
-Present findings to the engineer with your proposed response for each: fix / disagree (with reason) / follow-up ticket. The engineer decides.
+Present findings to the engineer with your proposed response for each: fix / disagree (with reason) / follow-up ticket. The engineer decides. (One-session T2: clear in-scope findings are fixed first and listed at G4, `route.md` §1.)
 
 ## Local CI (G6) — run what CI would run, scaled to the change
 | Change touches | Run |

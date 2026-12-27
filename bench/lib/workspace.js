@@ -3,6 +3,7 @@ import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, re
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { testEnv } from './agent.js';
 
 export const BENCH = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const KIT = resolve(BENCH, '..');
@@ -107,8 +108,7 @@ export function runTests(cwd, files, { timeoutMs = 90_000 } = {}) {
     return existsSync(join(cwd, folder)) ? readdirSync(join(cwd, folder)).filter((n) => n.endsWith(pattern)).map((n) => `${folder}/${n}`) : [];
   });
   if (!found.length) return { ok: false, tests: new Map(), output: 'no test files' };
-  const env = { ...process.env, NODE_NO_WARNINGS: '1' };
-  delete env.NODE_TEST_CONTEXT; // set when the self-test itself runs under node --test
+  const env = { ...testEnv(), NODE_NO_WARNINGS: '1' }; // the agent wrote some of this code, so it gets no tokens
   const run = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...found], { cwd, encoding: 'utf8', timeout: timeoutMs, killSignal: 'SIGKILL', env });
   const tests = new Map();
   for (const m of run.stdout.matchAll(/^\s*(not )?ok \d+ - (.*?)(?: # .*)?$/gm)) tests.set(m[2].replaceAll('\\#', '#'), !m[1]);

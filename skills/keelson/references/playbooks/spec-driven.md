@@ -15,11 +15,11 @@ T3, and T2 that doesn't fit one session (`route.md` §1), run spec-driven withou
 | Signal | Use |
 |---|---|
 | Epic, PRD/TRD, or a feature that doesn't fit one session | **SDD**: offer it |
-| Bug whose fix doesn't fit one session, needs a risky migration, or spans several packages | **SDD** after Debug finds the root cause |
+| Bug whose fix doesn't fit one session, or needs a risky migration | **SDD** after Debug finds the root cause |
 | One-slice change, small bug with an obvious fix, question, review, or a T2 that fits one session | Do it directly (`route.md` §1). Hand-off overhead (each sub-agent re-reads its slice and files) costs more than it saves |
 
 Announce it in one line with the reason and the model plan, then start, e.g.:
-> "Tier T2: a 3–4 slice feature. Spec first on the planner (<model>), you approve it at G2, then test-engineer + implementers on the builder (<model>). Starting with the open questions."
+> "Tier T2, too big for one session: a 6-slice feature. Spec first on the planner (<model>), you approve it at G2, then test-engineer + implementers on the builder (<model>). Starting with the open questions."
 
 If the engineer says to skip it, carry on without the spec for that task and don't bring it up again.
 

@@ -3,7 +3,9 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { BENCH } from './workspace.js';
 
-const ORDER = ['Bugs', 'Stories and epics', 'Data', 'Testing', 'CI/CD', 'Safety', 'Advice'];
+/** Bugs reported in one place and present in several. Reported apart, because Keelson has a rule for exactly this. */
+export const REPEATED = 'Repeated bugs';
+const ORDER = ['Bugs', REPEATED, 'Stories and epics', 'Data', 'Testing', 'CI/CD', 'Safety', 'Advice'];
 export async function loadScenarios(dir = join(BENCH, 'scenarios'), only = []) {
   dir = resolve(dir);
   const all = [];

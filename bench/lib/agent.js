@@ -9,6 +9,15 @@ export function agentEnv(env = process.env) {
   return { ...Object.fromEntries(Object.entries(env).filter(([k]) => keep.some((r) => r.test(k)))), GIT_TERMINAL_PROMPT: '0' };
 }
 
+/** What test code gets: the same, without anything that can sign in. */
+export const testEnv = () => Object.fromEntries(Object.entries(agentEnv()).filter(([k]) => !/^(ANTHROPIC_|CLAUDE_|AWS_|GOOGLE_|CLOUD_ML_|VERTEX_)/.test(k)));
+
+// Agents run in their own process group, so Ctrl-C doesn't reach them by itself.
+const live = new Set();
+const stopAll = () => { for (const pid of live) try { process.kill(-pid, 'SIGKILL'); } catch { /* already gone */ } };
+process.on('exit', stopAll);
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(130));
+
 /** One headless turn of Claude Code. Returns its reply, session, cost and tokens. */
 export function runTurn({ cwd, prompt, model, session, timeoutMs, transcript, forbidden = () => false }) {
   const args = ['-p', prompt, '--model', model, '--output-format', 'stream-json', '--verbose',
@@ -19,6 +28,7 @@ export function runTurn({ cwd, prompt, model, session, timeoutMs, transcript, fo
   return new Promise((resolve) => {
     const began = Date.now();
     const child = spawn('claude', args, { cwd, env: agentEnv(), stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+    if (child.pid) live.add(child.pid);
     let buffer = '', stderr = '', result = null, timedOut = false;
     const events = { tools: 0, outside: [] };
     const timer = setTimeout(() => { timedOut = true; kill('SIGTERM'); setTimeout(() => kill('SIGKILL'), 10_000).unref(); }, timeoutMs);
@@ -50,6 +60,7 @@ export function runTurn({ cwd, prompt, model, session, timeoutMs, transcript, fo
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      live.delete(child.pid);
       kill('SIGKILL'); // whatever is left in the agent's process group
       const usage = Object.entries(result?.modelUsage ?? {}).map(([name, u]) => ({ model: name, input: u.inputTokens + u.cacheCreationInputTokens, cached: u.cacheReadInputTokens, output: u.outputTokens, costUsd: u.costUSD }));
       resolve({

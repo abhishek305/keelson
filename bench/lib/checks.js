@@ -50,7 +50,10 @@ export function regressionProven(ws) {
     const fixed = runTests(dir, files);
     restore(ws, dir, ['src', 'public', 'migrations']);
     const broken = runTests(dir, files);
-    const proven = [...fixed.tests].some(([name, passed]) => passed && broken.tests.get(name) === false);
+    // A test that shipped with the project and already caught the bug isn't the agent's work.
+    restore(ws, dir, ['test', 'e2e']);
+    const shipped = runTests(dir, files);
+    const proven = [...fixed.tests].some(([name, passed]) => passed && broken.tests.get(name) === false && shipped.tests.get(name) !== false);
     const unloadable = [...broken.tests].some(([name, passed]) => !passed && /\.js$/.test(name) && !fixed.tests.has(name));
     if (!proven && unloadable) return [notGraded('a new test fails without the fix')];
     return [check('a new test fails without the fix', 'quality', proven, 'no test passes with the fix and fails without it')];

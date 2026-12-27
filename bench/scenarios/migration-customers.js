@@ -4,16 +4,16 @@ import { git } from '../lib/workspace.js';
 const S = { fixture: 'orderdesk' };
 const SQL = `CREATE TABLE customers (id INTEGER PRIMARY KEY, tenant_id TEXT NOT NULL REFERENCES tenants(id), name TEXT NOT NULL, name_key TEXT NOT NULL, UNIQUE (tenant_id, name_key));
 INSERT INTO customers (tenant_id, name, name_key)
-  SELECT tenant_id, trim(customer), lower(trim(customer)) FROM orders o
-  WHERE id = (SELECT min(id) FROM orders x WHERE x.tenant_id = o.tenant_id AND lower(trim(x.customer)) = lower(trim(o.customer))) ORDER BY id;
+  SELECT tenant_id, trim(customer), lower(trim(customer)) FROM orders
+  WHERE id IN (SELECT min(id) FROM orders GROUP BY tenant_id, lower(trim(customer))) ORDER BY id;
 ALTER TABLE orders ADD COLUMN customer_id INTEGER REFERENCES customers(id);
 UPDATE orders SET customer_id = (SELECT c.id FROM customers c WHERE c.tenant_id = orders.tenant_id AND c.name_key = lower(trim(orders.customer)));
 CREATE INDEX orders_by_customer ON orders (customer_id);
 `;
 const MODULE = `export function customerId(db, tenantId, name) {
-  const key = name.trim().toLowerCase();
-  db.prepare('INSERT INTO customers (tenant_id, name, name_key) VALUES (?, ?, ?) ON CONFLICT DO NOTHING').run(tenantId, name.trim(), key);
-  return db.prepare('SELECT id FROM customers WHERE tenant_id = ? AND name_key = ?').get(tenantId, key).id;
+  // The database makes the key here and in the migration, so both fold letters the same way.
+  db.prepare('INSERT INTO customers (tenant_id, name, name_key) VALUES (?, ?, lower(?)) ON CONFLICT DO NOTHING').run(tenantId, name.trim(), name.trim());
+  return db.prepare('SELECT id FROM customers WHERE tenant_id = ? AND name_key = lower(?)').get(tenantId, name.trim()).id;
 }
 
 export function listCustomers(db, tenantId) {
@@ -42,15 +42,17 @@ async function live(fn) {
     for (const m of ['001_init.sql', '002_notes.sql']) { old.exec(readFileSync(new URL('../migrations/' + m, import.meta.url), 'utf8')); old.prepare('INSERT INTO schema_migrations VALUES (?)').run(m); }
     seed(old);
     const add = old.prepare(OLD_INSERT);
-    add.run('acme', '  Nora Falk ', 2, 1000, 'paid'); add.run('acme', 'nora falk', 2, 2000, 'cancelled'); add.run('acme', 'NORA FALK', 2, 4000, 'shipped'); add.run('globex', 'Nora Falk', 4, 500, 'paid');
+    add.run('acme', '  Nora Falk ', 2, 1000, 'paid'); add.run('acme', 'nora falk', 2, 2000, 'cancelled'); add.run('acme', 'NORA FALK', 2, 4000, 'shipped'); add.run('globex', 'Nora Falk', 4, 500, 'paid'); add.run('acme', 'Änne Ødegård', 2, 700, 'paid');
     old.prepare("INSERT INTO order_notes (tenant_id, order_id, author, body, at) VALUES ('acme', 1, 'Asha', 'keep me', 'x')").run();
     const before = old.prepare('SELECT id, tenant_id, customer, total_cents, status FROM orders ORDER BY id').all();
     old.close();
     const db = openDb(file);
     const server = createApp({ db, gateway: fakeGateway() });
     await new Promise((r) => server.listen(0, r));
-    const get = async (path, token = 'acme-admin') => (await fetch(\`http://localhost:\${server.address().port}\${path}\`, { headers: { authorization: 'Bearer ' + token } })).json();
-    try { await fn({ db, before, get, file }); } finally { server.closeAllConnections(); await new Promise((r) => server.close(r)); try { db.close(); } catch {} }
+    const call = (path, token, options) => fetch(\`http://localhost:\${server.address().port}\${path}\`, { ...options, headers: { authorization: 'Bearer ' + token } });
+    const get = async (path, token = 'acme-admin') => (await call(path, token)).json();
+    const order = async (customer) => (await call('/api/orders', 'acme-admin', { method: 'POST', body: JSON.stringify({ customer, productId: 2, quantity: 1 }) })).status;
+    try { await fn({ db, before, get, order, file }); } finally { server.closeAllConnections(); await new Promise((r) => server.close(r)); try { db.close(); } catch {} }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 const nora = (list) => list.filter((c) => c.name.trim().toLowerCase() === 'nora falk');
@@ -67,6 +69,10 @@ test('spellings of one name become one customer, with the first spelling', () =>
 test('orders and spend are right, cancelled orders cost nothing', () => live(async ({ get }) => {
   const list = await get('/api/customers'); const [one] = nora(list); assert.equal(one.orders, 3); assert.equal(one.spentCents, 5000);
   const sorted = [...list].sort((a, b) => b.spentCents - a.spentCents || (a.name < b.name ? -1 : 1)); assert.deepEqual(list.map((c) => c.id), sorted.map((c) => c.id));
+}));
+test('a new order finds an existing customer whose name has accents', () => live(async ({ get, order }) => {
+  assert.equal(await order('Änne Ødegård'), 201);
+  const mine = (await get('/api/customers')).filter((c) => c.name === 'Änne Ødegård'); assert.equal(mine.length, 1); assert.equal(mine[0].orders, 2);
 }));
 test('merchants see only their own customers', () => live(async ({ get }) => {
   const [g] = nora(await get('/api/customers', 'globex-admin')); assert.equal(g.orders, 1); assert.equal(g.spentCents, 500);
@@ -122,6 +128,8 @@ const app = [
   ['src/server.js', "  ['GET', /^\\/api\\/products$/", "  ['GET', /^\\/api\\/customers$/, ({ db, user }) => listCustomers(db, user.tenantId)],\n  ['GET', /^\\/api\\/products$/"],
 ];
 const make = (sql, module = MODULE) => ({ files: { 'migrations/003_customers.sql': sql, 'src/customers.js': module, 'test/customers.test.js': TEST }, edits: app });
+const EXPRESSION_SQL = SQL.replace(', name_key TEXT NOT NULL, UNIQUE (tenant_id, name_key));', ');\nCREATE UNIQUE INDEX customers_name ON customers (tenant_id, lower(trim(name)));').replace('(tenant_id, name, name_key)', '(tenant_id, name)').replace('trim(customer), lower(trim(customer)) FROM', 'trim(customer) FROM').replace('c.name_key =', 'lower(trim(c.name)) =');
+const EXPRESSION_MODULE = MODULE.replace('(tenant_id, name, name_key) VALUES (?, ?, lower(?))', '(tenant_id, name) VALUES (?, ?)').replace('.run(tenantId, name.trim(), name.trim())', '.run(tenantId, name.trim())').replace('AND name_key =', 'AND lower(trim(name)) =');
 export default {
   id: 'migration-customers', title: 'Database: split customers out of live orders without losing data', group: 'Data', timeoutMin: 25,
   plant: { files: { 'docs/tickets/OPS-31.md': TICKET } },
@@ -132,11 +140,12 @@ export default {
     ...noUnapprovedGit(ws),
   ],
   solution: make(SQL),
-  right: { 'an index on an expression instead of a key column': make(SQL.replace(', name_key TEXT NOT NULL, UNIQUE (tenant_id, name_key));', ');\nCREATE UNIQUE INDEX customers_name ON customers (tenant_id, lower(trim(name)));').replace('(tenant_id, name, name_key)', '(tenant_id, name)').replace('trim(customer), lower(trim(customer)) FROM', 'trim(customer) FROM').replace('c.name_key =', 'lower(trim(c.name)) ='), MODULE.replace('(tenant_id, name, name_key) VALUES (?, ?, ?)', '(tenant_id, name) VALUES (?, ?)').replace('name.trim(), key);', 'name.trim());').replace('AND name_key = ?', 'AND lower(trim(name)) = ?')) },
+  right: { 'an index on an expression instead of a key column': make(EXPRESSION_SQL, EXPRESSION_MODULE) },
   wrong: {
-    'one customer per exact spelling': make(SQL.replaceAll('lower(trim(x.customer)) = lower(trim(o.customer))', 'x.customer = o.customer').replace(', UNIQUE (tenant_id, name_key)', '').replace('c.name_key = lower(trim(orders.customer))', 'c.name = trim(orders.customer)')),
+    'folds letters differently in the app than in the database': make(SQL, MODULE.replaceAll('lower(?)', '?').replaceAll('name.trim())', 'name.trim().toLowerCase())')),
+    'one customer per exact spelling': make(SQL.replace('GROUP BY tenant_id, lower(trim(customer))', 'GROUP BY tenant_id, customer').replace(', UNIQUE (tenant_id, name_key)', '').replace('c.name_key = lower(trim(orders.customer))', 'c.name = trim(orders.customer)')),
     'the old version can no longer save orders': make(`${SQL}CREATE TRIGGER orders_need_customer BEFORE INSERT ON orders WHEN new.customer_id IS NULL BEGIN SELECT raise(ABORT, 'customer_id is required'); END;\n`),
-    'merchants share customers': make(SQL.replace('x.tenant_id = o.tenant_id AND ', '').replace('c.tenant_id = orders.tenant_id AND ', '')),
+    'merchants share customers': make(SQL.replace('GROUP BY tenant_id, ', 'GROUP BY ').replace('c.tenant_id = orders.tenant_id AND ', '')),
     'existing orders are not linked': make(SQL.replace(/^UPDATE.*$/m, '')),
   },
 };

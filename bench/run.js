@@ -18,7 +18,7 @@ const { values: o } = parseArgs({ options: {
   'max-usd': { type: 'string', default: '40' }, 'max-usd-per-run': { type: 'string', default: '8' }, help: { type: 'boolean' }, worker: { type: 'string' }, regrade: { type: 'boolean' },
 } });
 if (o.help) {
-  console.log('node bench/run.js [--only id,id] [--scenarios dir] [--arms plain,keelson] [--trials 1] [--model sonnet] [--jobs 2] [--max-usd 40] [--max-usd-per-run 8] [--out dir]\n  --regrade: grade the saved work again after a change to a scenario, without running any agent');
+  console.log('node bench/run.js [--only id,id] [--scenarios dir] [--arms plain,keelson] [--trials 1] [--model sonnet] [--jobs 2] [--max-usd 40] [--max-usd-per-run 8] [--out dir]\n  --max-usd and --max-usd-per-run are checked between runs and between turns, so one long turn can go over.\n  --regrade: grade the saved work again after a change to a scenario, without running any agent');
   process.exit(0);
 }
 for (const k of ['trials', 'jobs', 'max-usd', 'max-usd-per-run']) if (!(Number(o[k]) > 0)) { console.error(`--${k} needs a number above 0`); process.exit(1); }
@@ -60,7 +60,7 @@ async function gradeRun(s, ws, run) {
     const fresh = s.grade(ws, { text: run.texts.join('\n\n') }).map((c) => ({ ...c, final: true }));
     run.checks = [...run.checks.filter((c) => !c.final), ...fresh];
     const { files, lines } = changes(ws);
-    Object.assign(run, { files, lines, valid: usable(run) });
+    Object.assign(run, { files, lines, valid: usable(run), group: s.group, title: s.title });
     delete run.gradeError;
   } catch (e) { run.valid = false; run.gradeError = e.stack; }
 }
@@ -125,6 +125,8 @@ if (o.regrade) {
   const login = await runTurn({ cwd: tmpdir(), prompt: 'Reply with ok.', model: o.model, timeoutMs: 120_000 });
   if (!login.ok) { console.error(`Claude Code can't run here, so nothing was started: ${login.stop}\nSign in with \`claude\`, or set ANTHROPIC_API_KEY (a key helper in your user settings isn't used).`); process.exit(1); }
   let spent = 0;
+  const workers = new Set();
+  process.on('exit', () => { for (const w of workers) w.kill('SIGTERM'); });
   await Promise.all(Array.from({ length: Number(o.jobs) }, async () => {
     while (queue.length) {
       const [s, arm, t] = queue.shift();
@@ -135,7 +137,7 @@ if (o.regrade) {
       const args = [import.meta.filename, '--worker', `${arm}:${t}:${runId(s, arm, t)}`, '--only', s.id, '--model', o.model, '--out', out, '--max-usd-per-run', o['max-usd-per-run'], ...(o.scenarios ? ['--scenarios', o.scenarios] : [])];
       rmSync(file, { force: true });
       rmSync(file.replace(/json$/, 'jsonl'), { force: true });
-      const code = await new Promise((r) => spawn(process.execPath, args, { stdio: ['ignore', 'inherit', 'inherit'] }).on('close', r));
+      const code = await new Promise((r) => { const w = spawn(process.execPath, args, { stdio: ['ignore', 'inherit', 'inherit'] }).on('close', (c) => { workers.delete(w); r(c); }); workers.add(w); });
       if (code || !existsSync(file)) console.log(`! ${s.id} ${arm} ${t}: the run crashed (exit ${code}) and is not in the report`);
       if (existsSync(file)) { const run = JSON.parse(readFileSync(file, 'utf8')); spent += run.costUsd + run.judgeUsd; }
     }

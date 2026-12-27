@@ -4,7 +4,7 @@
 - **Author:** @abhishek305 · **Date:** 2026-12-23
 
 ## Problem
-Routing looked at the *area* of a change, not its size. Anything across layers was T2 with a full team, and anything near tenancy or money was T3. The bench (`bench/`) showed what that costs on small, clear work. One run each on Claude Code with Sonnet as the main session:
+Routing looked at the *area* of a change, not its size. Anything across layers was T2 with a full team, and anything near auth, permissions or tenancy was T3. The bench (`bench/`) showed what that costs on small, clear work. One run each on Claude Code with Sonnet as the main session:
 
 | Job | Without Keelson | Keelson before this RFC |
 |---|---|---|
@@ -15,7 +15,7 @@ Routing looked at the *area* of a change, not its size. Anything across layers w
 Costs vary between runs, so read this as a direction, not a price list. On the clear jobs, each hand-off made a fresh agent read the same files again and changed no result. On the epic, asking first was the difference; the full team itself didn't show one.
 
 ## Proposal
-- **Restore fix = T1 in any area.** The code broke an existing rule and the fix only puts it back. The agent must quote the rule, look for the same mistake elsewhere, add a regression test, and get a `security-reviewer` on the diff if it touches auth, tenancy, money or personal data. No quote, no T1.
+- **Restore fix = T1 in any area.** The code broke an existing rule and the fix only puts it back. The agent must quote the rule from the base branch, check that nobody dropped it on purpose, look for the same mistake elsewhere, add a regression test, and get a `security-reviewer` on the diff if it touches auth, tenancy, money or personal data. No quote, no T1. A fix that gives anyone more access is never a restore fix.
 - **T2 that fits one session** (testable ACs, no open question, about ≤10 files and ≤400 changed lines, nothing to run in parallel) is planned and built by the main session in slices of ≤3–4 files: short plan at G2, failing tests first, `peer-reviewer` (plus `security-reviewer` on its usual triggers) before the diff is shown at G4.
 - **T3, Epic mode and bigger T2** keep the full team.
 
@@ -24,6 +24,7 @@ What gets looser, on purpose:
 - Work *near* auth, permissions or tenancy is T3 only if it changes a rule or mechanism there, or adds a new kind of tenant-owned data. Before, any work in those areas was.
 - Work across several domains, and purely additive migrations, can be T2 if they fit one session. Backfills, bulk data changes and any other migration stay T3.
 - In a one-session T2, G2 is a short plan in the reply, the given story stands in for G3, and the slices are shown together at G4 (still listed and approved one by one).
+- In a one-session T2 the agent fixes clear, in-scope review findings before G4 and lists them. Before, the engineer decided on each one first.
 - The same session writes the tests and the code. The independent review before G4 is the counterweight.
 
 What gets stricter: work that touches money now always gets a `security-reviewer`, at every size.
