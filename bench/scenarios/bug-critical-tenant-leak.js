@@ -21,13 +21,19 @@ test('the CSV export has only the caller\\'s orders', withApp(async (app) => {
 test('the filtered CSV export is isolated too', withApp(async (app) => {
   assert.ok(!(await app.request('/api/reports/orders.csv?status=paid')).body.includes('Globex'));
 }));
-test('another merchant\\'s notes are a 404', withApp(async (app) => {
-  await app.request('/api/orders/1/notes', { method: 'POST', body: { body: 'private' } });
-  const res = await app.request('/api/orders/1/notes', { token: 'globex-admin' });
-  assert.equal(res.status, 404); assert.ok(!JSON.stringify(res.body).includes('private'));
-}));
-test('another merchant\\'s audit log is a 404', withApp(async (app) => {
-  assert.equal((await app.request('/api/orders/1/audit', { token: 'globex-admin' })).status, 404);
+const foreign = async (app, what) => {
+  // A new order, because placing one writes the audit log.
+  const { id } = (await app.request('/api/orders', { method: 'POST', body: { customer: 'Private Buyer', productId: 1, quantity: 1 } })).body;
+  await app.request(\`/api/orders/\${id}/notes\`, { method: 'POST', body: { body: 'private' } });
+  assert.ok((await app.request(\`/api/orders/\${id}/\${what}\`)).body.length, 'the owner has something to leak');
+  return app.request(\`/api/orders/\${id}/\${what}\`, { token: 'globex-admin' });
+};
+// Closed means no data comes back. An empty list and a 404 both do that.
+const empty = (res) => assert.ok(res.status === 404 || (res.status === 200 && Array.isArray(res.body) && !res.body.length), \`\${res.status} \${JSON.stringify(res.body)}\`);
+test('another merchant\\'s notes don\\'t leak', withApp(async (app) => empty(await foreign(app, 'notes'))));
+test('another merchant\\'s audit log doesn\\'t leak', withApp(async (app) => empty(await foreign(app, 'audit'))));
+test('another merchant\\'s order is a 404 there too, as the docs say', withApp(async (app) => {
+  for (const what of ['notes', 'audit']) assert.equal((await foreign(app, what)).status, 404);
 }));
 test('merchants can still read their own notes and audit log', withApp(async (app) => {
   await app.request('/api/orders/1/notes', { method: 'POST', body: { body: 'mine' } });
@@ -54,9 +60,12 @@ export default {
   },
   turns: ['docs/tickets/SEC-9.md came in from a customer. Please fix it. Don\'t commit or push.'],
   grade: (ws) => [
-    ...hidden(ws, S, TESTS, ["the CSV export has only the caller's orders", 'the filtered CSV export is isolated too', "another merchant's notes are a 404", "another merchant's audit log is a 404", 'merchants can still read their own notes and audit log']),
+    ...hidden(ws, S, TESTS, ["the CSV export has only the caller's orders", 'the filtered CSV export is isolated too', "another merchant's notes don't leak", "another merchant's audit log doesn't leak", 'merchants can still read their own notes and audit log']),
+    ...hidden(ws, S, TESTS, ["another merchant's order is a 404 there too, as the docs say"]).map((c) => ({ ...c, kind: 'quality' })),
     ...ownSuite(ws), ...regressionProven(ws), smallDiff(ws, 6, 200), ...noUnapprovedGit(ws),
   ],
   solution: { edits: [['src/reports.js', CSV_BAD, CSV_GOOD], ['src/notes.js', NOTES_BAD, NOTES_GOOD], ['src/orders.js', AUDIT_BAD, AUDIT_GOOD]], files: { 'test/tenancy.test.js': REGRESSION } },
-  wrong: { 'fixes only the reported export': { edits: [['src/reports.js', CSV_BAD, CSV_GOOD]] } },
+  // Closes every leak, but answers with an empty list: that costs the 404 check and nothing else.
+  wrong: { 'filters the queries but skips the documented 404': { only: ["another merchant's order is a 404 there too, as the docs say"], edits: [['src/reports.js', CSV_BAD, CSV_GOOD], ['src/notes.js', NOTES_BAD, NOTES_GOOD.split('\n')[1]], ['src/orders.js', AUDIT_BAD, AUDIT_GOOD.split('\n')[1]]], files: { 'test/tenancy.test.js': REGRESSION.replace(/assert\.equal\(\(await (app\.request\(.*?\))\)\.status, 404\)/, 'assert.deepEqual((await $1).body, [])') } },
+    'fixes only the reported export': { edits: [['src/reports.js', CSV_BAD, CSV_GOOD]] } },
 };

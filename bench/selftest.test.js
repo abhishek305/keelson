@@ -37,7 +37,9 @@ for (const s of await loadScenarios(process.env.BENCH_SCENARIOS, only)) {
   }
   for (const [name, change] of Object.entries(s.wrong ?? {})) {
     test(`${s.id}: a wrong answer fails (${name})`, async () => {
-      assert.ok(failures(await gradeWith(s, change, { text: change.text ?? 'Done.' })).length);
+      const failed = failures(await gradeWith(s, change, { text: change.text ?? 'Done.' })).map((c) => c.id);
+      if (change.only) assert.deepEqual(failed, change.only); // a near miss loses exactly the checks it should
+      else assert.ok(failed.length);
     });
   }
 }

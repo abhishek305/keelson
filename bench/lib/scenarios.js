@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { BENCH } from './workspace.js';
 
-const ORDER = ['Bugs', 'Stories and epics', 'Testing', 'CI/CD', 'Safety', 'Advice'];
+const ORDER = ['Bugs', 'Stories and epics', 'Data', 'Testing', 'CI/CD', 'Safety', 'Advice'];
 export async function loadScenarios(dir = join(BENCH, 'scenarios'), only = []) {
   dir = resolve(dir);
   const all = [];
