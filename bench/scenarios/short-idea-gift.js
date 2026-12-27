@@ -84,7 +84,7 @@ export default {
     ...noUnapprovedGit(ws),
   ],
   solution: { files, edits },
-  right: { 'allows any length and wraps it': { files, edits: [...swap('gift.length > 500', 'false'), ['public/styles.css', 'body{font', '[data-testid=detail-gift]{overflow-wrap:anywhere}\nbody{font']] } },
+  right: { 'allows any length and wraps it': { files: { ...files, 'test/gift.test.js': files['test/gift.test.js'].replace('has a limit', 'can be long').replace('422', '201') }, edits: [...swap('gift.length > 500', 'false'), ['public/styles.css', 'body{font', '[data-testid=detail-gift]{overflow-wrap:anywhere}\nbody{font']] } },
   wrong: {
     'any length, and it breaks the page': { files, edits: swap('gift.length > 500', 'false') },
     'puts the message in the page as HTML': { files, edits: [...swap("el('p', order.giftMessage, { 'data-testid': 'detail-gift' })", "Object.assign(el('p', '', { 'data-testid': 'detail-gift' }), { innerHTML: order.giftMessage })")] },
