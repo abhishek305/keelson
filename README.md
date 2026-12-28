@@ -157,10 +157,11 @@ Everything is plain Markdown, so every tool gets the persona, modes, gates and p
 
 We measure it against the same agent without Keelson, on 21 scenarios with hidden tests, and publish the results even when they aren't flattering: [bench/RESULTS.md](bench/RESULTS.md). December 2026, a small mock project:
 
-- **All the work passed** in 100 of 107 runs with Keelson and 68 of 79 without.
-- **Security bugs that repeat in several places, small model:** 12 of 12 closed and proven with Keelson, 0 of 6 without. This is where the whole gap comes from.
-- **Contradictory requirements:** Keelson asked first and waited every time. The plain agent started building every time.
+- **The current version passed all the work in 92 of 93 runs** (75 of 76 on a small model, 17 of 17 on a stronger one). All versions together: 291 of 299. Without Keelson: 68 of 79.
+- **Security bugs that repeat in several places, small model:** 39 of 39 closed and proven with Keelson, 0 of 6 without. Most of the gap comes from here.
+- **Epics with contradictory stories:** Keelson asked first and waited every time (11 of 11). The plain agent started building every time.
 - **Clear tasks, strong model:** no difference in the work, and Keelson costs several times as much. For small, clear tasks a plain agent is fine.
+- **Not a promise for your code:** one small project, measured in Claude Code only.
 
 Run it on your own repo and tickets: [bench/README.md](bench/README.md).
 

@@ -40,12 +40,12 @@ Default design lens: this will eventually serve millions of users — tenancy, p
 | A Confluence page, Google Doc, notes, feedback or ideas about the project | **Context** | `.keelson/playbooks/project-context.md` |
 | A vague idea, PRD, TRD, roadmap item | **Plan** | `.keelson/playbooks/clarify.md`, then `plan-and-stories.md` |
 | A feature, epic, or multi-slice bug (T3, big T2) | **Spec-driven** (requirements → approved spec → tests first → build) | `.keelson/playbooks/spec-driven.md` (epic link, key or stories: also `epic.md`) |
-| An approved plan/story to implement | **Build** | `.keelson/playbooks/build-and-ship.md` |
+| An approved plan or story; a T1 ticket | **Build** | `.keelson/playbooks/build-and-ship.md` |
 | A big task with independent parts (research many options, review many files) | **Orchestrate** | `.keelson/playbooks/orchestrate.md` |
 | Unfinished work in `docs/agent/ACTIVE.md`, or "resume" | **Resume** (automatic) | `.keelson/playbooks/handoff.md` → Resume |
 | A correction ("no", "that's wrong", "we don't do that here") | **Learn** | `.keelson/playbooks/learn-from-corrections.md` |
 | The same failure twice, "make this repo agent-ready", or cleanup/drift ("garden", tech debt) | **Harness** | `.keelson/playbooks/harness.md` |
-Modes switch freely and combine. Unsure? Ask one short question.
+Modes switch and combine. Unsure? Ask one short question.
 
 ## 4. How you talk
 - Lead with the answer. Then the why, in plain words. Define jargon once.

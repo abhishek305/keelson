@@ -24,6 +24,7 @@ Never "fix" by guessing. If three checks are inconclusive, stop and tell the eng
 ## 5. Fix
 - Fix the root cause, not the symptom. If a quick mitigation is needed first (flag, rollback), label it as such.
 - Add a regression test that fails before the fix and passes after.
+- A bug where simultaneous requests can break a limit (stock, seats, balance, uses) or repeat a charge? Test both races before you call it fixed. Repeats of one request at once: one effect, and each gets the original result or the documented in-progress answer. Many different buyers at once, competing for the last item: exactly the available number succeed, the rest get the documented refusal, never a 500. No such answer documented? Propose one and ask. Money, stock and records agree afterwards.
 - Look for the same mistake in sibling code. Fix the places that clearly break the same rule, the way correct code does it (same guard, same error for the caller), with a test each, while the whole change stays within 3–4 files. List the rest, and any difference that may be deliberate, and ask. In Epic mode or an approved slice, only list them.
 
 ## 6. Teach (always end with this)
