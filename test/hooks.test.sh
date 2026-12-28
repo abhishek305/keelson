@@ -122,5 +122,33 @@ check "usage hook skips a bad transcript line" $(jq -e '.tokens_in == 10 and .to
 out=$(echo '{"hook_event_name":"PostToolUse","session_id":"u1","tool_name":"Agent","tool_response":{"status":"completed","agentId":"ag1","totalToolUseCount":22,"totalDurationMs":366000}}' | CLAUDE_PROJECT_DIR="$U" "$H/hooks/subagent-usage.sh")
 check "usage hook logs each sub-agent once (plugin + project install)" $([ -z "$out" ] && [ "$(grep -c '"agent_id":"ag1"' "$U/.keelson/metrics/usage.jsonl")" = 1 ]; echo $?)
 
+# session-start first run (RFC 0006)
+F="$TMPDIR/first run"; mkdir -p "$F/.keelson/memory/project" "$F/.keelson/memory/local"; git -C "$F" init -q
+start() { echo "{\"source\":\"${1:-startup}\"}" | CLAUDE_PROJECT_DIR="$F" "$H/hooks/session-start.sh" | ctx; }
+cp "$H/../../core/seed/.keelson/memory/project/context.md" "$F/.keelson/memory/project/"
+check "first run: reminder while context.md is not built" $(start | grep -q 'FIRST RUN (Keelson)'; echo $?)
+check "first run: not after compaction" $(! start compact | grep -q 'FIRST RUN'; echo $?)
+echo "- Don't offer to learn this project (declined 2026-12-23)." > "$F/.keelson/memory/local/my-rules.md"
+check "first run: silent once declined" $(! start | grep -q 'FIRST RUN'; echo $?)
+echo "- Don’t offer to learn this project" > "$F/.keelson/memory/local/my-rules.md"
+check "first run: curly apostrophe counts" $(! start | grep -q 'FIRST RUN'; echo $?)
+rm "$F/.keelson/memory/local/my-rules.md"; echo '**Summary:** a shop' >> "$F/.keelson/memory/project/context.md"
+check "first run: silent when built but the old comment is still there" $(! start | grep -q 'FIRST RUN'; echo $?)
+echo '**Summary:** a shop' > "$F/.keelson/memory/project/context.md"
+check "first run: silent once built" $(! start | grep -q 'FIRST RUN'; echo $?)
+check "first run: silent without .keelson" $(! (echo '{"source":"startup"}' | CLAUDE_PROJECT_DIR="$E" "$H/hooks/session-start.sh" | ctx | grep -q 'FIRST RUN'); echo $?)
+
+# session-start: merged work being watched shows on any branch
+W="$TMPDIR/watch"; mkdir -p "$W/docs/agent"; git -C "$W" init -q -b main
+printf '%s\n' '| Task | Branch | Status | Handoff | Next action | Next step approved? | Updated |' '|---|---|---|---|---|---|---|' \
+  '| Watching dashboard | feat/w | active | `docs/agent/w/handoff.md` | build it | yes | 2026-12-23 |' \
+  '| old-one | feat/o | done | `docs/agent/o/handoff.md` | watching ended, healthy | - | 2026-12-23 |' \
+  '| bold-one | feat/b | **watching** | `docs/agent/b/handoff.md` | check after deploy | yes | 2026-12-23 |' \
+  '| pay-retry | feat/pay | watching | `docs/agent/pay/handoff.md` | check after 2026-12-23 15:00 | yes | 2026-12-23 |' > "$W/docs/agent/ACTIVE.md"
+out=$(echo '{"source":"startup"}' | CLAUDE_PROJECT_DIR="$W" "$H/hooks/session-start.sh" | ctx)
+check "watching row shown on another branch" $(echo "$out" | grep -q 'pay-retry: check after 2026-12-23 15:00'; echo $?)
+check "watching is read from the status column only" $(echo "$out" | grep -q -- '- bold-one: check after deploy' && ! echo "$out" | grep -qE -- '- (Watching dashboard|old-one):'; echo $?)
+check "watching row is not resumed as unfinished work" $(! echo "$out" | grep -q 'pay-retry (branch'; echo $?)
+
 echo "hooks: $pass passed, $fail failed"
 [ "$fail" = 0 ]

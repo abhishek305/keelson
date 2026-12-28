@@ -2,6 +2,8 @@
 
 Goal: find the root cause with evidence, fix it with a regression test, then teach the reasoning.
 
+**Production is hurting now?** That's the incident line (`factory.md` §5): offer ways to stop the harm (flag, rollback) for the engineer to run, before the root cause. Then continue here.
+
 ## 1. Get the facts (ask only for what's missing)
 - Exact error/symptom (full message, stack trace, screenshot).
 - Expected vs actual behaviour.

@@ -143,6 +143,26 @@ function sql(text) {
   n_sql = split(text, lines_sql, "\n")
   for (i_sql = 1; i_sql <= n_sql; i_sql++) if (lines_sql[i_sql] ~ /delete[ \t]+from[ \t]+[^ \t]+/ && lines_sql[i_sql] !~ /[ \t]where([ \t(]|$)/) say("block", "deleting every row of a table")
 }
+# Commands that change what other people use: deploys, rollbacks, published images. Dry runs, help, local clusters and
+# dev or test namespaces pass, and so do routine restarts and CI runs.
+function deploys(name, a,   o, t) {
+  if (a ~ / --dry-run( |$|=(client|server|true))| (--help|-h)( |$)| --(kube-)?context[= ](kind-|k3d-|minikube|docker-desktop|rancher-desktop|orbstack|colima)/) return 0
+  if (a ~ / (-n|--namespace)[ =]?(dev|test|local|preview)([-_][^ ]*)?( |$)/ && a !~ / (-n|--namespace)[ =]?[^ ]*prod/) return 0
+  o = "^( -[^ ]+( [^ -][^ ]*)?)*" # options before the subcommand, e.g. kubectl -n prod
+  if (name == "kubectl") return a !~ (o " create token ") && a ~ (o " (apply|create|replace|patch|scale|set|rollout( -[^ ]+( [^ -][^ ]*)?)* undo)( |$)")
+  if (name == "helm") return a ~ (o " (install|upgrade|rollback)( |$)")
+  if (name == "helmfile") return a ~ (o " (apply|sync|destroy)( |$)")
+  if (name == "argocd") return a ~ (o " app (sync|rollback|delete|set)( |$)")
+  if (name ~ /^(terragrunt|pulumi)$/) return a ~ (o " (run-all |stack run )?(apply|destroy|up)( |$)")
+  if (name == "vercel") return a ~ (o " (promote|rollback)( |$)") || a ~ (o " (--prod|--target[= ]production)( |$)") || a ~ (o " deploy( .*)? (--prod|--target[= ]production)( |$)")
+  if (name ~ /^(fly|flyctl|cdk|serverless|sls|wrangler|firebase|firebase-tools)$/) return a ~ (o " (pages |versions )?(deploy|destroy|rollback)( |$)")
+  if (name == "netlify") return a ~ (o " deploy( .*)? --prod( |$)")
+  if (name == "gcloud") return a ~ (o " ((alpha|beta) )?(run|app|functions) deploy( |$)")
+  if (name == "aws") return a ~ (o " (ecs update-service|lambda update-function-code|cloudformation deploy|deploy create-deployment)( |$)")
+  if (name == "docker") return a !~ / push (localhost|127\.0\.0\.1)[:\/]/ && (a ~ (o " (image )?push( |$)") || a ~ (o " compose( -[^ ]+( [^ -][^ ]*)?)* push( |$)") || a ~ (o " (buildx )?build( .*)? --push( |$)"))
+  if (name == "gh") { t = tolower(a); gsub(/ (--ref|-r)[ =][^ ]+/, "", t); return t ~ (o " workflow run ") && t ~ /deploy|release|publish|rollback|(^|[^a-z])prod(uction)?([^a-z]|$)/ && t !~ /dry[-_]?run[ =](true|1)/ }
+  return 0
+}
 function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, dest, remote, at, all, force) {
   k = K[d, c]; for (i = 1; i <= k; i++) w[i] = W[d, c, i]
   # Words in front of the real command
@@ -159,14 +179,15 @@ function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, 
 
   # Programs that run another one: look at that one, from the first word that names a command we know.
   if (name ~ /^(docker|docker-compose|podman|kubectl|ssh|timeout|nice|ionice|stdbuf|watch|parallel|coproc|find|npm|pnpm|yarn|bun|poetry|uv|pipenv|dotenv|cross-env|doppler|op|aws-vault|direnv|function|su)$/)
-    for (i = 2; i <= k; i++) if (base(w[i]) ~ /^(rm|git|gh|(ba|z|da)?sh|prisma(@.*)?|terraform|tofu|kubectl|helm|dropdb|rails|rake|cat|cross-env|psql|mysql|mariadb|sqlite3|npm|curl)$/) {
+    for (i = 2; i <= k; i++) if (base(w[i]) ~ /^(rm|git|gh|(ba|z|da)?sh|prisma(@.*)?|terraform|tofu|kubectl|helm|helmfile|argocd|terragrunt|pulumi|vercel(@.*)?|netlify(@.*)?|wrangler(@.*)?|firebase(-tools)?(@.*)?|serverless(@.*)?|sls|fly|flyctl|cdk|gcloud|aws|docker|dropdb|rails|rake|cat|cross-env|psql|mysql|mariadb|sqlite3|npm|curl)$/) {
+      if (name == "find" && w[i - 1] !~ /^-(exec|execdir|ok|okdir)$/) continue
       if (w[i - 1] ~ /^(compose|image|container|volume|network|workspace|--name|--filter|-w|-n|-c)$/ || name ~ /^(docker|podman)$/ && i == 2 || name ~ /^(npm|pnpm|yarn|bun)$/ && w[i - 1] ~ /^(install|i|add|remove|run)$/) continue
       if (name ~ /^(docker|podman|docker-compose)$/ && w[i] == "rm" && all ~ / --rm / && all !~ / (-v|--volume)[ =]?[.\/~$]|--mount/ && all !~ / compose /) break # a throwaway container
       if (d >= 6) { say("ask", "this command is nested too deeply to check"); return }
       C[d + 1] = 1; K[d + 1, 1] = 0; for (j = i; j <= k; j++) W[d + 1, 1, ++K[d + 1, 1]] = w[j]
       check(d + 1, 1, stdin); break
     }
-  sub(/^prisma@.*/, "prisma", name)
+  sub(/^prisma@.*/, "prisma", name); if (name ~ /^(vercel|netlify|wrangler|firebase|firebase-tools|cdk|serverless|sls)@/) sub(/@.*/, "", name)
   if (name ~ /^(ba|z|da|k)?sh$/) {
     for (i = 2; i <= k; i++) if (w[i] ~ /^-[a-z]*c$/) { nested(w[i + 1], d); return }
     for (i = 2; i <= k && w[i] ~ /^-/ && w[i] !~ /^-[a-z]*s$/; i++);
@@ -227,6 +248,7 @@ function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, 
   if (name ~ /^(kubectl|helm)$/ && all ~ /^( -[^ ]+( [^ -][^ ]*)?)* (delete|uninstall)( |$)/ && all !~ /--dry-run/) say("ask", "this removes something from a cluster")
   if (name ~ /^(npm|pnpm|yarn|bun)$/ && all ~ /^( (-r|-w|--filter|--workspace|--prefix|-C|workspace)([ =][^ ]+)?| npm)* publish( |$)/ && all !~ /--dry-run|--help/) say("ask", "this publishes a package")
   if (name == "gh" && (all ~ /^( (-R|--repo)[ =][^ ]+)? pr( (-R|--repo)[ =][^ ]+)? merge/ && all !~ /--help/ || all ~ /\/pulls\/[0-9]+\/merge/)) say("block", "merging is up to a human")
+  if (deploys(name, all)) say("ask", "this deploys, publishes or rolls back something people use")
   if (name == "gh" && all ~ /^ (repo delete|release (create|delete))/) say("ask", "this changes the repository for everyone")
 
   if (name == "cd" && k == 2) { CD = w[2] ~ /\$/ ? "" : (w[2] ~ /^[\/~]/ ? "" : CD) w[2] "/"; BR = MAYBE = "" }
