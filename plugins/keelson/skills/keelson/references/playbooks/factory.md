@@ -26,6 +26,12 @@ Read the repo's own files (CI workflows, build and container files, deploy manif
 - Reading config is enough. Never trigger a stage to find out what it does.
 - Something changed since the map was written? Propose the one-line fix.
 
+**Trace a change, don't guess the route.** Asked where something runs, how it gets there, or which setting applies? Follow names from file to file: source → build → artifact → environment config → deployer → running system → monitor.
+- **Every hop has a `file:line`, and the name on both sides matches exactly** (image, app, chart, path, branch). A similar name isn't a match. A file nothing points to may be dead: say so, and don't use it as evidence.
+- **Stop at a gap and name it.** The next hop is in another repo, a stored secret or variable, or the live system? Write `not in this repo: <what, and where the last file points>`, and ask for access or a read-only command's output. Don't fill it in from how such tools usually work.
+- **Repo files say what is wanted, not what is running.** Call something live only with output from the running system.
+- Check a tool's keys and commands against its docs for the installed version before relying on memory. `.keelson/profile.md` may list where to look.
+
 ## 3. Release check (agreed at G2, T2/T3 work that will be deployed)
 Agree what "healthy" means before there's a result to explain away. Fill the "Release check" template in `templates.md` and show it with the plan:
 - **Signals:** 1–3 that this change could move (error rate, latency, a business count), each with the exact read-only query, today's baseline (run the query; don't guess) and the limit that means unhealthy.
