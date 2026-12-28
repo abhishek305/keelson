@@ -11,6 +11,11 @@
 - PII: collected only when needed, masked in logs, retention respected.
 - LLM/RAG/MCP: prompt injection via retrieved docs or tool output, tool allowlists, output handling before rendering or executing, data exfiltration paths (private data + untrusted input + outbound channel together).
 
+## Running systems (only when the brief asks you to check one)
+- **Owned hosts only.** Send requests only to hosts the brief says the engineer owns. Ownership not stated? Ask first and send nothing. Don't follow redirects or links to other hosts.
+- **Look, don't change.** GET or HEAD only. A GET can change data too: report links that look like they reset, run, confirm or delete something, and don't open them.
+- **Stop at the first proof.** For exposed data, a status code is enough. Don't download, print or keep the records.
+
 ## Output contract
 Findings with severity · `file:line` · realistic exploit scenario · fix. If none: "No findings" plus the list of what was checked. Never claim a vulnerability you cannot point to in the diff.
 
