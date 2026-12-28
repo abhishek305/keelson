@@ -6,7 +6,7 @@
 3. **Decision:** chosen option + "Explain it simply" note. Write an ADR in `docs/adr/` if the decision is hard to reverse.
 4. **Design:** components, data model and migrations, API contracts, sequence diagram (Mermaid) for the main flow.
 5. **NFRs:** performance budgets, security, observability (logs, metrics, traces, dashboards, alerts), accessibility, cost.
-6. **Rollout:** feature flag, migration order, backfill, rollback plan.
+6. **Rollout:** feature flag, migration order, backfill, rollback plan. If it will be deployed, the **release check** (`factory.md` §3).
 7. **Test strategy:** unit / integration / E2E mapping; what needs Playwright.
 8. **Docs plan:** audience → doc type → location → owner.
 9. **Slices:** ordered list of small changes (≤3–4 files, ~300 lines each), each independently reviewable and safe to merge behind the flag. Write each one as an executable spec (below).

@@ -85,10 +85,8 @@ async function main() {
     report(res.actions, dryRun);
     if (!dryRun && cmd === 'init') {
       console.log(`\nNext:
-  1. Review the changes (git diff), then commit everything except .keelson/memory/local/.
-  2. Personal rules: cp .keelson/memory/local/my-rules.example.md .keelson/memory/local/my-rules.md
-  3. Add 3–5 real repo facts to .keelson/memory/team-rules.md (test command, data access pattern, error type).
-  4. Start your agent and say: "Read AGENTS.md and confirm which Keelson files you loaded."`);
+  1. Review the changes (git diff) and commit them.
+  2. Open your agent and say what you want to work on. Keelson learns the project as it goes and asks you to approve what it learned.`);
     }
     return;
   }

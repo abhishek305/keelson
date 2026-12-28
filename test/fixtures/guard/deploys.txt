@@ -1,0 +1,108 @@
+# Deploys, rollbacks and published images (playbooks/factory.md section 4): the engineer decides.
+ask	kubectl apply -f k8s/
+ask	kubectl -n prod rollout undo deployment/api
+ask	kubectl --context prod delete pod x
+ask	helm upgrade api ./chart
+ask	helm rollback api 3
+ask	argocd app sync api
+ask	terraform apply -auto-approve
+ask	terraform -chdir=infra destroy
+ask	npm test && npm publish
+ask	KUBECONFIG=x kubectl apply -f a.yml
+ask	sudo docker push x/y:1
+ask	vercel --prod
+ask	vercel deploy --prod
+ask	vercel rollback
+ask	gh workflow run deploy.yml
+ask	cd infra; pulumi up
+ask	set -e\nkubectl scale deploy/api --replicas=0
+ask	fly deploy
+ask	gh release create v1
+ask	npx --yes vercel --prod
+ask	sudo -E kubectl apply -f a.yml
+ask	time kubectl apply -f a.yml
+ask	env FOO=1 kubectl apply -f a.yml
+ask	if true; then kubectl apply -f a.yml; fi
+ask	cat l | xargs -n 1 kubectl delete
+ask	kubectl rollout -n prod undo deployment/api
+ask	kubectl create -f a.yml
+ask	vercel --target production
+ask	docker buildx build -t x --push .
+ask	docker compose push
+ask	yarn npm publish
+ask	kubectl apply --dry-run=none -f a.yml
+ask	helm upgrade api c --dry-run=false
+ask	gcloud run deploy api
+ask	aws ecs update-service --cluster c
+ask	cdk deploy
+ask	wrangler deploy
+ask	netlify deploy --prod
+ask	echo "it is fine" && helm upgrade api c
+ask	cat > x <<EOF\nhi\nEOF\nkubectl apply -f x
+ask	echo a # don't\nterraform apply
+ask	kubectl -n "prod" apply -f a.yml
+ask	OUT="$(vercel --prod)"
+ask	git commit -m "$(cat <<'EOF'\nfix "don't" bug\nEOF\n)" && kubectl apply -f x
+ask	if ! helm upgrade a b; then exit 1; fi
+ask	until kubectl apply -f x; do sleep 5; done
+ask	npx vercel@latest --prod
+ask	npx -y wrangler@3 deploy
+ask	timeout 600 kubectl apply -f x
+ask	sudo -u deploy kubectl apply -f x
+ask	cat l | xargs -I {} kubectl delete {}
+ask	x=$((1<<N))\nkubectl apply -f x
+allow	kubectl get pods -n prod
+allow	kubectl rollout status deployment/api
+allow	kubectl logs deploy/api | grep apply
+allow	helm list
+allow	helm history api
+allow	argocd app get api
+allow	terraform plan
+allow	kubectl apply --dry-run=server -f k8s/
+allow	npm publish --dry-run
+allow	kubectl --context kind-dev apply -f k8s/
+allow	grep -rn "kubectl apply" docs
+allow	git commit -m "docs: how to helm upgrade"
+allow	docker build -t x .
+allow	docker compose up -d
+allow	vercel ls
+allow	gh run list
+allow	npm run build
+allow	pnpm install
+allow	kubectl describe deploy/set
+allow	vercel ls --prod
+allow	vercel logs --prod
+allow	vercel env ls --prod
+allow	vercel pull --prod
+allow	rg "terraform plan|terraform apply" .
+allow	grep -E "(kubectl apply|helm upgrade)" docs -r
+allow	git commit -m "chore (npm publish)"
+allow	git commit -m "docs\n\nnpm publish is manual"
+allow	cat > README.md <<EOF\nkubectl apply -f x\nEOF
+allow	cat > r.md <<'END'\nhelm upgrade a b\nEND\necho ok
+allow	helm --kube-context kind-dev upgrade a b
+allow	kubectl --context "kind-dev" apply -f x
+allow	docker push localhost:5000/x
+allow	helm install --help
+allow	gcloud run services list
+allow	npm test # npm publish later
+allow	gh pr create --title x --body "run; kubectl apply"
+allow	git commit -m "$(cat <<'EOF'\nfix: explain "run `npm publish` first"\nEOF\n)"
+allow	gh pr create --body "$(cat <<'EOF'\nIt "blocks (kubectl apply -f x)" now\nEOF\n)"
+allow	cat > x <<\\EOF\nkubectl apply -f x\nEOF
+allow	cat > x <<END-X\nhelm upgrade a b\nEND-X\necho ok
+allow	kubectl rollout restart deployment/api
+allow	kubectl apply -n dev -f k8s/
+allow	kubectl --namespace=preview-42 apply -f k8s/
+ask	kubectl apply -n development-prod-copy -f k8s/
+ask	kubectl apply -n prod -f k8s/
+allow	gh workflow run ci.yml
+ask	gh workflow run release.yml
+ask	kubectl exec -it pod -- helm upgrade api ./chart
+ask	bash -c "vercel --prod"
+allow	vercel
+allow	vercel deploy
+allow	npm install vercel wrangler firebase
+allow	yarn add vercel
+allow	aws s3 ls
+allow	npx cdk diff
