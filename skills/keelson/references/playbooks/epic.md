@@ -24,7 +24,7 @@ One row per story:
 - **Scenarios:** for each AC, check which kinds apply (happy path, edge, error, permission or tenant, data or migration, scale) and whether the story covers them. A kind that applies but isn't covered becomes a question, not a guess. Record a kind that doesn't apply as `n/a: <reason>`, so nothing is skipped quietly.
 - **Claims about the code:** check them against the repo (`route.md` §1). Show any contradiction with `file:line`.
 - **Conflicts and dependencies:** compare stories with each other and with other teams' systems (type X in `clarify.md`).
-Put every question in the open-questions table in `docs/agent/<epic>/spec.md` (`clarify.md`): research what you can, and ask the rest in batches of ≤7 as multiple choice with a recommended default. Suggest AC wording changes as text the engineer can paste into the tracker, or that you write there once they approve it. G1 passes when every story row has no open question.
+Put every question in the open-questions table in `docs/agent/<epic>/spec.md` (`clarify.md`): research what you can, and ask the rest in batches of ≤7 as multiple choice with a recommended default. Write them out in your reply, each with what conflicts (`file:line` or story) or is missing; "see section 10 of the plan" is not asking. Suggest AC wording changes as text the engineer can paste into the tracker, or that you write there once they approve it. G1 passes when every story row has no open question.
 
 ## 3. Traceability table (G2): the confidence check
 Add this to `plan.md`, beside the slices and waves:
