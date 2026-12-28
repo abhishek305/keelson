@@ -127,3 +127,10 @@ allow	npm run docker
 allow	timeout 60 docker build -t x .
 allow	find . -name docker
 allow	firebase emulators:start
+allow	gh workflow run ci.yml --ref release/1.2
+allow	gh workflow run ci.yml --ref deploy-fix
+ask	gh workflow run deploy.yml --ref main
+allow	find docker -name push
+allow	find firebase -name deploy
+allow	find infra/fly deploy -name "*.toml"
+ask	find k8s -name "*.yml" -exec kubectl apply -f {} \\;

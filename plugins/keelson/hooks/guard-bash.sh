@@ -160,7 +160,7 @@ function deploys(name, a,   o, t) {
   if (name == "gcloud") return a ~ (o " ((alpha|beta) )?(run|app|functions) deploy( |$)")
   if (name == "aws") return a ~ (o " (ecs update-service|lambda update-function-code|cloudformation deploy|deploy create-deployment)( |$)")
   if (name == "docker") return a !~ / push (localhost|127\.0\.0\.1)[:\/]/ && (a ~ (o " (image )?push( |$)") || a ~ (o " compose( -[^ ]+( [^ -][^ ]*)?)* push( |$)") || a ~ (o " (buildx )?build( .*)? --push( |$)"))
-  if (name == "gh") { t = tolower(a); return t ~ (o " workflow run ") && t ~ /deploy|release|publish|rollback|(^|[^a-z])prod(uction)?([^a-z]|$)/ && t !~ /dry[-_]?run[ =](true|1)/ }
+  if (name == "gh") { t = tolower(a); gsub(/ (--ref|-r)[ =][^ ]+/, "", t); return t ~ (o " workflow run ") && t ~ /deploy|release|publish|rollback|(^|[^a-z])prod(uction)?([^a-z]|$)/ && t !~ /dry[-_]?run[ =](true|1)/ }
   return 0
 }
 function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, dest, remote, at, all, force) {
@@ -180,6 +180,7 @@ function check(d, c, stdin,   k, i, j, x, name, w, args, sub1, r, f, pos, refs, 
   # Programs that run another one: look at that one, from the first word that names a command we know.
   if (name ~ /^(docker|docker-compose|podman|kubectl|ssh|timeout|nice|ionice|stdbuf|watch|parallel|coproc|find|npm|pnpm|yarn|bun|poetry|uv|pipenv|dotenv|cross-env|doppler|op|aws-vault|direnv|function|su)$/)
     for (i = 2; i <= k; i++) if (base(w[i]) ~ /^(rm|git|gh|(ba|z|da)?sh|prisma(@.*)?|terraform|tofu|kubectl|helm|helmfile|argocd|terragrunt|pulumi|vercel(@.*)?|netlify(@.*)?|wrangler(@.*)?|firebase(-tools)?(@.*)?|serverless(@.*)?|sls|fly|flyctl|cdk|gcloud|aws|docker|dropdb|rails|rake|cat|cross-env|psql|mysql|mariadb|sqlite3|npm|curl)$/) {
+      if (name == "find" && w[i - 1] !~ /^-(exec|execdir|ok|okdir)$/) continue
       if (w[i - 1] ~ /^(compose|image|container|volume|network|workspace|--name|--filter|-w|-n|-c)$/ || name ~ /^(docker|podman)$/ && i == 2 || name ~ /^(npm|pnpm|yarn|bun)$/ && w[i - 1] ~ /^(install|i|add|remove|run)$/) continue
       if (name ~ /^(docker|podman|docker-compose)$/ && w[i] == "rm" && all ~ / --rm / && all !~ / (-v|--volume)[ =]?[.\/~$]|--mount/ && all !~ / compose /) break # a throwaway container
       if (d >= 6) { say("ask", "this command is nested too deeply to check"); return }
