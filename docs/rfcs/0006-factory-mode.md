@@ -91,7 +91,7 @@ The run ledger gains `Line` and `Release` columns, and `metrics.js` reports per 
 - **Let agents deploy and roll back within limits.** Rejected: it breaks non-negotiable 3.
 
 ## Effect on tools
-Instruction-only in every tool. Checks run through whatever the engineer has connected (CLI or MCP); ChatGPT works from pasted output. In Claude Code, `guard-bash.sh` doesn't stop deploy or rollback commands today, so phase 2 adds that check with tests, after the held remote-guard branch is settled, because both edit that file. The session-start hook also ignores a `watching` row and only resumes rows for the current branch, so phase 2 teaches it to show `watching` tasks on any branch. The other tools rely on the written rule and on the credentials being read-only.
+Instruction-only in every tool. Checks run through whatever the engineer has connected (CLI or MCP); ChatGPT works from pasted output. In Claude Code, `guard-bash.sh` doesn't stop deploy or rollback commands today, so phase 2 adds that check with tests (as built, the guard asks the engineer). The session-start hook also ignores a `watching` row and only resumes rows for the current branch, so phase 2 teaches it to show `watching` tasks on any branch. The other tools rely on the written rule and on the credentials being read-only.
 
 ## Rollout
 One PR per phase. Each is useful alone, and each waits for the previous one's evidence.

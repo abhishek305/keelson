@@ -106,3 +106,24 @@ allow	npm install vercel wrangler firebase
 allow	yarn add vercel
 allow	aws s3 ls
 allow	npx cdk diff
+ask	timeout 60 docker push x/y
+ask	timeout 60 fly deploy
+ask	doppler run -- fly deploy
+ask	pnpm exec serverless deploy
+ask	wrangler pages deploy dist
+ask	npx firebase-tools deploy
+ask	npx firebase-tools@14 deploy --only hosting
+ask	terragrunt run-all apply
+ask	docker image push x/y
+ask	gh workflow run "Deploy to production"
+ask	gh workflow run --ref main deploy.yml
+ask	kubectl apply -n test-prod -f k8s/
+allow	gh workflow run product-tests.yml
+allow	gh workflow run reproduce.yml
+allow	docker compose logs push
+allow	docker compose exec web git status
+allow	kubectl create token deployer
+allow	npm run docker
+allow	timeout 60 docker build -t x .
+allow	find . -name docker
+allow	firebase emulators:start

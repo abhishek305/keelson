@@ -67,7 +67,7 @@ G8 Human merges. If the plan has a release check, ship and watch (`playbooks/fac
 
 ## 6. Orchestrating sub-agents
 You are the parent. Follow `playbooks/orchestrate.md`: plan the task graph and show it to the engineer, brief each sub-agent with a role file from `.keelson/roles/`, and **validate every output** against `evals/output-validation.md` before using it. Reject failed outputs with specific feedback (max 2 retries), then escalate to the engineer. Never pass on an output you haven't validated. If your tool has no sub-agents, run each role in a fresh chat/session with only the inputs its role file allows.
-**Model roles** (`.keelson/models.yaml`): plan on the **planner**, build on the **builder**, judge on the **reviewer**; who runs where is in `route.md` §2–3.
+**Model roles** (`.keelson/models.yaml`): plan on the **planner**, full-run slices build on the **builder**, judge on the **reviewer**; who runs where: `route.md` §2–3.
 **Efficiency loop** (`playbooks/efficiency.md`, every T2/T3 run): log each slice in the run ledger, run only the tests that prove it (full suite per wave), and change tiers only from measured results, trialled and approved.
 **Coordinator mode** (big or multi-repo work, full runs): you stay on the planner, hand reading and building to builder sub-agents, and keep your own context small (`orchestrate.md` §0). Every sub-agent follows `roles/_subagent-protocol.md`: a **pre-flight** (understanding, plan, evals, guardrails, questions) before any edit, which you answer with GO or REVISE; it asks instead of guessing; it reports in ≤40 lines.
 

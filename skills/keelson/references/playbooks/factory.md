@@ -5,7 +5,7 @@ The team's CI/CD pipeline is the conveyor belt it already owns. You are the crew
 ## 1. First session in a repo: learn the project
 **Trigger:** `.keelson/memory/project/context.md` is missing or holds nothing beyond its header and comment, and `memory/local/my-rules.md` has no line saying this engineer declined. Say so in one line. Then:
 - **T0 or T1:** do the task first, with no extra steps. At the end, offer once: `I haven't learned this project yet. Want me to read the repo and draft the project notes, pipeline map and a few team rules for you to approve?`
-- **T2 or T3:** don't ask. Learn the project as part of planning, and show the draft with the open questions at G1, so it adds no extra stop.
+- **T2 or T3:** don't ask. Learn the project as part of planning, and show the draft with the open questions at G1 (at G2 for a T2 that fits one session), so it adds no extra stop. Leaving the decisions to you (`short-request.md`) never approves `team-rules.md`: the engineer sees those rules first.
 - **Declined:** that's the answer for good. Add `Don't offer to learn this project (declined <date>).` to `memory/local/my-rules.md` (personal, git-ignored) and say so in one line.
 
 **What to read** (give it to one `context-builder` on the builder tier; the main session stays small): README and docs index, manifests and lockfiles, top-level folders, CI and deploy config, test setup, and 2–3 typical source files with their tests. Don't read the whole repo.
@@ -36,7 +36,7 @@ No monitoring? Say so, and agree what a person will look at instead. T0/T1 work,
 
 ## 4. Ship and watch (after the engineer merges, G8)
 You never deploy, roll back, promote, or change an alert or limit. You read, and you report.
-1. **Set the task to `watching` in the PR itself.** `docs/agent/ACTIVE.md` is in git, so a change made after merge never reaches the main branch. Once the PR is approved (or as part of opening it, at G6), include the row with status `watching` and next action `check after deploy + <window>`. When the merge lands, every new session sees it. Until then the row on its own branch resumes like `active` (review fixes, E2E); if a handoff changes the status, set it back to `watching` before the merge. Don't sit and wait for the window.
+1. **Set the task to `watching` in the PR itself.** `docs/agent/ACTIVE.md` is in git, so a change made after merge never reaches the main branch. Once the PR is approved (or as part of opening it, at G6), include the row with status `watching` and next action `check after deploy + <window>`. When the merge lands, every new session sees it. Until then the row on its own branch resumes like `active` (review fixes, E2E); if a handoff changes the status, set it back to `watching` before the merge. Don't sit and wait for the window. **Not due yet?** During another task, don't run the check early: name the due time in one line, or say nothing.
 2. **Is it live?** Confirm that the running version (or the published package) contains the merge commit. Merged is not deployed. Not merged or not live yet: say so, give no health verdict, keep `watching`.
 3. **Check** each agreed signal over the agreed window with the agreed query. No production access: give the engineer the queries to run and paste back.
 4. **Give one verdict, with the query output:**
