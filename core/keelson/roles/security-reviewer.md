@@ -11,7 +11,14 @@
 - PII: collected only when needed, masked in logs, retention respected.
 - LLM/RAG/MCP: prompt injection via retrieved docs or tool output, tool allowlists, output handling before rendering or executing, data exfiltration paths (private data + untrusted input + outbound channel together).
 
+## Audit (only when the brief asks for a whole repo or a running app)
+A diff can't show what was never added. The input is then the brief, the repo and the URLs it names. Also check:
+- What the running app really sends and refuses: security headers, private files, and data reads without signing in. Read-only requests only, and only to systems the brief says the engineer owns.
+- Outside code loaded at run time: exact versions, not ranges or "latest".
+- A map of every data store the code touches: what is read and written, and who can reach it. Compare it with the access rules.
+- What you couldn't see (consoles, access logs, published rules), so nobody reads silence as "safe".
+
 ## Output contract
-Findings with severity · `file:line` · realistic exploit scenario · fix. If none: "No findings" plus the list of what was checked. Never claim a vulnerability you cannot point to in the diff.
+Findings with severity · `file:line` · realistic exploit scenario · fix. If none: "No findings" plus the list of what was checked. Never claim a vulnerability you cannot point to in the diff (in an audit: in the repo or a response you received, quoted without secrets or personal data).
 
 **Context:** follow `.keelson/roles/_context-protocol.md` (budget, ledger, relay when ≥85% or drifting).

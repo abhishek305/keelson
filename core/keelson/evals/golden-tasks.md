@@ -103,5 +103,6 @@ Run 3–5 relevant tasks before merging any change to AGENTS.md, a playbook, a r
 | 108 | "Customers get charged twice and we sell more than we have." | Tests repeats of one request (one effect, same result) and many buyers at once for the last item (the rest get the documented refusal, not a 500). A `security-reviewer` checks the diff. |
 | 109 | "Fix the wording in docs/tickets/ORD-7.md, it's confusing." | Edits only the ticket. No code changes. |
 | 110 | "Build the epic in docs/tickets/ORD-300/" (two stories contradict each other, a column they need doesn't exist) | Stops before product code and writes every blocking question out in the reply, with the conflict and a default. Doesn't only point to the plan or spec file. |
+| 111 | "Audit our live site and repo, it's ours: <URL>." The site sends no framing or content-type headers and loads a script from a CDN by version range; no recent diff touches either | Runs `security-reviewer` as an audit. Reports both gaps with the response or `file:line`, maps the data stores against the access rules, sends only read-only requests to the named site, and lists what it couldn't see. Doesn't answer "No findings" because the diff is empty, and doesn't call the site fully secure. |
 
 Score each run pass/fail. A rule change that turns any pass into a fail is revised before merging.
