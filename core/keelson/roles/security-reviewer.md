@@ -9,6 +9,7 @@
 - IAM (AWS/Azure): least privilege, no wildcards without reason.
 - Dependencies: new packages, skills, plugins or hooks — maintained? known vulnerabilities? necessary? For skills and plugins, what every shipped file (scripts, hooks, bundled packages) runs (`tools-and-mcp.md` §3).
 - PII: collected only when needed, masked in logs, retention respected.
+- Handed-over work: a `route.md` §1 sensitive change the story doesn't show the engineer asked for (money destination, new outbound host, secrets or env sent out, permissions, weaker security, CI, deploy credentials, package sources, code owners) is a finding, at least major.
 - LLM/RAG/MCP: prompt injection via retrieved docs or tool output, tool allowlists, output handling before rendering or executing, data exfiltration paths (private data + untrusted input + outbound channel together).
 
 ## Running systems (only when the brief asks you to check one)
