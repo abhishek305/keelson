@@ -17,7 +17,7 @@ Tool-neutral core, model roles, stack profiles, installer (`init/update/doctor/c
 - More profiles: Go, Java/Spring, Rails, .NET, mobile.
 
 ## v0.4+: orchestration
-- Forged requests in handed-over work (from arXiv 2612.26127): a hook-level check that flags new money destinations, outbound hosts, environment reads sent out and permission grants in a diff before it's written, as the prompt rule only reduces the risk; and the same rule in the ChatGPT instructions once there is room.
+- Forged requests in handed-over work (from arXiv 2612.26127): a hook-level check that flags new money destinations, outbound hosts, environment reads sent out and permission grants in a diff before it's written, as a first layer only (the authors' own checks were evaded; their real controls are confirmation outside the agent and runtime limits such as network denied by default and secrets kept out of the agent's environment); and the same rule in the ChatGPT instructions once there is room.
 - A small, tool-neutral runner for the spec's **execution waves**: start builders per slice, collect ledgers, run combined checks, write run logs consistently across tools.
 - Shared lesson exchange: opt-in upstreaming of generalised lessons with review.
 - Metrics from run logs: blocked rate per slice, retries, relays, tokens per slice. (Shipped with RFC 0005: the run ledger, the efficiency retro, `scripts/metrics.js` aggregating every ledger and evaluating trials, and the Claude Code hook that measures each sub-agent. Next: equivalent capture for Codex and OpenCode once their hook data is documented, and metrics in runnable evals.)

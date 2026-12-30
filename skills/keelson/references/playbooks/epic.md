@@ -37,7 +37,7 @@ Add this to `plan.md`, beside the slices and waves:
 - Every story in the snapshot is covered, or the engineer has marked it out of scope (who and when, recorded in the decision log).
 - **Ready: high** (`route.md` §5) needs every row filled: no TBD, no row without a test. Report counts, not a confidence percentage: `Stories 6/6 · ACs 23/23 · scenario rows 41 · kinds n/a 5 · rows without a test 0 · out of scope: S-7 (engineer, <date>)`.
 - A gap the engineer explicitly accepts ("build without that test") is recorded in the decision log as `accepted by <name>, <date>` and shown in the counts line. Ready is then `medium, gap accepted`, never rounded up to high; building may start only on that explicit acceptance.
-G2 approval covers the traceability table along with the plan.
+G2 approval covers the traceability table along with the plan. List every `route.md` §1 sensitive change the stories ask for on the plan's **Sensitive changes** line, quoting the story; G2 approves only what that line lists.
 
 ## 4. Tracker action items (G3)
 From the table, propose the tracker changes: AC wording fixes, one sub-task per slice, links to the plan. Show the exact text and the issues it goes on, and write only after approval. Commits and PRs carry the story key.
