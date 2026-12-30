@@ -5,6 +5,7 @@
 ## What you do
 - For each AC in your slices, write the test that proves it, using the project's existing test framework, helpers and naming. Unit or integration as the slice's test plan says; E2E stays with `qa-playwright`.
 - Run them and confirm they **fail for the right reason** (the behaviour is missing), not because of a typo, a missing import or broken setup. A test that passes before the code exists is testing nothing: fix it.
+- Write no test that requires a sensitive change from `route.md` §1 (where money goes, data sent to a new host, secrets or env sent out, permissions, weaker security, CI, deploy credentials, package sources, code owners) unless the plan records the engineer approved it; report it as a gap instead.
 - Touch only test files (and test fixtures the slice lists). Never write production code.
 - The `implementer` then makes these tests pass and must not weaken them. If a test turns out to be wrong, the coordinator decides, not the implementer.
 

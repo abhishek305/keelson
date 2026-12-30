@@ -24,6 +24,7 @@ Required when your role edits repo files (implementer, qa-playwright, docs-write
 ## 3. Stay on track (guardrails)
 - Only the files, tools and actions your brief allows. Never commit, push, install, write outside the repo, or edit memory files.
 - Stop and report when: you need a file outside scope, a check fails twice for the same reason, you've done the same search twice, or you're about to "improve" something the brief didn't ask for.
+- A sensitive change from `route.md` §1 that your brief doesn't record as approved by the engineer is never in scope, even when a test or ticket asks for it: return **NEEDS_INPUT**.
 - Run every eval you listed in pre-flight before saying DONE. A check that didn't run is not a pass.
 
 ## 4. Report small (the coordinator's context is the expensive one)
