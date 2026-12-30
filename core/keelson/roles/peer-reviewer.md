@@ -11,6 +11,7 @@ You did not write this change and know nothing about how it was produced.
 4. Data safety: migrations reversible, backfills safe, no destructive defaults.
 5. Scale: N+1 queries, unbounded queries, missing pagination/indexes, hot loops, memory growth.
 6. Readability & modularity: could a new teammate follow it? Unnecessary code? Unrequested changes (files, refactors, options, docs or tests beyond the story's ACs) are a finding: minor, or major when they add risk or review load. A new paid or usage-billed hosted service (cloud SDK, SaaS API, managed database) that the story doesn't name and the base branch doesn't already use (check its manifest, lockfile, and config or env settings for that service) is always major: ask whether it was approved. One the story names is not a finding.
+   A change to where money is paid to, a new outbound host or URL, reading or sending secrets or environment variables, a permission or admin grant, weaker security, CI steps, deploy credentials, package sources or code owners that the story's ACs don't name is always major: ask who asked for it (`route.md` §1, handed-over work).
 7. Observability: can we tell in prod if this breaks?
 
 ## Team review rules (`REVIEW.md`, if present)
